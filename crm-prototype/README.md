@@ -1,4 +1,4 @@
-# Ramped Revenue: CRM on Pipedrive
+# RAMPED Revenue: CRM on Pipedrive
 
 `ramped-revenue.html` is the live CRM view. It reads deals, contacts, emails, activities and notes from
 Pipedrive through the viewer's Pipedrive connector each time it opens, and writes back only when someone
@@ -19,6 +19,28 @@ Published at: https://claude.ai/artifact/EsvafdbexCJMiDjZsLY2oi (private until s
 - Saving a deal into a Commit-probability stage requires an expected close date.
 - Custom fields are looked up by name at load, so renaming one in Pipedrive drops it from the view.
 - Forecast targets are stored in the viewer's browser only.
+
+## Outlook email → CRM updates
+
+Pipedrive already syncs the team's Outlook mailboxes, so the page reads Outlook through the Pipedrive connector
+(no separate Microsoft connector is installed on the account).
+
+- **Inbox** view: Outlook threads from the last 45 days with a customer on them, matched to a deal by the people and
+  companies Pipedrive linked to each email, then by email domain. One click (or "Link all") attaches threads to their deal.
+- **Suggest updates from email** (Inbox, or the deal's Email tab): Claude reads the newest emails on the deal (quoted
+  replies and signatures stripped) and proposes stage, value, close date, status / lost reason, Reason to call, current
+  provider, contract end date, number of sites, site type, lead source, a next activity, new buyer contacts and a note.
+  Each proposal shows the quote it came from and a confidence level.
+- Suggestions are checked against Pipedrive's allowed stages and options; anything that doesn't fit is dropped.
+  Low-confidence items start unchecked. Nothing is written until someone clicks Apply.
+- "Suggest updates for all" walks every open deal with new email since its last review. The last-reviewed time is kept
+  in the viewer's browser.
+- New contacts are added to the deal's organization; Pipedrive's connector can't add them as deal participants.
+
+## Brand
+
+Colors and type follow the RAMPED logo: lime `#E0FF00`, near-black `#0B0B0B`, off-white `#F4F4EE`, gray `#9A9A94`,
+Poppins for headings. In light mode lime is used for fills and highlights only; text and links stay near-black for contrast.
 
 ## Demo version
 

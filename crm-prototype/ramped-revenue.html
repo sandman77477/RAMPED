@@ -1,48 +1,51 @@
-<title>Ramped Revenue</title>
+<title>RAMPED Revenue</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap">
 <style>
 /* Layout: dark icon rail + sticky header + one working view; deal detail slides over from the right. */
 :root{
-  --bg:#F2F4F8; --surface:#FFFFFF; --surface-2:#F7F8FB; --line:#E2E6EE; --line-2:#EEF1F6;
-  --fg:#131A2B; --muted:#5B6579; --faint:#8D96AA;
-  --rail:#0D1A2D; --rail-fg:#B8C3D9; --rail-active:#1E2E4B; --rail-hi:#FFFFFF;
-  --accent:#3B4EF0; --accent-2:#2E3DC4; --accent-soft:#E9ECFF; --on-accent:#FFFFFF;
-  --rep:#5566FF; --buyer:#EE4F76;
-  --good:#0D8466; --good-soft:#DBF4EA; --warn:#A86A0B; --warn-soft:#FCEFD3; --bad:#C3313F; --bad-soft:#FBE2E5; --neutral-soft:#EBEEF3;
-  --c-won:#24307E; --c-commit:#5566FF; --c-best:#BAC2FF; --c-ai:#0B9A86; --c-team:#E04C72;
-  --shadow:rgba(13,26,45,.14);
-  --f-display:"Manrope","Inter",system-ui,sans-serif;
+  --bg:#F4F4EF; --surface:#FFFFFF; --surface-2:#F8F8F4; --line:#E2E2DA; --line-2:#EEEEE7;
+  --fg:#0B0B0B; --muted:#5A5A54; --faint:#8C8C85;
+  --rail:#0B0B0B; --rail-fg:#A3A39B; --rail-active:#1F1F1D; --rail-hi:#F4F4EE;
+  --hdr:#0B0B0B; --hdr-fg:#F4F4EE; --hdr-muted:#A3A39B; --hdr-field:#1C1C1A; --hdr-line:#2F2F2C;
+  --lime:#E0FF00; --accent:#E0FF00; --accent-2:#CCE800; --accent-ink:#0B0B0B; --accent-soft:#F0FBB8; --on-accent:#0B0B0B;
+  --rep:#A3A39B; --buyer:#E0FF00; --buyer-ring:#0B0B0B;
+  --good:#0D7A55; --good-soft:#DDF3E8; --warn:#9A5B00; --warn-soft:#FCEFD3; --bad:#C3313F; --bad-soft:#FBE2E5; --neutral-soft:#ECECE6;
+  --c-won:#0B0B0B; --c-commit:#D4F200; --c-best:#B9B9B1; --c-ai:#5E7A00; --c-email:#6E8A00; --c-team:#E04C72;
+  --shadow:rgba(11,11,11,.14);
+  --f-display:"Poppins","Inter",system-ui,sans-serif;
   --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   --r:10px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0A101B; --surface:#111927; --surface-2:#162032; --line:#243049; --line-2:#1B2539;
-  --fg:#E6EAF3; --muted:#9BA6BD; --faint:#6B7891;
-  --rail:#060B14; --rail-fg:#8E9BB5; --rail-active:#18233A; --rail-hi:#FFFFFF;
-  --accent:#7D8BFF; --accent-2:#9AA5FF; --accent-soft:#1D2553; --on-accent:#0A101B;
-  --rep:#7D8BFF; --buyer:#FF7197;
-  --good:#3DCB9B; --good-soft:#0F3529; --warn:#F1B44C; --warn-soft:#382A10; --bad:#FF6B7B; --bad-soft:#3C1720; --neutral-soft:#1E2940;
-  --c-won:#A3AEFF; --c-commit:#5566FF; --c-best:#2C3672; --c-ai:#3CCFB2; --c-team:#FF7D9C;
-  --shadow:rgba(0,0,0,.5); color-scheme:dark}}
+  --bg:#0B0B0B; --surface:#151514; --surface-2:#1B1B19; --line:#2B2B28; --line-2:#21211F;
+  --fg:#F4F4EE; --muted:#A3A39B; --faint:#6F6F69;
+  --rail:#000000; --rail-fg:#8E8E86; --rail-active:#1B1B19; --rail-hi:#F4F4EE;
+  --hdr:#000000; --hdr-fg:#F4F4EE; --hdr-muted:#A3A39B; --hdr-field:#1B1B19; --hdr-line:#2B2B28;
+  --accent:#E0FF00; --accent-2:#EEFF66; --accent-ink:#E0FF00; --accent-soft:#2A3300; --on-accent:#0B0B0B;
+  --rep:#7A7A73; --buyer:#E0FF00; --buyer-ring:transparent;
+  --good:#3DCB9B; --good-soft:#0F3529; --warn:#F1B44C; --warn-soft:#382A10; --bad:#FF6B7B; --bad-soft:#3C1720; --neutral-soft:#24241F;
+  --c-won:#F4F4EE; --c-commit:#E0FF00; --c-best:#55554F; --c-ai:#E0FF00; --c-email:#7E9400; --c-team:#FF7D9C;
+  --shadow:rgba(0,0,0,.55); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0A101B; --surface:#111927; --surface-2:#162032; --line:#243049; --line-2:#1B2539;
-  --fg:#E6EAF3; --muted:#9BA6BD; --faint:#6B7891;
-  --rail:#060B14; --rail-fg:#8E9BB5; --rail-active:#18233A; --rail-hi:#FFFFFF;
-  --accent:#7D8BFF; --accent-2:#9AA5FF; --accent-soft:#1D2553; --on-accent:#0A101B;
-  --rep:#7D8BFF; --buyer:#FF7197;
-  --good:#3DCB9B; --good-soft:#0F3529; --warn:#F1B44C; --warn-soft:#382A10; --bad:#FF6B7B; --bad-soft:#3C1720; --neutral-soft:#1E2940;
-  --c-won:#A3AEFF; --c-commit:#5566FF; --c-best:#2C3672; --c-ai:#3CCFB2; --c-team:#FF7D9C;
-  --shadow:rgba(0,0,0,.5); color-scheme:dark}
+  --bg:#0B0B0B; --surface:#151514; --surface-2:#1B1B19; --line:#2B2B28; --line-2:#21211F;
+  --fg:#F4F4EE; --muted:#A3A39B; --faint:#6F6F69;
+  --rail:#000000; --rail-fg:#8E8E86; --rail-active:#1B1B19; --rail-hi:#F4F4EE;
+  --hdr:#000000; --hdr-fg:#F4F4EE; --hdr-muted:#A3A39B; --hdr-field:#1B1B19; --hdr-line:#2B2B28;
+  --accent:#E0FF00; --accent-2:#EEFF66; --accent-ink:#E0FF00; --accent-soft:#2A3300; --on-accent:#0B0B0B;
+  --rep:#7A7A73; --buyer:#E0FF00; --buyer-ring:transparent;
+  --good:#3DCB9B; --good-soft:#0F3529; --warn:#F1B44C; --warn-soft:#382A10; --bad:#FF6B7B; --bad-soft:#3C1720; --neutral-soft:#24241F;
+  --c-won:#F4F4EE; --c-commit:#E0FF00; --c-best:#55554F; --c-ai:#E0FF00; --c-email:#7E9400; --c-team:#FF7D9C;
+  --shadow:rgba(0,0,0,.55); color-scheme:dark}
 
 *{box-sizing:border-box}
 html,body{height:100%}
 body{background:var(--bg);color:var(--fg);font:14px/1.45 var(--f-body);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 input,select,textarea{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px;border-radius:6px}
 h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
 .num,td.num{font-variant-numeric:tabular-nums}
 .muted{color:var(--muted)} .faint{color:var(--faint)}
@@ -56,21 +59,28 @@ h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:
 .rail a svg{width:20px;height:20px}
 .rail a:hover{background:var(--rail-active);color:var(--rail-hi)}
 .rail a[aria-current="page"]{background:var(--rail-active);color:var(--rail-hi)}
-.rail a[aria-current="page"] svg{color:#9BA8FF}
+.rail a[aria-current="page"] svg{color:var(--lime)}
 .rail .spacer{flex:1}
 .main{min-width:0;display:flex;flex-direction:column}
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding-block:10px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:25;background:var(--surface)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--hdr);color:var(--hdr-fg);border-bottom:1px solid var(--hdr-line);display:flex;align-items:center;gap:14px;padding-block:10px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:25;background:var(--hdr)}
 .top .ttl{min-width:0}
-.top .ttl .eyebrow{text-transform:none;letter-spacing:0;font-size:12px;font-weight:500}
+.top .ttl .eyebrow{text-transform:none;letter-spacing:0;font-size:12px;font-weight:500;color:var(--hdr-muted)}
+.top .search{background:var(--hdr-field);border-color:var(--hdr-line);color:var(--hdr-fg)}
+.top .search input::placeholder{color:var(--hdr-muted)}
+.top .avatar{background:var(--lime);color:#0B0B0B}
+.wordmark{font:800 17px/1 var(--f-display);letter-spacing:.02em;color:var(--hdr-fg);white-space:nowrap}
+.wordmark b{color:var(--lime);font-weight:800}
+.wordmark small{font:500 12px var(--f-body);letter-spacing:0;color:var(--hdr-muted);margin-left:6px}
+.dot.in{box-shadow:0 0 0 1.5px var(--buyer-ring)}
 .top h1{font-size:22px;line-height:1.15}
 .top .grow{flex:1}
 .search{display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;width:min(300px,30vw)}
 .search input{border:0;background:none;outline:none;width:100%;min-width:0}
 .search svg{width:16px;height:16px;color:var(--faint);flex:none}
 .ws{display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}
-.ws .sq{width:22px;height:22px;border-radius:6px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:11px;font-weight:800}
-.avatar{width:34px;height:34px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+.ws svg{flex:none}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
 .avatar.sm{width:28px;height:28px;font-size:11px}
 .avatar.lg{width:44px;height:44px;font-size:15px}
 .view{padding-block:20px 48px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px;min-width:0}
@@ -78,7 +88,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 /* ---------- common controls ---------- */
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-weight:500;white-space:nowrap}
 .btn:hover{border-color:var(--faint)}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent-ink);color:var(--on-accent)}
 .btn.primary:hover{background:var(--accent-2)}
 .btn svg{width:15px;height:15px}
 .sel{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px}
@@ -88,10 +98,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .team-chip span{font-size:12px;color:var(--muted)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
 .seg button{padding:6px 12px;font-weight:500;color:var(--muted)}
-.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-ink)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
 .pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
-.pill.stage{background:var(--accent-soft);color:var(--accent)}
+.pill.stage{background:var(--accent-soft);color:var(--accent-ink)}
 .pill.good{background:var(--good-soft);color:var(--good)}
 .pill.warn{background:var(--warn-soft);color:var(--warn)}
 .pill.bad{background:var(--bad-soft);color:var(--bad)}
@@ -104,7 +114,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .cat:hover{border-color:var(--line)}
 .cat[aria-pressed="true"]{background:var(--surface);border-color:var(--line);box-shadow:inset 0 3px 0 var(--accent)}
 .cat .l{font-size:12px;color:var(--muted);font-weight:500}
-.cat[aria-pressed="true"] .l{color:var(--accent)}
+.cat[aria-pressed="true"] .l{color:var(--accent-ink)}
 .cat .v{font-family:var(--f-display);font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
 .cat .v small{font-family:var(--f-body);font-size:12px;font-weight:500;color:var(--muted)}
 .cat .r{font-size:11.5px;color:var(--faint);display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
@@ -145,7 +155,7 @@ table.grid{width:100%;min-width:1360px;border-collapse:separate;border-spacing:0
 .lr{display:flex;gap:4px}
 .lr i{position:relative;width:23px;height:23px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;font-style:normal}
 .lr i.met{background:var(--accent);color:var(--on-accent)}
-.lr i.ai{border:1.5px solid var(--accent);color:var(--accent)}
+.lr i.ai{border:1.5px solid var(--accent-ink);color:var(--accent-ink)}
 .lr i.ai::after{content:"";position:absolute;top:-3px;right:-3px;width:8px;height:8px;background:var(--surface);border-radius:50%;box-shadow:inset 0 0 0 2px var(--c-ai)}
 .lr i.missing{border:1.5px dashed var(--faint);color:var(--faint)}
 .lr.big i{width:30px;height:30px;font-size:12px}
@@ -172,7 +182,7 @@ table.grid{width:100%;min-width:1360px;border-collapse:separate;border-spacing:0
 .iconbtn svg{width:18px;height:18px}
 .ask{margin:0 20px;position:relative}
 .askbox{display:flex;align-items:center;gap:8px;border:1.5px solid var(--accent-soft);background:var(--surface);border-radius:999px;padding:8px 8px 8px 14px;box-shadow:0 0 0 3px transparent;transition:box-shadow .15s,border-color .15s}
-.askbox:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.askbox:focus-within{border-color:var(--accent-ink);box-shadow:0 0 0 3px var(--accent-soft)}
 .askbox input{flex:1;border:0;outline:none;background:none;min-width:0}
 .askbox .send{width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;flex:none}
 .askbox .send svg{width:15px;height:15px}
@@ -182,7 +192,7 @@ table.grid{width:100%;min-width:1360px;border-collapse:separate;border-spacing:0
 .sugg button:hover{background:var(--surface-2)}
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);padding:0 14px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
 .tabs button{padding:10px 10px;color:var(--muted);font-weight:500;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;align-items:center;gap:6px}
-.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.tabs button[aria-selected="true"]{color:var(--accent-ink);border-bottom-color:var(--accent-ink)}
 .tabs .n{background:var(--warn-soft);color:var(--warn);border-radius:999px;padding:0 7px;font-size:11px;font-weight:700}
 .dbody{flex:1;overflow:auto;padding:18px 20px 28px;display:flex;flex-direction:column;gap:14px}
 .sect{border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
@@ -237,7 +247,7 @@ table.grid{width:100%;min-width:1360px;border-collapse:separate;border-spacing:0
 .thinking i{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink 1s infinite}
 .thinking i:nth-child(2){animation-delay:.15s}.thinking i:nth-child(3){animation-delay:.3s}
 @keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
-.linkbtn{color:var(--accent);font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.linkbtn{color:var(--accent-ink);font-weight:600;display:inline-flex;align-items:center;gap:4px}
 .linkbtn svg{width:15px;height:15px}
 
 /* ---------- forecast ---------- */
@@ -246,7 +256,7 @@ table.grid{width:100%;min-width:1360px;border-collapse:separate;border-spacing:0
 table.fc{width:100%;min-width:980px;border-collapse:separate;border-spacing:0}
 .fc th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:10px 14px;background:var(--surface-2);border-bottom:1px solid var(--line)}
 .fc td{padding:12px 14px;border-bottom:1px solid var(--line-2);vertical-align:middle}
-.fc tr.roll td{background:var(--accent-soft);color:var(--accent);font-size:12.5px;font-weight:600;padding:7px 14px}
+.fc tr.roll td{background:var(--accent-soft);color:var(--accent-ink);font-size:12.5px;font-weight:600;padding:7px 14px}
 .fc tr.mgr td{background:var(--surface-2)}
 .who2{display:flex;align-items:center;gap:10px;white-space:nowrap}
 .who2 b{display:block;font-weight:600}
@@ -258,9 +268,9 @@ table.fc{width:100%;min-width:980px;border-collapse:separate;border-spacing:0}
 .meter i{display:block;height:100%;background:var(--accent);border-radius:99px}
 .callv{display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums}
 .callv .big{font-size:15px;font-weight:600;text-align:left;border-radius:6px;padding:2px 4px;margin:-2px -4px;align-self:flex-start}
-.callv button.big:hover{background:var(--accent-soft);color:var(--accent)}
+.callv button.big:hover{background:var(--accent-soft);color:var(--accent-ink)}
 .callv .sm{font-size:12px;color:var(--faint)}
-.callv input{width:110px;border:1px solid var(--accent);border-radius:6px;padding:3px 6px;font-weight:600}
+.callv input{width:110px;border:1px solid var(--accent-ink);border-radius:6px;padding:3px 6px;font-weight:600}
 .delta{font-size:11.5px;font-weight:600}
 .delta.up{color:var(--good)} .delta.down{color:var(--bad)}
 
@@ -317,7 +327,7 @@ table.fc{width:100%;min-width:980px;border-collapse:separate;border-spacing:0}
 .tl{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;padding:7px 8px;border-radius:8px;text-align:left;width:100%}
 .tl:hover{background:var(--surface-2)}
 .tl.now{background:var(--accent-soft)}
-.tl .ts{font-size:12px;color:var(--accent);font-variant-numeric:tabular-nums;padding-top:1px}
+.tl .ts{font-size:12px;color:var(--accent-ink);font-variant-numeric:tabular-nums;padding-top:1px}
 .tl b{font-size:12.5px;display:block}
 .scorecard{padding:18px;display:flex;flex-direction:column;gap:14px}
 .scorecard .sum{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line)}
@@ -326,9 +336,9 @@ table.fc{width:100%;min-width:980px;border-collapse:separate;border-spacing:0}
 .qa:last-child{border-bottom:0}
 .qa .qq{font-weight:600}
 .rate{display:flex;gap:8px}
-.rate button{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--accent-soft);color:var(--accent);font-weight:700}
+.rate button{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--accent-soft);color:var(--accent-ink);font-weight:700}
 .rate button.on{background:var(--accent-soft)}
-.rate button:hover{border-color:var(--accent)}
+.rate button:hover{border-color:var(--accent-ink)}
 details.aians summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);list-style:none;display:inline-flex;align-items:center;gap:4px}
 details.aians summary::-webkit-details-marker{display:none}
 details.aians summary::after{content:"";border:4px solid transparent;border-top-color:currentColor;margin-top:4px}
@@ -339,14 +349,14 @@ details.aians p{margin:8px 0 0;background:var(--surface-2);border-radius:8px;pad
 .ttabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
 .ttabs button{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;color:var(--muted);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
 .ttabs button svg{width:17px;height:17px}
-.ttabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.ttabs button[aria-selected="true"]{color:var(--accent-ink);border-bottom-color:var(--accent-ink)}
 .ttabs .c{background:var(--neutral-soft);color:var(--muted);border-radius:999px;padding:0 8px;font-size:12px;font-weight:700}
 .ttabs button[aria-selected="true"] .c{background:var(--accent);color:var(--on-accent)}
 .todo{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line-2)}
 .todo:last-child{border-bottom:0}
-.todo input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+.todo input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent-ink)}
 .todo .tt{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
-.todo .tt svg{width:18px;height:18px;color:var(--accent);flex:none}
+.todo .tt svg{width:18px;height:18px;color:var(--accent-ink);flex:none}
 .todo .ts{font-size:13px;color:var(--muted);margin-top:2px}
 .todo .due{text-align:right;font-size:12px;color:var(--faint);white-space:nowrap}
 .todo .due b{display:block;color:var(--good);font-weight:600;font-size:13px}
@@ -415,6 +425,18 @@ details.aians p{margin:8px 0 0;background:var(--surface-2);border-radius:8px;pad
 .dots-legend{display:flex;gap:12px}
 .mini{font-size:12px;color:var(--faint)}
 .lr i.na{border:1.5px dashed var(--line);color:var(--line)}
+.props{display:flex;flex-direction:column;gap:8px}
+.prop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer}
+.prop input{width:17px;height:17px;margin-top:2px;accent-color:var(--accent-ink)}
+.prop.done{border-color:var(--good);background:var(--good-soft)}
+.prop.failed{border-color:var(--bad)}
+.prop .pl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.prop .pv2{margin-top:2px;overflow-wrap:anywhere}
+.prop .evq{margin-top:4px;font-size:12.5px;color:var(--muted);font-style:italic;overflow-wrap:anywhere}
+.okline{font-size:12px;color:var(--good);font-weight:600;margin-top:4px}
+.errline{font-size:12px;color:var(--bad);font-weight:600;margin-top:4px}
+.unread{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:2px}
+.queue{display:flex;flex-direction:column;gap:12px}
 @media (max-width:760px){.facts{grid-template-columns:1fr}.frow{grid-template-columns:minmax(0,1fr) auto}.frow .fb{grid-column:1/-1;grid-row:2}}
 </style>
 
@@ -456,14 +478,15 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const initials = n => String(n || '?').split(/\s+/).filter(Boolean).map(w => w[0]).slice(0,2).join('').toUpperCase() || '?';
 const first = n => String(n || '').split(' ')[0];
 const $ = (s, r = document) => r.querySelector(s);
-const stripHTML = h => { if (!h) return ''; try { const t = new DOMParser().parseFromString(String(h), 'text/html'); return (t.body.textContent || '').replace(/\s+/g, ' ').trim(); } catch { return String(h).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); } };
+const stripHTML = h => { if (!h) return ''; try { const t = new DOMParser().parseFromString(String(h), 'text/html'); t.querySelectorAll('style,script').forEach(n => n.remove()); return (t.body.textContent || '').replace(/\s+/g, ' ').trim(); } catch { return String(h).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); } };
 const clip = (s, n) => s && s.length > n ? s.slice(0, n - 1) + '…' : (s || '');
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 /* ---------- icons ---------- */
 const I = {
-  logo:'<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#3B4EF0"/><path d="M9 29 L27 11 L31 11 L31 15 L13 33 Z" fill="#fff" opacity=".35"/><path d="M9 31 H31 V13 Z" fill="#fff"/><circle cx="31" cy="9" r="3" fill="#7CE3CF"/></svg>',
+  logo:'<svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><rect x="3.5" y="3.5" width="33" height="33" fill="none" stroke="#9A9A94" stroke-width="3"/><path d="M6.5 20.5H11.5L14.8 14.5L19.3 25.5L22.8 20.5H33.5" fill="none" stroke="#E0FF00" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  mark:'<svg viewBox="0 0 40 40" width="24" height="24" aria-hidden="true"><rect x="3.5" y="3.5" width="33" height="33" fill="none" stroke="#9A9A94" stroke-width="3.4"/><path d="M6.5 20.5H11.5L14.8 14.5L19.3 25.5L22.8 20.5H33.5" fill="none" stroke="#E0FF00" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   pipeline:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>',
   forecast:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>',
   dash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
@@ -496,7 +519,7 @@ const S = { view:'pipeline', pipe:null, owner:'all', cat:'open', q:'', sort:{k:'
   answer:null, asked:lsGet('rr.asked', []), showSugg:false, todoTab:'all', todoOwner:null, actType:'all', actOwner:'all',
   page:'boot', pageMsg:null, progress:0, sect:{}, form:{}, saving:false };
 const DB = { me:null, domain:'', users:{}, pipes:[], stage:{}, cf:{}, outcomes:{}, lostReasons:[], deals:[], deal:{}, orgs:{}, persons:{},
-  acts:[], mail:{}, mailState:{}, notes:{}, dealPersons:{}, loadedAt:null };
+  acts:[], mail:{}, mailState:{}, notes:{}, dealPersons:{}, loadedAt:null, cfOpts:{}, threads:null, inboxState:null, prop:{} };
 let mcp = null;
 
 /* ---------- connector access ---------- */
@@ -558,6 +581,7 @@ async function loadAll(fresh){
   DB.cf = {}; for (const [k, n] of Object.entries(CF_NAMES)){ const f = dealF.find(x => (x.field_name || '').toLowerCase() === n.toLowerCase()); if (f) DB.cf[k] = f.field_code; }
   const lr = dealF.find(x => x.field_code === 'lost_reason'); DB.lostReasons = ((lr && lr.options) || []).map(o => o.label).filter(Boolean);
   const actF = (ctx.custom_fields && ctx.custom_fields.activity) || [];
+  DB.cfOpts = {}; for (const k of Object.keys(DB.cf)){ const f = dealF.find(x => x.field_code === DB.cf[k]); DB.cfOpts[k] = ((f && f.options) || []).filter(o => o && o.label != null).map(o => ({id:o.id, label:o.label})); }
   const oc = actF.find(x => x.field_code === 'outcome'); DB.outcomes = {}; ((oc && oc.options) || []).forEach(o => DB.outcomes[o.id] = o.label);
   if (!S.todoOwner) S.todoOwner = DB.me.id;
 
@@ -588,6 +612,7 @@ async function loadAll(fresh){
   S.page = 'ready'; progress(1, '');
   render();
   loadMail(S.pipe);
+  loadInbox(fresh);
 }
 function pickPipe(){
   let best = null, bv = -1;
@@ -618,7 +643,7 @@ function mapMail(m){
   const parties = [...(x.from || []), ...(x.to || []), ...(x.cc || [])];
   return { id:x.id, day:offOf(x.message_time || x.add_time), at:new Date(x.message_time || x.add_time || 0).getTime(), subject:x.subject || '(no subject)', snippet:clip(x.snippet || '', 400),
     fromName:from.name || from.email_address || 'Unknown', fromEmail:from.email_address || '', internal:isInternal(from.email_address),
-    buyers:parties.filter(p => p.email_address && !isInternal(p.email_address)).map(p => ({name:p.name || p.email_address, email:p.email_address, person:p.linked_person_id})) };
+    buyers:parties.filter(p => p.email_address && !isInternal(p.email_address)).map(p => ({name:p.name || p.email_address, email:p.email_address, person:p.linked_person_id})), thread:x.mail_thread_id || null };
 }
 async function loadMail(pipeId){
   const ds = DB.deals.filter(d => d.pipe === pipeId && d.status === 'open' && d.emails > 0 && !DB.mailState[d.id]).slice(0, 40);
@@ -739,15 +764,14 @@ const pipeName = id => (DB.pipes.find(p => p.id === id) || {}).name || 'Pipeline
 const dealLink = id => DB.domain ? `https://${DB.domain}.pipedrive.com/deal/${encodeURIComponent(id)}` : null;
 
 /* ---------- shell ---------- */
-const NAV = [['pipeline','Pipeline','pipeline'],['forecast','Forecast','forecast'],['dashboards','Dashboards','dash'],['activity','Activity','calls'],['todos','To-dos','todos'],['team','Team','team']];
-const TITLES = {pipeline:['Deals','Pipeline'], forecast:['Deals','Forecast'], dashboards:['Deals','Dashboards'], activity:['Engage','Activity'], todos:['Engage','To-dos'], team:['Engage','Team']};
+const NAV = [['pipeline','Pipeline','pipeline'],['forecast','Forecast','forecast'],['dashboards','Dashboards','dash'],['inbox','Inbox','email'],['activity','Activity','calls'],['todos','To-dos','todos'],['team','Team','team']];
+const TITLES = {pipeline:['Deals','Pipeline'], forecast:['Deals','Forecast'], dashboards:['Deals','Dashboards'], inbox:['Engage','Inbox'], activity:['Engage','Activity'], todos:['Engage','To-dos'], team:['Engage','Team']};
 function renderRail(){ $('#rail').innerHTML = `<div class="logo">${I.logo}</div>` + NAV.map(([id, l, ic]) => `<a href="#${id}" ${S.view === id ? 'aria-current="page"' : ''}>${I[ic]}<span>${l}</span></a>`).join(''); }
 function renderTop(){
   const [eb, t] = TITLES[S.view];
-  const comp = DB.me && DB.me.company_name ? DB.me.company_name : 'Ramped Revenue';
-  $('#top').innerHTML = `<div class="ttl"><div class="eyebrow">${eb}</div><h1>${t}</h1></div><div class="grow"></div>
+    $('#top').innerHTML = `<div class="ttl"><div class="eyebrow">${eb}</div><h1>${t}</h1></div><div class="grow"></div>
     <label class="search">${I.search}<input id="q" type="search" placeholder="Search deals, accounts, people" value="${esc(S.q)}" aria-label="Search"></label>
-    <div class="ws"><span class="sq">R</span><span class="wsn">${esc(comp)}</span></div>
+    <div class="ws">${I.mark}<span class="wordmark" aria-label="RAMPED Revenue">R<b>AMP</b>ED<small class="wsn">Revenue</small></span></div>
     ${DB.me && DB.me.name ? `<div class="avatar" title="${esc(DB.me.name)}">${esc(initials(DB.me.name))}</div>` : ''}`;
 }
 function statusLine(){
@@ -825,7 +849,7 @@ function renderPipeline(){
       ${th('Next step','next')}${th('Stage','stage')}<th><span data-tip="Eight yes/no checks from the RAMPED Lightning pipeline review, answered from Pipedrive fields">Deal checks</span></th>${th('Value','amt')}${th('Close date','close')}
     </tr></thead><tbody>${rows || `<tr><td colspan="10" class="empty">${S.q ? 'No deals match your search.' : 'No deals in this view.'}</td></tr>`}</tbody></table>
     <div class="tfoot"><span>${ds.length} deal${ds.length === 1 ? '' : 's'} · ${money(ds.reduce((s, d) => s + d.value, 0))}${ds.length > 300 ? ' · showing the first 300' : ''}</span>
-      <span class="legend"><span><i style="background:var(--rep)"></i>Your team</span><span><i style="background:var(--buyer)"></i>Buyer</span>${pending ? `<span>Loading email history for ${pending} deal${pending > 1 ? 's' : ''}…</span>` : ''}</span></div></div>
+      <span class="legend"><span><i style="background:var(--rep)"></i>Your team</span><span><i style="background:var(--buyer);box-shadow:0 0 0 1.5px var(--buyer-ring)"></i>Buyer</span>${pending ? `<span>Loading email history for ${pending} deal${pending > 1 ? 's' : ''}…</span>` : ''}</span></div></div>
     <p class="note">Forecast category comes from each stage's probability in Pipedrive: 85% and up is Commit, 75–84% is Best case, below that is Pipeline.</p>`;
 }
 
@@ -837,7 +861,7 @@ function renderDrawer(){
   const d = S.deal && DB.deal[S.deal];
   if (!d){ w.innerHTML = ''; return; }
   const link = dealLink(d.id);
-  const tabs = [['brief','Brief'],['score','Score'],['contacts','Contacts'],['warnings','Warnings'],['activity','Activity'],['update','Update']];
+  const tabs = [['brief','Brief'],['score','Score'],['contacts','Contacts'],['warnings','Warnings'],['activity','Activity'],['email','Email'],['update','Update']];
   w.innerHTML = `<aside class="drawer" role="dialog" aria-label="${esc(d.title)}">
     <div class="dh"><div style="flex:1;min-width:0"><h2>${esc(d.title)}</h2>
       <div class="meta">${orgName(d) ? `<span>${esc(orgName(d))}</span><span>·</span>` : ''}<span>${esc(userName(d.owner))}</span>
@@ -848,7 +872,7 @@ function renderDrawer(){
     <div class="ask"><form class="askbox" id="askForm">${I.spark.replace('class="spark"', 'class="spark" style="color:var(--c-ai)"')}
       <input id="askIn" autocomplete="off" placeholder="Ask about this deal's emails, calls and notes" aria-label="Ask about this deal">
       <button class="send" type="submit" aria-label="Ask">${I.send}</button></form><div id="sugg"></div></div>
-    ${S.answer ? '' : `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${k === 'brief' ? I.spark : ''}${l}${k === 'warnings' && d.warn.length ? `<span class="n">${d.warn.length}</span>` : ''}</button>`).join('')}</div>`}
+    ${S.answer ? '' : `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${k === 'brief' ? I.spark : ''}${l}${k === 'warnings' && d.warn.length ? `<span class="n">${d.warn.length}</span>` : ''}${k === 'email' && newMailFor(d.id) ? `<span class="n" style="background:var(--accent-soft);color:var(--accent-ink)">${newMailFor(d.id)}</span>` : ''}</button>`).join('')}</div>`}
     <div class="dbody" id="dbody"></div></aside>`;
   renderSugg(); renderDBody();
 }
@@ -862,7 +886,7 @@ function renderDBody(){
   const d = DB.deal[S.deal], b = $('#dbody'); if (!b || !d) return;
   if (S.answer) return renderAnswer();
   const t = S.tab;
-  b.innerHTML = t === 'brief' ? briefHTML(d) : t === 'score' ? scoreHTML(d) : t === 'contacts' ? contactsHTML(d) : t === 'warnings' ? warningsHTML(d) : t === 'activity' ? activityHTML(d) : updateHTML(d);
+  b.innerHTML = t === 'brief' ? briefHTML(d) : t === 'score' ? scoreHTML(d) : t === 'contacts' ? contactsHTML(d) : t === 'warnings' ? warningsHTML(d) : t === 'activity' ? activityHTML(d) : t === 'email' ? emailTabHTML(d) : updateHTML(d);
 }
 const loadingLine = what => `<span class="thinking"><i></i><i></i><i></i> Loading ${what}…</span>`;
 function briefHTML(d){
@@ -1087,7 +1111,7 @@ function renderDashboards(){
   const st = pipe.stages.map(s => { const ds = open.filter(d => d.stageId === s.id); return {s, n:ds.length, v:sum(ds)}; });
   const maxN = Math.max(1, ...st.map(x => x.n));
   // weekly completed activity by type, last 8 weeks
-  const W = 8, types = [['call','Calls','--c-commit'],['meeting','Meetings','--c-won'],['email','Emails','--c-ai'],['task','Tasks','--c-best']];
+  const W = 8, types = [['call','Calls','--c-commit'],['meeting','Meetings','--c-won'],['email','Emails','--c-email'],['task','Tasks','--c-best']];
   const acts = DB.acts.filter(a => a.done && a.doneAt != null && a.doneAt > -W * 7 && (S.owner === 'all' || String(a.owner) === String(S.owner)));
   const wk = Array.from({length:W}, (_, i) => { const lo = -7 * (W - i) + 1, hi = -7 * (W - 1 - i); const c = {}; types.forEach(([t]) => c[t] = acts.filter(a => (a.type === t || (t === 'task' && !['call','meeting','email'].includes(a.type))) && a.doneAt >= lo && a.doneAt <= hi).length); return {lo, hi, c, tot:Object.values(c).reduce((s, x) => s + x, 0)}; });
   const cw = 640, ch = 260, pl = 36, pr = 10, pt = 12, pb = 30, iw = cw - pl - pr, ih = ch - pt - pb;
@@ -1181,13 +1205,287 @@ function renderTeam(){
     <p class="note">Connect rate uses the Outcome field on call activities. Calls without an outcome aren't counted in it.</p>`;
 }
 
+/* ---------- Outlook email (synced into Pipedrive) → CRM updates ---------- */
+const INBOX_DAYS = 45;
+const FREE_MAIL = new Set(['gmail.com','yahoo.com','outlook.com','hotmail.com','live.com','msn.com','icloud.com','me.com','aol.com','comcast.net','att.net','sbcglobal.net','verizon.net','proton.me','protonmail.com']);
+const BODY = {};
+const seenMap = () => lsGet('rr.seen', {});
+function mapThread(t){
+  const P = t.parties || {}, all = [...(P.from || []), ...(P.to || []), ...(P.cc || [])], ext = [], seen = new Set();
+  all.forEach(p => { const em = String(p.email_address || '').toLowerCase(); if (!em || isInternal(em) || seen.has(em)) return; seen.add(em); ext.push({name:p.name || em, email:em, person:p.linked_person_id || null, org:p.linked_organization_id || null}); });
+  return { id:t.id, subject:t.subject || '(no subject)', snippet:clip(t.snippet || '', 280), last:Date.parse(t.last_message_timestamp) || 0, day:offOf(t.last_message_timestamp),
+    lastIn:Date.parse(t.last_message_received_timestamp) || 0, count:t.message_count || 0, deal:t.deal_id || null, ext, unread:!t.read_flag };
+}
+function matchThread(t){
+  if (t.deal && DB.deal[t.deal]) return {deal:t.deal, how:'linked', alts:[]};
+  if (!t.ext.length) return null;
+  const orgs = new Set(t.ext.map(e => e.org).filter(Boolean)), pers = new Set(t.ext.map(e => e.person).filter(Boolean));
+  const doms = new Set(t.ext.map(e => e.email.split('@')[1]).filter(dm => dm && !FREE_MAIL.has(dm)));
+  const domOf = d => { const p = d.person && DB.persons[d.person]; return p ? (p.emails || []).map(e => String(e.value || '').toLowerCase().split('@')[1]).filter(Boolean) : []; };
+  const why = d => (d.org && orgs.has(d.org)) ? 'same company' : (d.person && pers.has(d.person)) ? 'same contact' : domOf(d).some(dm => doms.has(dm)) ? 'same email domain' : null;
+  const c = DB.deals.map(d => ({d, w:why(d)})).filter(x => x.w);
+  if (!c.length) return null;
+  c.sort((a, b) => (a.d.status === 'open' ? 0 : 1) - (b.d.status === 'open' ? 0 : 1) || (b.d.prob - a.d.prob) || ((b.d.stageSince ?? -9999) - (a.d.stageSince ?? -9999)));
+  return {deal:c[0].d.id, how:c[0].w, alts:c.slice(1, 5).map(x => x.d.id)};
+}
+async function loadInbox(fresh){
+  DB.inboxState = 'loading'; if (S.view === 'inbox') renderView();
+  try {
+    const out = {};
+    for (const [folder, pages] of [['inbox', 5], ['sent', 3]]){
+      let start = 0;
+      for (let pg = 0; pg < pages; pg++){
+        const p = await call('getMailThreads', {folder, limit:50, start}, {fresh});
+        const data = Array.isArray(p.data) ? p.data : [];
+        data.forEach(t => { if (!t.deleted_flag) out[t.id] = mapThread(t); });
+        const pag = p.additional_data && p.additional_data.pagination;
+        const oldest = data.length ? Date.parse(data[data.length - 1].last_message_timestamp) : 0;
+        if (!pag || !pag.more_items_in_collection || oldest < Date.now() - INBOX_DAYS * DAY) break;
+        start = pag.next_start;
+      }
+    }
+    DB.threads = Object.values(out).filter(t => t.day != null && t.day >= -INBOX_DAYS).sort((a, b) => b.last - a.last);
+    DB.threads.forEach(t => t.match = matchThread(t));
+    DB.inboxState = 'ok';
+  } catch (e) { DB.inboxState = {err:errMsg(e)}; }
+  if (S.view === 'inbox') renderView();
+  if (S.deal && S.tab === 'email') renderDBody();
+}
+const dealThreads = id => (DB.threads || []).filter(t => t.match && t.match.deal === id);
+function newMailFor(id){ const s = seenMap()[id] || 0; return dealThreads(id).filter(t => t.lastIn > s).length; }
+function bodyText(h){
+  if (!h) return '';
+  try {
+    const doc = new DOMParser().parseFromString(String(h).replace(/<(br|\/p|\/div|\/tr|\/li|\/h\d)[^>]*>/gi, '$&\n'), 'text/html');
+    doc.querySelectorAll('style,script,img,table.pd-pipe-mail-id-selector-x_x_pbpsiglinktable').forEach(n => n.remove());
+    let t = (doc.body.textContent || '').replace(/ /g, ' ').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+    const cut = t.search(/(^|\n)\s*(From:\s.{0,160}?\n?\s*Sent:|-{2,}\s*Original Message|On .{5,120}? wrote:)/s);
+    if (cut > 30) t = t.slice(0, cut).trim();
+    return t;
+  } catch { return stripHTML(h); }
+}
+async function bodyOf(m){
+  if (BODY[m.id] != null) return BODY[m.id];
+  const p = await call('getMailMessage', {id:m.id, include_body:1});
+  const x = p.data || {};
+  return BODY[m.id] = clip(bodyText(x.body) || x.snippet || m.snippet || '', 2500);
+}
+async function gatherMessages(d, all){
+  if (d.emails > 0 && DB.mailState[d.id] !== 'ok'){ delete DB.mailState[d.id]; await loadDealMail(d.id, true); }
+  const byId = {};
+  (Array.isArray(DB.mail[d.id]) ? DB.mail[d.id] : []).forEach(m => byId[m.id] = m);
+  for (const t of dealThreads(d.id).slice(0, 6)){
+    const p = await call('getMailThreadMessages', {id:t.id});
+    (p.data || []).forEach(x => { const m = mapMail({data:x}); m.thread = t.id; byId[m.id] = m; });
+  }
+  const s = all ? 0 : (seenMap()[d.id] || 0);
+  const msgs = Object.values(byId).sort((a, b) => b.at - a.at);
+  const fresh = msgs.filter(m => m.at > s);
+  return (fresh.length ? fresh : msgs).slice(0, 8);
+}
+function fieldDefs(d){
+  const pipe = DB.pipes.find(p => p.id === d.pipe) || {stages:[]};
+  const F = {
+    stage:{label:'Stage', cur:d.stageName, kind:'enum', options:pipe.stages.map(s => s.name)},
+    value:{label:'Value (USD)', cur:d.value || null, kind:'number'},
+    expected_close_date:{label:'Expected close date', cur:d.raw.expected_close_date || null, kind:'date'},
+    status:{label:'Status', cur:d.status, kind:'enum', options:['open','won','lost']},
+  };
+  if (DB.lostReasons.length) F.lost_reason = {label:'Lost reason', cur:d.lostReason, kind:'enum', options:DB.lostReasons};
+  const kinds = {reason:'text', provider:'text', contractEnd:'date', sites:'number', siteType:'enum', source:'enum'};
+  for (const [k, kind] of Object.entries(kinds)){ if (!DB.cf[k]) continue;
+    const opts = (DB.cfOpts[k] || []).map(o => o.label);
+    if (kind === 'enum' && !opts.length) continue;
+    F[k] = {label:CF_NAMES[k], cur: k === 'contractEnd' ? (d.cf.contractEnd || null) : d.cf[k], kind, options:opts, custom:true}; }
+  return F;
+}
+function sameVal(a, b){ return String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase(); }
+function validDate(v){ return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v + 'T00:00:00')); }
+async function suggestFor(id, opts = {}){
+  const d = DB.deal[id]; if (!d) return;
+  const P = DB.prop[id] = {status:'running', step:'Reading emails…'}; paintProp(id);
+  try {
+    const sample = await getSample();
+    if (!sample) throw {code:'no_ai'};
+    const msgs = await gatherMessages(d, opts.all);
+    if (!msgs.length){ Object.assign(P, {status:'empty'}); return paintProp(id); }
+    P.step = `Reading ${msgs.length} email${msgs.length > 1 ? 's' : ''}…`; paintProp(id);
+    const bodies = [];
+    for (const m of msgs) bodies.push(await bodyOf(m));
+    P.step = 'Working out what changed…'; paintProp(id);
+    const F = fieldDefs(d);
+    const known = new Set([...(Array.isArray(DB.dealPersons[id]) ? DB.dealPersons[id] : []), ...Object.values(DB.persons)].flatMap(p => (p.emails || []).map(e => String(e.value || '').toLowerCase())));
+    const prompt = `You read sales emails for RAMPED Security, which sells site security (electric and perimeter fencing, cameras, monitoring) to yards, data centers and multi-site operators. Propose CRM updates for one Pipedrive deal using only facts the emails state. Do not guess. Propose a change only when an email clearly supports it and it differs from the current value. Today is ${toISO(0)}.
+
+DEAL: ${d.title} | account: ${orgName(d) || '-'} | owner: ${userName(d.owner)} | pipeline: ${pipeName(d.pipe)}
+
+CURRENT FIELDS (key: current value; allowed values):
+${Object.entries(F).map(([k, f]) => `- ${k} (${f.label}): ${f.cur == null || f.cur === '' ? 'empty' : JSON.stringify(f.cur)}${f.options && f.options.length ? ' ; one of: ' + f.options.map(o => JSON.stringify(o)).join(', ') : f.kind === 'date' ? ' ; format YYYY-MM-DD' : f.kind === 'number' ? ' ; a number' : ''}`).join('\n')}
+Next scheduled activity: ${d.next ? `${TYPEL[d.next.type]} "${d.next.subject}" on ${toISO(d.next.due)}` : 'none'}
+
+EMAILS (newest first; "RAMPED" means our team, "buyer" means the customer side):
+${msgs.map((m, i) => `[${i + 1}] ${toISO(m.day)} from ${m.fromName} <${m.fromEmail}> (${m.internal ? 'RAMPED' : 'buyer'})\nSubject: ${m.subject}\n${bodies[i]}`).join('\n\n')}
+
+Reply with only JSON in this shape:
+{"summary":"1-2 sentences on what the emails say about the deal",
+ "changes":[{"field":"<key from CURRENT FIELDS>","value":"<new value>","evidence":"short exact quote from an email","email":<email number>,"confidence":"high|medium|low"}],
+ "next_step":{"type":"call|meeting|task|email","subject":"...","due_date":"YYYY-MM-DD","evidence":"short quote"} or null,
+ "contacts":[{"name":"...","email":"...","evidence":"short quote"}],
+ "note":"2-4 sentences for the deal timeline: what was learned and what happens next"}
+Rules: use allowed values exactly for stage and option fields; dates as YYYY-MM-DD; value in US dollars as a number; contacts only buyer-side people with an email address shown in the emails; next_step only when an email names a concrete next action or date; leave arrays empty when nothing applies.`;
+    const r = await sample.json(prompt, {modelTier:'default', cache:false});
+    const items = [];
+    for (const c of Array.isArray(r && r.changes) ? r.changes : []){
+      const f = F[c && c.field]; if (!f) continue;
+      let v = c.value;
+      if (f.kind === 'number'){ v = typeof v === 'number' ? v : parseMoney(v); if (!(v > 0)) continue; }
+      else if (f.kind === 'date'){ v = String(v || '').slice(0, 10); if (!validDate(v)) continue; }
+      else if (f.kind === 'enum'){ const o = f.options.find(x => sameVal(x, v)); if (!o) continue; v = o; }
+      else { v = String(v || '').trim(); if (!v) continue; v = clip(v, 500); }
+      if (sameVal(f.cur, v) || items.some(i => i.field === c.field)) continue;
+      const m = msgs[(+c.email || 1) - 1];
+      items.push({kind:'field', field:c.field, label:f.label, cur:f.cur, val:v, evidence:clip(String(c.evidence || ''), 240), from:m ? `${m.fromName}, ${fmtS(m.day)}` : '', conf:['high','medium','low'].includes(c.confidence) ? c.confidence : 'medium'});
+    }
+    const ns = r && r.next_step;
+    if (ns && ns.subject && validDate(String(ns.due_date || '').slice(0, 10))){
+      const type = ['call','meeting','task','email'].includes(ns.type) ? ns.type : 'task';
+      items.push({kind:'next', label:'Schedule next step', val:`${TYPEL[type]}: ${clip(String(ns.subject), 120)} · ${fmtD(offOf(String(ns.due_date).slice(0, 10)))}`, act:{type, subject:clip(String(ns.subject), 120), due_date:String(ns.due_date).slice(0, 10)}, evidence:clip(String(ns.evidence || ''), 240), conf:'medium'});
+    }
+    for (const c of Array.isArray(r && r.contacts) ? r.contacts.slice(0, 5) : []){
+      const em = String(c && c.email || '').trim().toLowerCase();
+      if (!c || !c.name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || isInternal(em) || known.has(em) || items.some(i => i.kind === 'contact' && i.email === em)) continue;
+      items.push({kind:'contact', label:'Add contact', val:`${clip(String(c.name), 80)} <${em}>`, name:clip(String(c.name), 80), email:em, evidence:clip(String(c.evidence || ''), 240), conf:'medium'});
+    }
+    if (r && r.note) items.push({kind:'note', label:'Add note to the deal', val:clip(String(r.note), 900), conf:'high'});
+    dealThreads(id).filter(t => !t.deal).forEach(t => items.push({kind:'link', label:'Link email thread to this deal', val:t.subject, thread:t.id, conf:'high'}));
+    items.forEach(i => i.on = i.conf !== 'low');
+    Object.assign(P, {status:'ready', summary:clip(String(r && r.summary || ''), 400), items, latest:Math.max(...msgs.map(m => m.at)), n:msgs.length});
+  } catch (e) {
+    const code = e && e.code;
+    Object.assign(P, {status:'err', msg: code === 'no_ai' || ['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(code) ? 'Reading emails needs Claude. Open this page in Claude and allow it when asked.'
+      : code === 'rate_limited' ? 'Too many requests right now. Try again in a minute.' : code === 'invalid_json' ? "Claude's answer couldn't be read. Click Try again." : code === 'refused' ? 'Claude declined to read these emails.' : code && ERR[code] ? errMsg(e) : code ? `Couldn't finish (${code}). Click Try again.` : errMsg(e)});
+  }
+  paintProp(id);
+}
+function propHTML(id){
+  const P = DB.prop[id], d = DB.deal[id];
+  const nNew = newMailFor(id);
+  if (!P) return `<div class="sect"><h3>${I.email.replace('<svg', '<svg width="16" height="16"')} Update from Outlook email</h3><p class="muted" style="margin:0">Claude reads the latest emails on this deal${nNew ? ` (${nNew} new thread${nNew > 1 ? 's' : ''} since your last review)` : ''} and proposes changes. Nothing is saved until you apply it.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" data-suggest="${id}">${I.spark}Suggest updates from email</button><button class="btn" data-suggestall="${id}">Re-read all recent email</button></div></div>`;
+  if (P.status === 'running') return `<div class="sect"><h3>Update from Outlook email</h3><span class="thinking"><i></i><i></i><i></i> ${esc(P.step)}</span></div>`;
+  if (P.status === 'empty') return `<div class="sect"><h3>Update from Outlook email</h3><p class="muted" style="margin:0">No emails found for this deal yet. Link a thread from the Inbox view first.</p><div><button class="btn" data-propclear="${id}">OK</button></div></div>`;
+  if (P.status === 'err') return `<div class="sect"><h3>Update from Outlook email</h3><div class="secterr">${esc(P.msg)}</div><div><button class="btn" data-suggest="${id}">Try again</button></div></div>`;
+  const sel = P.items.filter(i => i.on && !i.res).length;
+  return `<div class="sect"><h3>${I.spark} Suggested from ${P.n} email${P.n > 1 ? 's' : ''} <span class="sub">${esc(d ? d.title : '')}</span></h3>
+    ${P.summary ? `<p style="margin:0">${esc(P.summary)}</p>` : ''}
+    ${P.items.length ? `<div class="props">${P.items.map((i, k) => `<label class="prop ${i.res ? (i.res.ok ? 'done' : 'failed') : ''}">
+        <input type="checkbox" data-pick="${id}:${k}" ${i.on ? 'checked' : ''} ${i.res && i.res.ok ? 'disabled' : ''}>
+        <div><div class="pl"><b>${esc(i.label)}</b>${i.kind === 'field' ? ` <span class="muted">${esc(i.cur == null || i.cur === '' ? 'empty' : fmtVal(i.field, i.cur))} →</span> <b class="pv">${esc(fmtVal(i.field, i.val))}</b>` : ''} <span class="pill ${i.conf === 'high' ? 'good' : i.conf === 'low' ? 'warn' : 'neutral'}">${i.conf}</span></div>
+        ${i.kind !== 'field' ? `<div class="pv2">${esc(i.val)}</div>` : ''}
+        ${i.evidence ? `<div class="evq">“${esc(i.evidence)}”${i.from ? ` <span class="faint">${esc(i.from)}</span>` : ''}</div>` : ''}
+        ${i.res ? `<div class="${i.res.ok ? 'okline' : 'errline'}">${esc(i.res.text)}</div>` : ''}</div></label>`).join('')}</div>` : '<p class="muted" style="margin:0">Nothing in these emails changes the deal.</p>'}
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">${sel ? `<button class="btn primary" data-apply="${id}" ${S.saving ? 'disabled' : ''}>Apply ${sel} to Pipedrive</button>` : ''}<button class="btn" data-propclear="${id}">${P.items.some(i => i.res) ? 'Done' : 'Discard'}</button><span class="note">Low-confidence items start unchecked.</span></div></div>`;
+}
+function fmtVal(field, v){ if (v == null || v === '') return 'empty'; if (field === 'value') return moneyFull(v); if (field === 'expected_close_date' || field === 'contractEnd') return fmtD(offOf(String(v))); return String(v); }
+function paintProp(id){
+  document.querySelectorAll(`[data-prop="${id}"]`).forEach(el => el.innerHTML = propHTML(id));
+}
+async function applyProp(id){
+  const P = DB.prop[id], d = DB.deal[id]; if (!P || !d || S.saving) return;
+  const pick = P.items.filter(i => i.on && !(i.res && i.res.ok));
+  if (!pick.length) return;
+  S.saving = true; paintProp(id);
+  const F = fieldDefs(d), dealIn = {id}, cf = {}, fieldItems = [];
+  for (const i of pick.filter(i => i.kind === 'field')){
+    fieldItems.push(i);
+    if (i.field === 'stage'){ const pipe = DB.pipes.find(p => p.id === d.pipe); const s = pipe && pipe.stages.find(s => sameVal(s.name, i.val)); if (s) dealIn.stage_id = s.id; }
+    else if (i.field === 'value') dealIn.value = +i.val;
+    else if (i.field === 'expected_close_date') dealIn.expected_close_date = i.val;
+    else if (i.field === 'status') dealIn.status = i.val;
+    else if (i.field === 'lost_reason') dealIn.lost_reason = i.val;
+    else if (F[i.field] && F[i.field].custom){ const code = DB.cf[i.field];
+      if (F[i.field].kind === 'enum'){ const o = (DB.cfOpts[i.field] || []).find(o => sameVal(o.label, i.val)); if (o) cf[code] = o.id; }
+      else cf[code] = F[i.field].kind === 'number' ? +i.val : i.val; }
+  }
+  if (Object.keys(cf).length) dealIn.custom_fields = cf;
+  const run = async (items, tool, input, okText) => {
+    try { await call(tool, input, {write:true}); items.forEach(i => i.res = {ok:true, text:okText}); }
+    catch (e) { const amb = !e || ['server_unavailable','upstream_error','cancelled'].includes(e.code); items.forEach(i => { i.res = {ok:false, text: amb ? "Pipedrive didn't confirm. Refresh to check before retrying." : errMsg(e)}; }); }
+    paintProp(id);
+  };
+  if (Object.keys(dealIn).length > 1) await run(fieldItems, 'updateDeal', dealIn, 'Saved');
+  for (const i of pick.filter(i => i.kind === 'next')) await run([i], 'addActivity', {deal_id:id, ...i.act, owner_id:DB.me.id, ...(d.person ? {participants:[{person_id:d.person, primary:true}]} : {}), ...(d.org ? {org_id:d.org} : {})}, 'Scheduled');
+  for (const i of pick.filter(i => i.kind === 'contact')) await run([i], 'addPerson', {name:i.name, emails:[{value:i.email, primary:true, label:'work'}], ...(d.org ? {org_id:d.org} : {})}, 'Contact added to the account');
+  for (const i of pick.filter(i => i.kind === 'note')) await run([i], 'addNote', {deal_id:id, content:'<b>From email</b><br>' + esc(i.val).replace(/\n/g, '<br>')}, 'Note added');
+  for (const i of pick.filter(i => i.kind === 'link')){ await run([i], 'updateMailThreadDetails', {id:i.thread, deal_id:id}, 'Linked'); const t = (DB.threads || []).find(t => t.id === i.thread); if (t && i.res.ok){ t.deal = id; t.match = {deal:id, how:'linked', alts:[]}; } }
+  if (P.latest){ const s = seenMap(); s[id] = Math.max(s[id] || 0, P.latest); lsSet('rr.seen', s); }
+  S.saving = false;
+  const ok = pick.filter(i => i.res && i.res.ok).length;
+  toast(ok === pick.length ? `Applied ${ok} update${ok > 1 ? 's' : ''} to Pipedrive` : `${ok} of ${pick.length} updates applied. Check the ones marked in red.`);
+  await refreshDeal(id);
+  paintProp(id);
+}
+async function linkThread(tid, dealId){
+  const t = (DB.threads || []).find(x => x.id === tid); if (!t || !DB.deal[dealId]) return false;
+  try { await call('updateMailThreadDetails', {id:tid, deal_id:dealId}, {write:true}); t.deal = dealId; t.match = {deal:dealId, how:'linked', alts:[]}; delete DB.mailState[dealId]; return true; }
+  catch (e) { toast(errMsg(e)); return false; }
+}
+async function scanAll(){
+  const ids = [...new Set((DB.threads || []).filter(t => t.match && DB.deal[t.match.deal] && DB.deal[t.match.deal].status === 'open').map(t => t.match.deal))].filter(id => newMailFor(id) > 0 && (!DB.prop[id] || DB.prop[id].status === 'err'));
+  if (!ids.length){ toast('No deals have new email since your last review.'); return; }
+  S.scan = {total:ids.length, done:0, stop:false}; renderInbox();
+  for (const id of ids){ if (S.scan.stop) break; S.scan.cur = id; renderInbox(); await suggestFor(id); S.scan.done++; }
+  S.scan = null; renderInbox();
+}
+function renderInbox(){
+  if (S.view !== 'inbox') return;
+  const st = DB.inboxState;
+  const head = `<div class="toolbar"><span class="pill neutral">Outlook, synced through Pipedrive · last ${INBOX_DAYS} days</span><div style="flex:1"></div>
+    <button class="btn" data-act="inboxRefresh">${I.refresh}Refresh inbox</button>${statusLine()}</div>`;
+  if (!st || st === 'loading'){ $('#view').innerHTML = head + `<div>${loadingLine('your Outlook threads')}</div>`; return; }
+  if (st.err){ $('#view').innerHTML = head + `<div class="notice err"><h2>Couldn't read your email</h2><p>${esc(st.err)}</p><div class="acts"><button class="btn primary" data-act="inboxRefresh">Retry</button></div></div>`; return; }
+  const q = S.q.toLowerCase();
+  const th = DB.threads.filter(t => t.ext.length && (!q || [t.subject, t.snippet, ...t.ext.map(e => e.name + ' ' + e.email), t.match && DB.deal[t.match.deal] ? DB.deal[t.match.deal].title : ''].join(' ').toLowerCase().includes(q)));
+  const matched = th.filter(t => t.match), unmatched = th.filter(t => !t.match);
+  const unlinked = matched.filter(t => !t.deal);
+  const queue = Object.keys(DB.prop).filter(id => DB.deal[id] && DB.prop[id] && DB.prop[id].status !== undefined);
+  const newDeals = [...new Set(matched.map(t => t.match.deal))].filter(id => DB.deal[id].status === 'open' && newMailFor(id) > 0);
+  const openDeals = DB.deals.filter(d => d.status === 'open').sort((a, b) => a.title.localeCompare(b.title));
+  const row = t => { const d = t.match && DB.deal[t.match.deal];
+    return `<tr><td class="c-name" style="white-space:normal;min-width:260px"><div class="name"><b>${t.unread ? '<span class="unread"></span>' : ''}${esc(t.subject)}</b><span>${esc(t.snippet)}</span></div></td>
+      <td style="white-space:normal;min-width:160px">${esc(t.ext.slice(0, 3).map(e => e.name).join(', '))}${t.ext.length > 3 ? ` +${t.ext.length - 3}` : ''}</td>
+      <td class="num">${fmtS(t.day)}</td>
+      <td style="white-space:normal;min-width:200px">${d ? `<button class="linkbtn" data-open="${d.id}">${esc(d.title)}</button><div class="mini">${t.deal ? 'Linked in Pipedrive' : 'Suggested: ' + esc(t.match.how)}</div>`
+        : `<select class="sel" id="ls-${t.id}" aria-label="Deal to link" style="max-width:220px"><option value="">Choose a deal…</option>${openDeals.map(o => `<option value="${o.id}">${esc(o.title)}</option>`).join('')}</select>`}</td>
+      <td>${d ? (t.deal ? `<button class="btn" data-sugg="${d.id}">Suggest updates</button>` : `<button class="btn primary" data-link="${t.id}:${d.id}">Link</button>`) : `<button class="btn" data-linksel="${t.id}">Link</button>`}</td></tr>`; };
+  const table = (rows, empty) => `<div class="tbl-wrap"><table class="grid" style="min-width:980px"><thead><tr><th class="c-name">Thread</th><th>Buyer side</th><th>Last email</th><th>Deal</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="5" class="empty">${empty}</td></tr>`}</tbody></table></div>`;
+  $('#view').innerHTML = head + `
+    <div class="kpis">
+      <div class="card kpi"><span class="l">Threads with customers</span><span class="v">${th.length}</span><span class="s">${matched.length} matched to a deal</span></div>
+      <div class="card kpi"><span class="l">Not linked yet</span><span class="v">${unlinked.length}</span><span class="s">${unlinked.length ? `<button class="linkbtn" data-act="linkAll">Link all ${unlinked.length} to their suggested deal</button>` : 'Every matched thread is linked'}</span></div>
+      <div class="card kpi"><span class="l">Deals with new email</span><span class="v">${newDeals.length}</span><span class="s">${S.scan ? `Reviewing ${S.scan.done + 1} of ${S.scan.total}… <button class="linkbtn" data-act="stopScan">Stop</button>` : newDeals.length ? `<button class="linkbtn" data-act="scanAll">${I.spark} Suggest updates for all ${newDeals.length}</button>` : 'Nothing new since your last review'}</span></div></div>
+    ${queue.length ? `<h2 style="font-size:17px">Review queue</h2><div class="queue">${queue.map(id => `<div data-prop="${id}">${propHTML(id)}</div>`).join('')}</div>` : ''}
+    <h2 style="font-size:17px">Matched to deals</h2>${table(matched.slice(0, 150).map(row).join(''), 'No customer threads match a deal.')}
+    <h2 style="font-size:17px">No matching deal</h2>${table(unmatched.slice(0, 80).map(row).join(''), 'Every customer thread matches a deal.')}
+    <p class="note">Matching uses the people and companies Pipedrive linked to each email, then email domains. Linking a thread puts its emails on the deal in Pipedrive.</p>`;
+}
+function emailTabHTML(d){
+  const ts = dealThreads(d.id);
+  const st = DB.inboxState;
+  return `<div data-prop="${d.id}">${propHTML(d.id)}</div>
+    <div class="sect"><h3>Outlook threads for this deal</h3>${!st || st === 'loading' ? loadingLine('threads') : st.err ? `<div class="secterr">${esc(st.err)}</div>`
+      : ts.length ? ts.map(t => `<div class="ev"><div class="h">${I.email}<span>${esc(t.subject)}</span><span class="t">${fmtS(t.day)}${t.deal ? ' · linked' : ''}</span></div><div class="who">${esc(t.ext.map(e => e.name).join(', '))}</div><p>${esc(t.snippet)}</p>
+        ${t.deal ? '' : `<div><button class="btn" data-link="${t.id}:${d.id}">Link to this deal</button></div>`}</div>`).join('')
+      : `<p class="muted" style="margin:0">No threads from the last ${INBOX_DAYS} days match this deal.</p>`}</div>`;
+}
+
 /* ---------- page states ---------- */
 function renderView(){
   if (S.page === 'loading'){ $('#view').innerHTML = `<div class="progress"><b>${esc(S.pageMsg || 'Loading…')}</b><div class="bar"><i style="width:${Math.round(S.progress * 100)}%"></i></div><span class="mini">Reading deals, contacts and activities from Pipedrive.</span></div>`; return; }
   if (S.page === 'nomcp'){ $('#view').innerHTML = `<div class="notice"><h2>Open this page in Claude to load your Pipedrive</h2><p>Ramped Revenue reads your deals, contacts, emails and activities live from Pipedrive through your Pipedrive connector. That only works when the page is open inside Claude.</p><p>If you are in Claude, connect Pipedrive in claude.ai Settings → Connectors, then reload.</p></div>`; return; }
   if (S.page === 'error'){ $('#view').innerHTML = `<div class="notice err"><h2>Couldn't load Pipedrive</h2><p>${esc(S.pageMsg)}</p><div class="acts"><button class="btn primary" data-act="retry">${I.refresh}Retry</button></div></div>`; return; }
   if (S.page !== 'ready') return;
-  ({pipeline:renderPipeline, forecast:renderForecast, dashboards:renderDashboards, activity:renderActivity, todos:renderTodos, team:renderTeam})[S.view]();
+  ({pipeline:renderPipeline, forecast:renderForecast, dashboards:renderDashboards, inbox:renderInbox, activity:renderActivity, todos:renderTodos, team:renderTeam})[S.view]();
 }
 function render(){ renderRail(); renderTop(); renderView(); renderDrawer(); }
 function route(){
@@ -1236,6 +1534,17 @@ document.addEventListener('click', e => {
   if (ds.acttype){ S.actType = ds.acttype; renderActivity(); return; }
   if (ds.todotab){ S.todoTab = ds.todotab; renderTodos(); return; }
   if (ds.schedule){ openDeal(ds.schedule); S.tab = 'update'; renderDrawer(); return; }
+  if (ds.act === 'inboxRefresh'){ loadInbox(true); return; }
+  if (ds.suggest){ suggestFor(+ds.suggest); return; }
+  if (ds.suggestall){ suggestFor(+ds.suggestall, {all:true}); return; }
+  if (ds.sugg){ suggestFor(+ds.sugg); renderInbox(); return; }
+  if (ds.propclear){ delete DB.prop[+ds.propclear]; paintProp(+ds.propclear); renderInbox(); return; }
+  if (ds.apply){ applyProp(+ds.apply); return; }
+  if (ds.link){ const [tid, did] = ds.link.split(':').map(Number); el.disabled = true; linkThread(tid, did).then(ok => { if (ok) toast('Thread linked to the deal in Pipedrive'); renderInbox(); if (S.deal) renderDBody(); }); return; }
+  if (ds.linksel){ const tid = +ds.linksel, v = +($('#ls-' + tid) || {}).value; if (!v){ toast('Choose a deal first'); return; } el.disabled = true; linkThread(tid, v).then(ok => { if (ok) toast('Thread linked to the deal in Pipedrive'); renderInbox(); }); return; }
+  if (ds.act === 'linkAll'){ if (S.saving) return; const list = (DB.threads || []).filter(t => t.match && !t.deal && t.ext.length); S.saving = true; el.disabled = true; (async () => { let n = 0; for (const t of list){ if (await linkThread(t.id, t.match.deal)) n++; } S.saving = false; toast(`Linked ${n} of ${list.length} threads`); renderInbox(); })(); return; }
+  if (ds.act === 'scanAll'){ scanAll(); return; }
+  if (ds.act === 'stopScan'){ if (S.scan) S.scan.stop = true; return; }
   if (ds.open){ openDeal(ds.open); return; }
 });
 document.addEventListener('change', e => {
@@ -1245,6 +1554,7 @@ document.addEventListener('change', e => {
   else if (t.id === 'actOwner'){ S.actOwner = t.value; renderActivity(); }
   else if (t.id === 'todoOwner'){ S.todoOwner = t.value; renderTodos(); }
   else if (t.dataset.done){ markDone(+t.dataset.done, t); }
+  else if (t.dataset.pick){ const [id, k] = t.dataset.pick.split(':').map(Number); const P = DB.prop[id]; if (P && P.items[k]){ P.items[k].on = t.checked; paintProp(id); } }
 });
 document.addEventListener('input', e => { if (e.target.id === 'q'){ S.q = e.target.value; if (S.page === 'ready' && (S.view === 'pipeline' || S.view === 'activity')) renderView(); } });
 document.addEventListener('keydown', e => {

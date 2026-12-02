@@ -180,8 +180,12 @@ def find_address_point(p, cz):
                 feats.sort(key=lambda f: haversine_m(cz["lat"], cz["lon"], f["geometry"]["y"], f["geometry"]["x"]))
                 if z is None and haversine_m(cz["lat"], cz["lon"], feats[0]["geometry"]["y"], feats[0]["geometry"]["x"]) > 3000:
                     continue  # same number + street in another town
-            elif z is None and len(feats) > 1:
-                continue  # ambiguous without a ZIP or geocode
+            elif z is None:
+                # no geocode to check against: a ZIP-less match could be the same street in another town,
+                # so keep it only when exactly one point matches and it is in the address's own city
+                town = re.sub(r"[^a-z]", "", (p.get("city") or "").lower())
+                if len(feats) > 1 or not town or re.sub(r"[^a-z]", "", str(feats[0]["attributes"].get("post_comm") or "").lower()) != town:
+                    continue
             f = feats[0]
             return {"lon": f["geometry"]["x"], "lat": f["geometry"]["y"], "full_addr": f["attributes"].get("full_addr"),
                     "city": f["attributes"].get("post_comm"), "zip": f["attributes"].get("post_code"), "county": f["attributes"].get("county")}

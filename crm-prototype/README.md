@@ -57,6 +57,24 @@ wide tables, full-screen deal and form views, and a "+" button for **Add new** (
 - If the note fails to save after the contact was created, the form stays open and offers to save the note again.
 - The card photo is not stored in Pipedrive; this connector has no file upload.
 
+## Spark
+
+One row per company with an open deal (filter by pipeline and owner), showing the champion / main contact (the
+primary person on the company's leading deal) and whether each channel has been used:
+
+| Column | Counts as done when |
+|---|---|
+| In-Person | A completed meeting at a physical address (not Teams/Zoom/Meet/a link), a lunch, or an activity whose subject says site walk, site visit, on-site, walk-through, visit or tour. If only an email subject mentions a site walk, it shows "Mentioned in email" with a Confirm button. |
+| Email | "Chain started" when there are emails both ways (Outlook mail synced to Pipedrive, plus completed email activities). Otherwise "Sent, no reply", "They wrote, no reply sent" or "No email". |
+| Phone | Number of completed call activities, last call date, and how many connected (from the call Outcome field, once outcomes are set). |
+| LinkedIn | Read from LinkedIn tasks: "Connected" (accepted/connected), "Request sent" (connect/request/invite), "Following" (follow), "Planned" (not done yet). Pipedrive can't see LinkedIn itself. |
+
+- Activities whose subject starts with CANCELLED are ignored.
+- Tiles at the top show coverage per channel; tap one to list the companies missing it. Sorting defaults to biggest gaps first.
+- Every empty cell has a Log button (Log visit, Log email, Log call, Mark connected) that records a completed activity
+  in Pipedrive against that company, its deal and its main contact. Calls can carry an outcome.
+- Spark loads the full completed-activity history (up to 6,000 activities) the first time it opens.
+
 ## Brand
 
 Colors and type follow the RAMPED logo: lime `#E0FF00`, near-black `#0B0B0B`, off-white `#F4F4EE`, gray `#9A9A94`,

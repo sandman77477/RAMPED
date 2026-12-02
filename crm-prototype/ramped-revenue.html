@@ -522,6 +522,31 @@ input.round:checked{background:var(--lime);border-color:var(--fg)}
   .ask{margin:0 16px}
   .dbody{padding:14px 16px 28px}
 }
+
+/* Spark */
+.spark td{vertical-align:top}
+.sc{display:flex;gap:8px;align-items:flex-start;min-width:150px;white-space:normal}
+.sc > svg{width:20px;height:20px;flex:none;border-radius:50%;padding:3px;box-sizing:content-box}
+.sc div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.sc b{font-size:13px}
+.sc span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.sc .linkbtn{font-size:12px;margin-top:2px;align-self:flex-start}
+.sc.ok > svg{background:var(--lime);color:#0B0B0B;box-shadow:0 0 0 1px var(--buyer-ring)}
+.sc.mid > svg{background:var(--warn-soft);color:var(--warn)}
+.sc.no > svg{background:var(--neutral-soft);color:var(--faint)}
+.sc.no b{color:var(--muted)}
+.spark-kpis .kpi{text-align:left;cursor:pointer;border:1px solid var(--line)}
+.spark-kpis .kpi[aria-pressed="true"]{box-shadow:inset 0 3px 0 var(--lime);border-color:var(--accent-ink)}
+.ring{--p:0;position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:conic-gradient(var(--c-commit) calc(var(--p) * 1%), var(--neutral-soft) 0);flex:none}
+.ring::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--surface)}
+.ring b,.ring small{position:relative}
+.ring b{font:700 14px/1 var(--f-display)}
+.ring small{display:none}
+.scard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.sgrid > div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.sgrid .sc{min-width:0}
+@media (max-width:760px){.spark-kpis{grid-template-columns:1fr 1fr;gap:8px}.spark-kpis .kpi{padding:10px 12px;gap:4px}.spark-kpis .kpi .v{font-size:22px}.spark-kpis .kpi .s{display:none}}
 </style>
 
 <div class="app">
@@ -599,6 +624,11 @@ const I = {
   person:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
   mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" width="16" height="16"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
   more:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>',
+  bolt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+  check2:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
+  dash2:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 12h10"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  linkedin:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm2.5 7v8h2.6v-8H6.5Zm1.3-4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM11 10v8h2.6v-4.3c0-1.2.6-1.9 1.6-1.9s1.4.7 1.4 1.9V18h2.6v-4.8c0-2.4-1.3-3.4-3.1-3.4-1.2 0-2 .5-2.5 1.2V10H11Z"/></svg>',
   refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
 };
 const TYPEI = t => I[t] || I.task;
@@ -693,6 +723,7 @@ async function loadAll(fresh){
   ]);
   const byId = {}; [...recentActs, ...openActs].forEach(a => { if (!a.is_deleted) byId[a.id] = a; });
   DB.acts = Object.values(byId).map(mapAct);
+  DB.allActs = null;
   DB.deals = raw.filter(d => !d.is_deleted).map(mapDeal);
   DB.deal = {}; DB.deals.forEach(d => DB.deal[d.id] = d);
   if (fresh){ DB.mail = {}; DB.mailState = {}; DB.notes = {}; DB.dealPersons = {}; }
@@ -724,7 +755,7 @@ function mapDeal(d){
 function mapAct(a){
   return { id:a.id, subject:a.subject || TYPEL[a.type] || 'Activity', type:a.type || 'task', owner:a.owner_id, deal:a.deal_id, person:a.person_id, org:a.org_id,
     due:offOf(a.due_date), dueDate:a.due_date || null, dueTime:a.due_time || '', done:!!a.done, doneAt: a.done ? (offOf(a.marked_as_done_time) ?? offOf(a.due_date)) : null,
-    note:clip(stripHTML(a.note), 600), outcome: a.outcome != null ? (DB.outcomes[a.outcome] || null) : null,
+    note:clip(stripHTML(a.note), 600), loc:(a.location && a.location.value) || '', conf:!!a.conference_meeting_url, outcome: a.outcome != null ? (DB.outcomes[a.outcome] || null) : null,
     people:(a.participants || []).map(p => p.person_id).filter(Boolean) };
 }
 const isInternal = email => { const dom = String(email || '').split('@')[1] || ''; return !!DB.domain && dom.toLowerCase().split('.')[0] === DB.domain; };
@@ -854,9 +885,9 @@ const pipeName = id => (DB.pipes.find(p => p.id === id) || {}).name || 'Pipeline
 const dealLink = id => DB.domain ? `https://${DB.domain}.pipedrive.com/deal/${encodeURIComponent(id)}` : null;
 
 /* ---------- shell ---------- */
-const NAV = [['today','Today','home'],['pipeline','Deals','pipeline'],['inbox','Inbox','email'],['todos','To-dos','todos'],['forecast','Forecast','forecast'],['dashboards','Dashboards','dash'],['activity','Activity','calls'],['team','Team','team']];
-const MOBILE_NAV = ['today','pipeline','inbox','todos'];
-const TITLES = {today:['Focus','Today'], pipeline:['Deals','Pipeline'], forecast:['Deals','Forecast'], dashboards:['Deals','Dashboards'], inbox:['Engage','Inbox'], activity:['Engage','Activity'], todos:['Engage','To-dos'], team:['Engage','Team']};
+const NAV = [['today','Today','home'],['pipeline','Deals','pipeline'],['spark','Spark','bolt'],['inbox','Inbox','email'],['todos','To-dos','todos'],['forecast','Forecast','forecast'],['dashboards','Dashboards','dash'],['activity','Activity','calls'],['team','Team','team']];
+const MOBILE_NAV = ['today','pipeline','spark','inbox','todos'];
+const TITLES = {today:['Focus','Today'], spark:['Engage','Spark'], pipeline:['Deals','Pipeline'], forecast:['Deals','Forecast'], dashboards:['Deals','Dashboards'], inbox:['Engage','Inbox'], activity:['Engage','Activity'], todos:['Engage','To-dos'], team:['Engage','Team']};
 function renderRail(){ const m = isMobile(); $('#rail').innerHTML = `<div class="logo">${I.logo}</div>` + NAV.filter(n => !m || MOBILE_NAV.includes(n[0])).map(([id, l, ic]) => `<a href="#${id}" ${S.view === id ? 'aria-current="page"' : ''}>${I[ic]}<span>${l}</span></a>`).join('') + (m ? `<a href="#more" data-act="more" ${MOBILE_NAV.includes(S.view) ? '' : 'aria-current="page"'}>${I.more}<span>More</span></a>` : ''); }
 function renderTop(){
   const [eb, t] = TITLES[S.view];
@@ -1309,7 +1340,7 @@ function mapThread(t){
   const P = t.parties || {}, all = [...(P.from || []), ...(P.to || []), ...(P.cc || [])], ext = [], seen = new Set();
   all.forEach(p => { const em = String(p.email_address || '').toLowerCase(); if (!em || isInternal(em) || seen.has(em)) return; seen.add(em); ext.push({name:p.name || em, email:em, person:p.linked_person_id || null, org:p.linked_organization_id || null}); });
   return { id:t.id, subject:t.subject || '(no subject)', snippet:clip(t.snippet || '', 280), last:Date.parse(t.last_message_timestamp) || 0, day:offOf(t.last_message_timestamp),
-    lastIn:Date.parse(t.last_message_received_timestamp) || 0, count:t.message_count || 0, deal:t.deal_id || null, ext, unread:!t.read_flag };
+    lastIn:Date.parse(t.last_message_received_timestamp) || 0, count:t.message_count || 0, deal:t.deal_id || null, ext, unread:!t.read_flag, sent:!!t.has_sent_flag };
 }
 function matchThread(t){
   if (t.deal && DB.deal[t.deal]) return {deal:t.deal, how:'linked', alts:[]};
@@ -1343,7 +1374,7 @@ async function loadInbox(fresh){
     DB.threads.forEach(t => t.match = matchThread(t));
     DB.inboxState = 'ok';
   } catch (e) { DB.inboxState = {err:errMsg(e)}; }
-  if (S.view === 'inbox') renderView();
+  if (S.view === 'inbox' || S.view === 'spark' || S.view === 'today') renderView();
   if (S.deal && S.tab === 'email') renderDBody();
 }
 const dealThreads = id => (DB.threads || []).filter(t => t.match && t.match.deal === id);
@@ -1639,7 +1670,7 @@ function threadCard(t){
 function openSheet(kind, extra){
   S.sheet = kind;
   if (kind === 'contact') S.contact = {step: extra && extra.scan ? 'scan' : 'form', f:{name:'', title:'', company:'', email:'', phone:'', website:'', address:''}, org:{mode:'none'}, orgOpts:[], dup:[], dupSel:null, useExisting:false, dealId:'', note:'', follow:{on:true, type:'call', date:toISO(nextBizDay(2))}, result:null};
-  if (kind === 'activity') S.qa = {type:'call', subject:'', date:toISO(0), time:'', dealId: extra && extra.dealId || '', note:''};
+  if (kind === 'activity'){ const x = extra || {}; S.qa = {type:x.type || 'call', subject:x.subject || '', date:toISO(0), time:'', dealId:x.dealId || '', note:'', done:!!x.done, personId:x.personId || null, orgId:x.orgId || null, outcome:''}; }
   renderSheet(); renderFab();
 }
 function nextBizDay(n){ let o = 0, c = 0; while (c < n){ o++; const w = D(o).getDay(); if (w !== 0 && w !== 6) c++; } return o; }
@@ -1669,7 +1700,7 @@ function renderSheet(){
       <div class="sh-f"><button class="btn wide" data-act="closeSheet">Cancel</button></div>`, 'menu-sheet');
   else if (S.sheet === 'more') w.innerHTML = sheetShell('More', `<div class="menu">${NAV.filter(n => !MOBILE_NAV.includes(n[0])).map(([id, l, ic]) => `<a href="#${id}" data-act="closeSheet">${I[ic]}<span><b>${l}</b></span></a>`).join('')}</div>`, 'menu-sheet');
   else if (S.sheet === 'contact') w.innerHTML = sheetShell(S.contact.step === 'scan' ? 'Contact scanner' : 'New contact', contactBody(), 'full');
-  else if (S.sheet === 'activity') w.innerHTML = sheetShell('New activity', activityBody(), 'full');
+  else if (S.sheet === 'activity') w.innerHTML = sheetShell(S.qa.done ? 'Log activity' : 'New activity', activityBody(), 'full');
   updateGate();
 }
 function contactBody(){
@@ -1846,20 +1877,27 @@ function activityBody(){
     <label class="full">Subject *<input id="q-subj" value="${esc(Q.subject)}" placeholder="e.g. Call the yard manager"></label>
     <label>Time (optional)<input id="q-time" type="time" value="${esc(Q.time)}"></label>
     <label>Deal (optional)<select id="q-deal"><option value="">None</option>${openDeals.map(d => `<option value="${d.id}" ${String(Q.dealId) === String(d.id) ? 'selected' : ''}>${esc(d.title)}</option>`).join('')}</select></label>
+    <label class="full chk2"><input type="checkbox" id="q-done" ${Q.done ? 'checked' : ''}> Already happened (log it as done)</label>
+    ${Q.type === 'call' && Q.done && Object.keys(DB.outcomes).length ? `<label class="full">Call outcome<select id="q-outcome"><option value="">Not set</option>${Object.entries(DB.outcomes).map(([id, l]) => `<option value="${id}" ${String(Q.outcome) === id ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>` : ''}
     <label class="full">Note (optional)<textarea id="q-note" rows="3">${esc(Q.note)}</textarea></label>
     ${Q.err ? `<div class="err">${esc(Q.err)}</div>` : ''}</div></div>
-    <div class="sh-f"><button class="btn primary wide" data-act="saveActivity" ${Q.saving ? 'disabled' : ''}>${Q.saving ? 'Saving…' : 'Add to Pipedrive'}</button></div>`;
+    <div class="sh-f"><button class="btn primary wide" data-act="saveActivity" ${Q.saving ? 'disabled' : ''}>${Q.saving ? 'Saving…' : Q.done ? 'Log in Pipedrive' : 'Add to Pipedrive'}</button></div>`;
 }
+function readQA(){ const Q = S.qa; if (!Q) return; const v = id => ($('#' + id) || {}).value; Q.type = v('q-type') ?? Q.type; Q.date = v('q-date') ?? Q.date; Q.subject = v('q-subj') ?? Q.subject; Q.time = v('q-time') ?? Q.time; Q.dealId = v('q-deal') ?? Q.dealId; Q.note = v('q-note') ?? Q.note; const dn = $('#q-done'); if (dn) Q.done = dn.checked; const oc = $('#q-outcome'); if (oc) Q.outcome = oc.value; }
 async function saveActivity(){
   const Q = S.qa; if (!Q || Q.saving) return;
-  Q.type = $('#q-type').value; Q.date = $('#q-date').value; Q.subject = $('#q-subj').value.trim(); Q.time = $('#q-time').value; Q.dealId = $('#q-deal').value; Q.note = $('#q-note').value.trim();
+  readQA(); Q.subject = Q.subject.trim(); Q.note = Q.note.trim();
   if (!Q.subject){ Q.err = 'Give the activity a subject.'; return renderSheet(); }
   if (!Q.date){ Q.err = 'Pick a date.'; return renderSheet(); }
   Q.saving = true; Q.err = null; renderSheet();
   const d = Q.dealId && DB.deal[+Q.dealId];
   try {
-    await call('addActivity', {type:Q.type, subject:Q.subject, due_date:Q.date, owner_id:DB.me.id, ...(Q.time ? {due_time:Q.time} : {}), ...(Q.note ? {note:esc(Q.note)} : {}), ...(d ? {deal_id:d.id, ...(d.person ? {participants:[{person_id:d.person, primary:true}]} : {}), ...(d.org ? {org_id:d.org} : {})} : {})}, {write:true});
-    toast('Activity added in Pipedrive'); closeSheet(true);
+    const pid = Q.personId || (d && d.person) || null, oid = Q.orgId || (d && d.org) || null;
+    const inp = {type:Q.type, subject:Q.subject, due_date:Q.date, owner_id:DB.me.id, ...(Q.time ? {due_time:Q.time} : {}), ...(Q.note ? {note:esc(Q.note)} : {}), ...(Q.done ? {done:true} : {}), ...(Q.done && Q.type === 'call' && Q.outcome ? {outcome:+Q.outcome} : {}), ...(d ? {deal_id:d.id} : {}), ...(pid ? {participants:[{person_id:pid, primary:true}]} : {}), ...(oid ? {org_id:oid} : {})};
+    const res = await call('addActivity', inp, {write:true});
+    if (res && res.data && res.data.id){ const a = mapAct({...inp, done:!!inp.done, marked_as_done_time: inp.done ? new Date().toISOString() : null, ...res.data, deal_id:res.data.deal_id ?? (d ? d.id : null), org_id:res.data.org_id ?? oid, person_id:res.data.person_id ?? pid, participants:res.data.participants || (pid ? [{person_id:pid, primary:true}] : [])}); DB.acts = DB.acts.filter(x => x.id !== a.id).concat(a); if (d) derive(d); }
+    toast(Q.done ? 'Logged in Pipedrive' : 'Activity added in Pipedrive'); closeSheet(true);
+    if (S.view === 'spark' || S.view === 'today'){ renderView(); if (d) { try { await mcp.invalidate(SERVER, 'getActivities'); } catch {} } return; }
     if (d) refreshDeal(d.id);
     else { try { await mcp.invalidate(SERVER, 'getActivities'); const p = await call('getActivities', {limit:500, done:false}, {fresh:true}); const byId = {}; DB.acts.forEach(a => byId[a.id] = a); (p.data || []).forEach(a => { if (!a.is_deleted) byId[a.id] = mapAct(a); }); DB.acts = Object.values(byId); renderView(); } catch {} }
   } catch (e) { Q.saving = false; Q.err = ['server_unavailable','upstream_error','cancelled'].includes(e && e.code) ? "Pipedrive didn't confirm. Check To-dos before trying again." : errMsg(e); renderSheet(); }
@@ -1876,13 +1914,144 @@ function initDictation(){
   }).catch(() => {});
 }
 
+/* ---------- Spark: channel coverage per company (in-person, email, phone, LinkedIn) ---------- */
+const VIRTUAL_RX = /teams|zoom|meet\.google|google meet|webex|gotomeeting|demodesk|https?:\/\/|video|virtual|phone|call/i;
+const VISIT_RX = /site[- ]?walk|site visit|walk[- ]?through|on[- ]?site|in[- ]person|drop[- ]?in|visit|tour|lunch|dinner|coffee/i;
+const LI_RX = /linked\s?in/i;
+const skipAct = a => /^\s*cancel+ed\b/i.test(a.subject || '');
+function isInPerson(a){
+  if (skipAct(a)) return false;
+  if (a.type === 'lunch') return true;
+  if (VISIT_RX.test(a.subject || '') && !/^\s*(\[.*?\]\s*)*(email|call)\b/i.test(a.subject || '')) return true;
+  return a.type === 'meeting' && !!a.loc && !VIRTUAL_RX.test(a.loc) && !a.conf;
+}
+async function loadAllActs(fresh){
+  if (DB.allActs === 'loading') return;
+  DB.allActs = 'loading'; if (S.view === 'spark') renderView();
+  try {
+    const done = await pageAll('getActivities', {limit:500, done:true}, 12, {fresh});
+    const byId = {}; DB.acts.forEach(a => byId[a.id] = a);
+    done.forEach(a => { if (!a.is_deleted) byId[a.id] = mapAct(a); });
+    DB.acts = Object.values(byId); DB.deals.forEach(derive);
+    DB.allActs = 'ok';
+  } catch (e) { DB.allActs = {err:errMsg(e)}; }
+  if (S.view === 'spark') renderView();
+}
+function sparkRows(){
+  const pipe = S.sparkPipe || 'all';
+  const deals = DB.deals.filter(d => d.status === 'open' && (pipe === 'all' || d.pipe === +pipe) && (S.owner === 'all' || String(d.owner) === String(S.owner)));
+  const groups = new Map();
+  for (const d of deals){
+    const key = d.org ? 'o' + d.org : 'd' + d.id;
+    if (!groups.has(key)) groups.set(key, {key, org:d.org || null, name: (d.org && DB.orgs[d.org]) || d.title, deals:[]});
+    groups.get(key).deals.push(d);
+  }
+  const threads = DB.threads || [];
+  const rows = [];
+  for (const g of groups.values()){
+    const main = g.deals.slice().sort((a, b) => b.prob - a.prob || b.value - a.value)[0];
+    const pid = main.person || (g.deals.find(d => d.person) || {}).person || null;
+    const person = pid ? DB.persons[pid] : null;
+    const pids = new Set(g.deals.map(d => d.person).filter(Boolean));
+    const dealIds = new Set(g.deals.map(d => d.id));
+    const acts = DB.acts.filter(a => !skipAct(a) && ((g.org && a.org === g.org) || (a.deal && dealIds.has(a.deal)) || (a.person && pids.has(a.person)) || a.people.some(p => pids.has(p))));
+    // in-person
+    const visits = acts.filter(a => a.done && isInPerson(a)).sort((a, b) => (b.doneAt ?? -9e9) - (a.doneAt ?? -9e9));
+    const planned = acts.filter(a => !a.done && a.due != null && a.due >= 0 && isInPerson(a)).sort((a, b) => a.due - b.due);
+    const th = threads.filter(t => (g.org && t.ext.some(e => e.org === g.org)) || (t.match && dealIds.has(t.match.deal)));
+    const visitMail = th.find(t => VISIT_RX.test(t.subject));
+    // email
+    let lastIn = null, lastOut = null, mails = 0;
+    g.deals.forEach(d => { if (d.lastIn != null) lastIn = Math.max(lastIn ?? -9e9, d.lastIn); if (d.lastOut != null) lastOut = Math.max(lastOut ?? -9e9, d.lastOut); mails += d.emails || 0;
+      (Array.isArray(DB.mail[d.id]) ? DB.mail[d.id] : []).forEach(m => { if (m.day == null) return; if (m.internal) lastOut = Math.max(lastOut ?? -9e9, m.day); else lastIn = Math.max(lastIn ?? -9e9, m.day); }); });
+    th.forEach(t => { if (t.lastIn) lastIn = Math.max(lastIn ?? -9e9, offOf(new Date(t.lastIn).toISOString())); if (t.sent) lastOut = Math.max(lastOut ?? -9e9, t.day); });
+    const emailActs = acts.filter(a => a.type === 'email' && a.done);
+    const sentLogged = emailActs.length;
+    const eStatus = lastIn != null && (lastOut != null || sentLogged) ? 'chain' : (lastOut != null || sentLogged) ? 'sent' : lastIn != null ? 'inbound' : 'none';
+    // phone
+    const calls = acts.filter(a => a.type === 'call' && a.done).sort((a, b) => (b.doneAt ?? -9e9) - (a.doneAt ?? -9e9));
+    const withOutcome = calls.filter(a => a.outcome);
+    const connected = calls.filter(a => a.outcome === 'Connected').length;
+    const plannedCall = acts.filter(a => a.type === 'call' && !a.done && a.due != null).sort((a, b) => a.due - b.due)[0] || null;
+    // linkedin
+    const li = acts.filter(a => LI_RX.test((a.subject || '') + ' ' + (a.note || '')));
+    const liDone = li.filter(a => a.done).sort((a, b) => (b.doneAt ?? -9e9) - (a.doneAt ?? -9e9));
+    const liText = x => (x.subject || '') + ' ' + (x.note || '');
+    const liStatus = liDone.some(a => /accept|connected|added/i.test(liText(a))) ? 'connected' : liDone.some(a => /connect|request|invit/i.test(liText(a))) ? 'requested' : liDone.some(a => /follow/i.test(liText(a))) ? 'followed' : liDone.length ? 'touched' : li.some(a => !a.done) ? 'planned' : 'none';
+    const score = (visits.length ? 1 : 0) + (eStatus === 'chain' ? 1 : eStatus === 'none' ? 0 : .5) + (calls.length ? 1 : 0) + (liStatus === 'connected' ? 1 : ['requested','followed','touched'].includes(liStatus) ? .5 : 0);
+    rows.push({g, main, pid, person, visits, planned, visitMail, eStatus, lastIn, lastOut, mails, sentLogged, calls, withOutcome, connected, plannedCall, liStatus, liDone, liPlanned:li.find(a => !a.done), value:g.deals.reduce((s, d) => s + d.value, 0), score});
+  }
+  return rows;
+}
+const SPARK_FILTERS = [['all','All companies'],['visit','No in-person'],['email','No email chain'],['phone','No calls'],['li','Not on LinkedIn']];
+function sparkCell(kind, r){
+  const name = r.person ? r.person.name : '';
+  const log = (type, subject, label) => `<button class="linkbtn sm1" data-sparklog="${kind}" data-key="${r.g.key}">${label}</button>`;
+  if (kind === 'visit'){
+    if (r.visits.length) return `<div class="sc ok">${I.check2}<div><b>${r.visits.length} visit${r.visits.length > 1 ? 's' : ''}</b><span>Last ${fmtS(r.visits[0].doneAt)}</span></div></div>`;
+    if (r.planned.length) return `<div class="sc mid">${I.clock}<div><b>Scheduled</b><span>${fmtS(r.planned[0].due)}</span></div></div>`;
+    if (r.visitMail) return `<div class="sc mid">${I.email}<div><b>Mentioned in email</b><span>“${esc(clip(r.visitMail.subject, 40))}”</span>${log('meeting', '', 'Confirm visit')}</div></div>`;
+    return `<div class="sc no">${I.dash2}<div><b>No visit</b>${log('meeting', '', 'Log visit')}</div></div>`;
+  }
+  if (kind === 'email'){
+    const det = [r.lastOut != null ? `sent ${fmtS(r.lastOut)}` : r.sentLogged ? `${r.sentLogged} logged` : '', r.lastIn != null ? `reply ${fmtS(r.lastIn)}` : ''].filter(Boolean).join(' · ');
+    if (r.eStatus === 'chain') return `<div class="sc ok">${I.check2}<div><b>Chain started</b><span>${esc(det)}${r.mails ? ` · ${r.mails} emails` : ''}</span></div></div>`;
+    if (r.eStatus === 'sent') return `<div class="sc mid">${I.email}<div><b>Sent, no reply</b><span>${esc(det)}</span></div></div>`;
+    if (r.eStatus === 'inbound') return `<div class="sc mid">${I.email}<div><b>They wrote, no reply sent</b><span>${esc(det)}</span></div></div>`;
+    return `<div class="sc no">${I.dash2}<div><b>No email</b>${log('email', '', 'Log email')}</div></div>`;
+  }
+  if (kind === 'phone'){
+    if (r.calls.length) return `<div class="sc ok">${I.check2}<div><b>${r.calls.length} call${r.calls.length > 1 ? 's' : ''}</b><span>${r.withOutcome.length ? `${r.connected} connected · ` : ''}last ${fmtS(r.calls[0].doneAt)}</span>${log('call', '', 'Log call')}</div></div>`;
+    if (r.plannedCall) return `<div class="sc mid">${I.clock}<div><b>No calls yet</b><span>Planned ${fmtS(r.plannedCall.due)}</span>${log('call', '', 'Log call')}</div></div>`;
+    return `<div class="sc no">${I.dash2}<div><b>No calls</b>${log('call', '', 'Log call')}</div></div>`;
+  }
+  const L = {connected:['ok','Connected'], requested:['mid','Request sent'], followed:['mid','Following'], touched:['mid','LinkedIn touch'], planned:['mid','Planned'], none:['no','Not added']}[r.liStatus];
+  return `<div class="sc ${L[0]}">${L[0] === 'ok' ? I.check2 : L[0] === 'no' ? I.dash2 : I.linkedin}<div><b>${L[1]}</b>${r.liDone.length ? `<span>${fmtS(r.liDone[0].doneAt)}</span>` : r.liStatus === 'planned' && r.liPlanned ? `<span>${fmtS(r.liPlanned.due)}</span>` : ''}${r.liStatus !== 'connected' ? log('task', '', 'Mark connected') : ''}</div></div>`;
+}
+function renderSpark(){
+  if (!DB.allActs) loadAllActs(false);
+  const st = DB.allActs;
+  let rows = sparkRows();
+  const q = S.q.toLowerCase();
+  if (q) rows = rows.filter(r => [r.g.name, r.person && r.person.name, ...r.g.deals.map(d => d.title)].join(' ').toLowerCase().includes(q));
+  const all = rows.length;
+  const pct = f => all ? Math.round(rows.filter(f).length / all * 100) : 0;
+  const cov = [['In-person', pct(r => r.visits.length), 'visit'], ['Email chain', pct(r => r.eStatus === 'chain'), 'email'], ['Phone', pct(r => r.calls.length), 'phone'], ['LinkedIn', pct(r => r.liStatus === 'connected' || r.liStatus === 'requested' || r.liStatus === 'followed'), 'li']];
+  const f = S.sparkFilter || 'all';
+  rows = rows.filter(r => f === 'all' || (f === 'visit' && !r.visits.length) || (f === 'email' && r.eStatus !== 'chain') || (f === 'phone' && !r.calls.length) || (f === 'li' && !['connected','requested','followed'].includes(r.liStatus)));
+  const so = S.sparkSort || 'gaps';
+  rows.sort((a, b) => so === 'name' ? a.g.name.localeCompare(b.g.name) : so === 'value' ? b.value - a.value : (a.score - b.score) || (b.value - a.value));
+  const contact = r => r.person ? `<div class="name"><b>${esc(r.person.name)}</b><span>${esc([(r.person.emails || [])[0] && ((r.person.emails[0].value) || r.person.emails[0]), personPhone(r.person)].filter(Boolean).join(' · ')) || 'Main contact'}</span></div>` : `<span class="past sm1">No contact on the deal</span>`;
+  const company = r => `<div class="name"><b>${esc(r.g.name)}</b><span>${esc(r.main.stageName)}${r.value ? ' · ' + money(r.value) : ''}${r.g.deals.length > 1 ? ` · ${r.g.deals.length} deals` : ''}</span></div>`;
+  const head = `<div class="toolbar"><select class="sel" id="sparkPipe" aria-label="Pipeline"><option value="all">All open deals</option>${DB.pipes.map(p => `<option value="${p.id}" ${String(S.sparkPipe) === String(p.id) ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>${ownerSelect('ownerSel', S.owner)}
+      <select class="sel" id="sparkSort" aria-label="Sort"><option value="gaps" ${so === 'gaps' ? 'selected' : ''}>Biggest gaps first</option><option value="value" ${so === 'value' ? 'selected' : ''}>Deal value</option><option value="name" ${so === 'name' ? 'selected' : ''}>Company A–Z</option></select>
+      <div style="flex:1"></div>${isMobile() ? '' : statusLine()}</div>
+    <div class="kpis spark-kpis">${cov.map(([l, v, k]) => `<button class="card kpi" data-sparkfilter="${f === k ? 'all' : k}" aria-pressed="${f === k}"><span class="l">${l}</span><span class="v">${v}%</span><div class="meter"><i style="width:${v}%"></i></div><span class="s">of ${all} compan${all === 1 ? 'y' : 'ies'} · ${f === k ? 'showing gaps · tap to clear' : 'tap to show gaps'}</span></button>`).join('')}</div>
+    ${st === 'loading' ? `<div>${loadingLine('full activity history')}</div>` : st && st.err ? `<div class="secterr">${esc(st.err)} <button class="btn" data-act="sparkRetry">Retry</button></div>` : ''}`;
+  const body = isMobile()
+    ? `<div class="cardlist">${rows.map(r => `<div class="scard"><div class="dc1" data-open="${r.main.id}" role="button" tabindex="0">${company(r)}${scoreRing(r.score)}</div>${contact(r)}
+        <div class="sgrid"><div><span class="eyebrow">In-person</span>${sparkCell('visit', r)}</div><div><span class="eyebrow">Email</span>${sparkCell('email', r)}</div><div><span class="eyebrow">Phone</span>${sparkCell('phone', r)}</div><div><span class="eyebrow">LinkedIn</span>${sparkCell('li', r)}</div></div></div>`).join('') || '<div class="empty">No companies match.</div>'}</div>`
+    : `<div class="tbl-wrap"><table class="grid spark" style="min-width:1180px"><thead><tr><th class="c-name">Company</th><th>Champion / main contact</th><th>In-Person</th><th>Email</th><th>Phone</th><th>LinkedIn</th><th>Touch</th></tr></thead><tbody>
+        ${rows.slice(0, 400).map(r => `<tr><td class="c-name" data-open="${r.main.id}" style="cursor:pointer">${company(r)}</td><td>${contact(r)}</td><td>${sparkCell('visit', r)}</td><td>${sparkCell('email', r)}</td><td>${sparkCell('phone', r)}</td><td>${sparkCell('li', r)}</td><td>${scoreRing(r.score)}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No companies match.</td></tr>'}
+      </tbody></table></div>`;
+  $('#view').innerHTML = head + body + `<p class="note">One row per company with an open deal. In-person counts done meetings at a physical location or with a visit in the subject (site walk, on-site, lunch). Email uses Pipedrive's synced Outlook mail plus logged email activities. Phone counts completed call activities; "connected" needs the call Outcome field. LinkedIn is read from LinkedIn tasks, since Pipedrive can't see LinkedIn itself. CANCELLED activities are ignored. "Log" buttons record a completed activity in Pipedrive.</p>${isMobile() ? statusLine() : ''}`;
+}
+function scoreRing(s){ const n = Math.round(s * 2) / 2; return `<span class="ring" data-tip="${n} of 4 channels" style="--p:${n / 4 * 100}"><b>${n % 1 ? n.toFixed(1) : n}</b><small>/4</small></span>`; }
+function sparkLog(kind, key){
+  const r = sparkRows().find(x => x.g.key === key); if (!r) return;
+  const nm = r.person ? r.person.name : r.g.name;
+  kind = {visit:'meeting', phone:'call', li:'task', email:'email'}[kind] || kind;
+  const pre = {meeting:{type:'meeting', subject:`In-person visit: ${r.g.name}`}, email:{type:'email', subject:`Email to ${nm}`}, call:{type:'call', subject:`Call with ${nm}`}, task:{type:'task', subject:`LinkedIn: connected with ${nm}`}}[kind];
+  openSheet('activity', {...pre, dealId:r.main.id, done:true, personId:r.pid, orgId:r.g.org});
+}
+
 /* ---------- page states ---------- */
 function renderView(){
   if (S.page === 'loading'){ $('#view').innerHTML = `<div class="progress"><b>${esc(S.pageMsg || 'Loading…')}</b><div class="bar"><i style="width:${Math.round(S.progress * 100)}%"></i></div><span class="mini">Reading deals, contacts and activities from Pipedrive.</span></div>`; return; }
   if (S.page === 'nomcp'){ $('#view').innerHTML = `<div class="notice"><h2>Open this page in Claude to load your Pipedrive</h2><p>Ramped Revenue reads your deals, contacts, emails and activities live from Pipedrive through your Pipedrive connector. That only works when the page is open inside Claude.</p><p>If you are in Claude, connect Pipedrive in claude.ai Settings → Connectors, then reload.</p></div>`; return; }
   if (S.page === 'error'){ $('#view').innerHTML = `<div class="notice err"><h2>Couldn't load Pipedrive</h2><p>${esc(S.pageMsg)}</p><div class="acts"><button class="btn primary" data-act="retry">${I.refresh}Retry</button></div></div>`; return; }
   if (S.page !== 'ready') return;
-  ({today:renderToday, pipeline:renderPipeline, forecast:renderForecast, dashboards:renderDashboards, inbox:renderInbox, activity:renderActivity, todos:renderTodos, team:renderTeam})[S.view]();
+  ({today:renderToday, spark:renderSpark, pipeline:renderPipeline, forecast:renderForecast, dashboards:renderDashboards, inbox:renderInbox, activity:renderActivity, todos:renderTodos, team:renderTeam})[S.view]();
 }
 function render(){ renderRail(); renderTop(); renderView(); renderDrawer(); renderFab(); }
 function route(){
@@ -1946,6 +2115,9 @@ document.addEventListener('click', e => {
   if (ds.act === 'dictate'){ if (!DICT) return; if (DICT.active()) DICT.stop().catch(() => {}); else DICT.start().catch(err => { if (err && (err.code === 'not_granted' || err.code === 'unavailable')){ DICT_OFF = true; if (S.contact) S.contact.note = ($('#c-note') || {}).value || S.contact.note; renderSheet(); } else if (err && err.code !== 'stopped' && err.code !== 'dismissed') toast('Dictation could not start. Use the keyboard microphone instead.'); }); return; }
   if (ds.notechip){ const ta = $('#c-note'); if (ta){ ta.value = (ta.value && !ta.value.endsWith('\n') ? ta.value + '\n' : ta.value) + ds.notechip; S.contact.note = ta.value; ta.focus(); updateGate(); } return; }
   if (ds.gotodo){ S.todoTab = ds.gotodo; if (location.hash === '#todos') renderView(); return; }
+  if (ds.sparklog){ sparkLog(ds.sparklog, ds.key); return; }
+  if (ds.sparkfilter){ S.sparkFilter = ds.sparkfilter; renderSpark(); return; }
+  if (ds.act === 'sparkRetry'){ DB.allActs = null; loadAllActs(true); return; }
   if (ds.act === 'inboxRefresh'){ loadInbox(true); return; }
   if (ds.suggest){ suggestFor(+ds.suggest); return; }
   if (ds.suggestall){ suggestFor(+ds.suggestall, {all:true}); return; }
@@ -1966,6 +2138,9 @@ document.addEventListener('change', e => {
   else if (t.id === 'actOwner'){ S.actOwner = t.value; renderActivity(); }
   else if (t.id === 'todoOwner'){ S.todoOwner = t.value; renderTodos(); }
   else if (t.dataset.done){ markDone(+t.dataset.done, t); }
+  else if (t.id === 'sparkPipe'){ S.sparkPipe = t.value; renderSpark(); }
+  else if (t.id === 'sparkSort'){ S.sparkSort = t.value; renderSpark(); }
+  else if ((t.id === 'q-type' || t.id === 'q-done') && S.qa){ readQA(); renderSheet(); }
   else if (t.id === 'cardCam' || t.id === 'cardPick'){ if (t.files && t.files[0]) scanCard(t.files[0]); }
   else if (t.id === 'c-deal' && S.contact){ S.contact.dealId = t.value; }
   else if (t.id === 'c-org' && S.contact){ S.contact.orgTouched = true; S.contact.org = t.value === 'new' ? {mode:'new'} : t.value === 'none' ? {mode:'none'} : {mode:'existing', id:+t.value}; }
@@ -1979,7 +2154,7 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset && t.dataset.cf && S.contact){ S.contact.f[t.dataset.cf] = t.value; if (['email','phone','company'].includes(t.dataset.cf)) scheduleChecks(); updateGate(); return; }
   if (t.id === 'c-note' && S.contact){ S.contact.note = t.value; updateGate(); return; }
-  if (e.target.id === 'q'){ S.q = e.target.value; if (S.page === 'ready' && (S.view === 'pipeline' || S.view === 'activity')) renderView(); } });
+  if (e.target.id === 'q'){ S.q = e.target.value; if (S.page === 'ready' && (S.view === 'pipeline' || S.view === 'activity' || S.view === 'spark')) renderView(); } });
 document.addEventListener('keydown', e => {
   if (e.target.id === 'q' && e.key === 'Enter' && S.view !== 'pipeline'){ location.hash = 'pipeline'; }
   if (e.target.id === 'targetIn'){ if (e.key === 'Enter') saveTarget(e.target); if (e.key === 'Escape'){ S.editTarget = null; renderForecast(); } }

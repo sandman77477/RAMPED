@@ -3,7 +3,7 @@
 RAMPED site quote: street address -> TxGIO parcel -> exterior property-line length -> rough quote.
 
     python3 quote-engine/site_quote.py "13945 Murphy Rd, Stafford, TX 77477"
-    python3 quote-engine/site_quote.py --rate 115 "addr 1" "addr 2" ...
+    python3 quote-engine/site_quote.py --rate 90 "addr 1" "addr 2" ...
 
 Prints one JSON object per address (a JSON list when several are given). No third-party packages.
 
@@ -27,7 +27,7 @@ import sys
 import urllib.parse
 import urllib.request
 
-RATE_PER_FT = 115.0
+RATE_PER_FT = 90.0  # conservative rate per linear foot
 TXGIO = "https://feature.geographic.texas.gov/arcgis/rest/services"
 PARCELS = TXGIO + "/Parcels/stratmap_land_parcels_48_most_recent/MapServer"
 ADDR_POINTS = TXGIO + "/Address_Points/stratmap_address_points_48_most_recent/MapServer/0/query"

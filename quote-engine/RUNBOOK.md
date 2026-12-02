@@ -3,7 +3,7 @@
 What the scheduled job does on every run, in order. It uses the Pipedrive connector for CRM reads and
 writes, and `quote-engine/*.py` for the free TxGIO parcel lookup (no API keys).
 
-Quote formula: **exterior property-line length of the site's parcel (feet) × $115** = rough estimate.
+Quote formula: **exterior property-line length of the site's parcel (feet) × $90** = rough estimate (deliberately conservative).
 
 ## Hard rules (never break these)
 
@@ -47,11 +47,11 @@ Quote formula: **exterior property-line length of the site's parcel (feet) × $1
 7. Drop any result whose `parcel.prop_id` + county already appears in an earlier result or in an existing
    `[RAMPED auto-quote]` note (rule 5).
 8. For each `status: ok` result, on that result's own deal only:
-   - `addDealProduct`: `id` = deal, `product_id` = the "Electric Fence" product, `item_price` = 115,
+   - `addDealProduct`: `id` = deal, `product_id` = the "Electric Fence" product, `item_price` = 90,
      `quantity` = `linear_ft`, `comments` = `Auto-quote · <address> · TxGIO parcel <prop_id> (<county> CAD) ·
-     owner <owner> · <acres> ac · exterior property line <linear_ft> ft × $115`.
+     owner <owner> · <acres> ac · exterior property line <linear_ft> ft × $90`.
    - `addNote` on the deal: `[RAMPED auto-quote] <date>` + address, parcel ID, owner, acres, linear feet,
-     $115/ft, total, map link, and "Rough estimate from the parcel's full property line; the fenced yard may be
+     $90/ft, total, map link, and "Rough estimate from the parcel's full property line; the fenced yard may be
      smaller. Built automatically from TxGIO StratMap land parcels."
 9. For each other status: `addNote` once: `[RAMPED auto-quote] could not quote <address>: <review_reasons>`.
 10. End with a short summary: quoted (deal, address, ft, $), skipped with reason counts, needs review.

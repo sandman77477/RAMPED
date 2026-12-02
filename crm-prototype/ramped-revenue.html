@@ -438,6 +438,90 @@ details.aians p{margin:8px 0 0;background:var(--surface-2);border-radius:8px;pad
 .unread{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:2px}
 .queue{display:flex;flex-direction:column;gap:12px}
 @media (max-width:760px){.facts{grid-template-columns:1fr}.frow{grid-template-columns:minmax(0,1fr) auto}.frow .fb{grid-column:1/-1;grid-row:2}}
+
+/* mobile-first additions: Today, cards, quick add, sheets */
+.fab{position:fixed;right:max(20px,calc(env(safe-area-inset-right,0px) + 16px));bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:35;width:58px;height:58px;border-radius:50%;background:var(--lime);color:#0B0B0B;display:grid;place-items:center;box-shadow:0 10px 26px var(--shadow),0 0 0 1px rgba(0,0,0,.1)}
+.fab svg{width:28px;height:28px}
+.scrim2{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);animation:fade .15s}
+.sheet{position:fixed;z-index:61;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 32px));max-height:min(88vh,900px);background:var(--surface);border-radius:16px;display:flex;flex-direction:column;box-shadow:0 24px 60px var(--shadow);overflow:hidden}
+.sh-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.sh-h h2{font-size:17px}
+.sh-b{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch;min-height:0}
+.sh-f{padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px;background:var(--surface)}
+.btn.wide{width:100%;justify-content:center;padding:12px 16px;font-size:15px}
+.btn.primary[disabled]{background:var(--neutral-soft);border-color:var(--line);color:var(--faint);cursor:not-allowed}
+label.btn{cursor:pointer}
+.menu{display:flex;flex-direction:column;padding:8px}
+.menu > button,.menu > a{display:flex;align-items:center;gap:14px;padding:14px 12px;border-radius:10px;text-align:left;color:var(--fg);text-decoration:none}
+.menu > button:hover,.menu > a:hover{background:var(--surface-2)}
+.menu svg{width:24px;height:24px;flex:none}
+.menu b{display:block;font-size:15px}
+.menu small{color:var(--muted);font-size:12.5px}
+.scanbox{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:24px 8px}
+.scanbox > svg{width:48px;height:48px;color:var(--muted)}
+.scanbox p{margin:0;color:var(--muted)}
+.cardimg img{display:block;width:100%;max-height:220px;object-fit:contain;border-radius:10px;background:#0B0B0B}
+.chipsrow{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;background:var(--surface-2);color:var(--fg)}
+.dictrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.form label.chk2{flex-direction:row;align-items:center;gap:8px;font-weight:500;color:var(--fg)}
+.dupwarn{display:flex;gap:10px;background:var(--warn-soft);border-radius:8px;padding:10px 12px;font-size:13px}
+.dupwarn svg{width:16px;height:16px;color:var(--warn);flex:none;margin-top:2px}
+.dupwarn > div{display:flex;flex-direction:column;gap:6px}
+.dupwarn label{flex-direction:row!important;align-items:center;gap:8px!important;font-weight:500!important;color:var(--fg)!important}
+.notebox textarea{min-height:120px}
+.today-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.today-h h2{font-size:26px}
+.today-h p{margin:2px 0 0}
+.chips{display:flex;gap:10px;overflow-x:auto;padding-bottom:2px}
+.chipbtn{position:relative;flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:104px;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);color:var(--fg);text-decoration:none;text-align:left}
+.chipbtn svg{width:22px;height:22px}
+.chipbtn b{font:700 20px var(--f-display)}
+.chipbtn span{font-size:12px;color:var(--muted)}
+.cdot{position:absolute;top:9px;left:28px;width:10px;height:10px;border-radius:50%}
+.cdot.bad{background:var(--bad)}
+.cdot.acc{background:var(--lime);box-shadow:0 0 0 1.5px var(--buyer-ring)}
+.daylist{padding:4px 0;overflow:hidden}
+.daylist h3{font-size:15px;padding:10px 16px}
+.daylist summary{cursor:pointer;list-style:none}
+.daylist summary::-webkit-details-marker{display:none}
+.n2{background:var(--bad-soft);color:var(--bad);border-radius:999px;padding:0 8px;font-size:12px;font-weight:700;margin-left:6px}
+.n2.neutral{background:var(--neutral-soft);color:var(--muted)}
+.arow{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line-2)}
+.aic svg{width:24px;height:24px;display:block}
+.amain{min-width:0;cursor:pointer}
+.amain b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.when{color:var(--good);font-size:13px;font-weight:600}
+.sm1{font-size:12.5px}
+.callbtn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--fg);border:1px solid var(--line)}
+.callbtn svg{width:20px;height:20px}
+input.round{appearance:none;-webkit-appearance:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--faint);cursor:pointer;margin:0;background:var(--surface)}
+input.round:checked{background:var(--lime);border-color:var(--fg)}
+.cardlist{display:flex;flex-direction:column;gap:10px}
+.dcard,.tcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;text-align:left;min-width:0}
+.dcard{cursor:pointer}
+.dcard.on{border-color:var(--accent-ink)}
+.dc1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.dc1 b{min-width:0;overflow-wrap:anywhere}
+.dc2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+@keyframes fade{from{opacity:0}}
+@keyframes up{from{transform:translateY(40px);opacity:.6}}
+@media (max-width:760px){
+  .fab{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+  .sheet{left:0;right:0;top:auto;bottom:0;transform:none;width:100%;max-height:92vh;border-radius:18px 18px 0 0;animation:up .2s ease-out}
+  .sheet.full{top:env(safe-area-inset-top,0px);max-height:none;border-radius:0}
+  .top{padding-block:8px}
+  .top .ttl .eyebrow{display:none}
+  .top h1{font-size:19px}
+  input,select,textarea{font-size:16px}
+  .btn{min-height:40px}
+  .sel{min-height:40px}
+  .today-h h2{font-size:24px}
+  .tabs button{padding:12px 10px}
+  .dh{padding:12px 16px 8px}
+  .ask{margin:0 16px}
+  .dbody{padding:14px 16px 28px}
+}
 </style>
 
 <div class="app">
@@ -509,6 +593,12 @@ const I = {
   crm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg>',
   back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
   ext:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  camera:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><circle cx="12" cy="10" r="2.6"/><path d="M7.5 17c.8-2 2.5-3 4.5-3s3.7 1 4.5 3"/></svg>',
+  person:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
+  mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" width="16" height="16"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  more:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>',
   refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
 };
 const TYPEI = t => I[t] || I.task;
@@ -633,7 +723,7 @@ function mapDeal(d){
 }
 function mapAct(a){
   return { id:a.id, subject:a.subject || TYPEL[a.type] || 'Activity', type:a.type || 'task', owner:a.owner_id, deal:a.deal_id, person:a.person_id, org:a.org_id,
-    due:offOf(a.due_date), dueTime:a.due_time || '', done:!!a.done, doneAt: a.done ? (offOf(a.marked_as_done_time) ?? offOf(a.due_date)) : null,
+    due:offOf(a.due_date), dueDate:a.due_date || null, dueTime:a.due_time || '', done:!!a.done, doneAt: a.done ? (offOf(a.marked_as_done_time) ?? offOf(a.due_date)) : null,
     note:clip(stripHTML(a.note), 600), outcome: a.outcome != null ? (DB.outcomes[a.outcome] || null) : null,
     people:(a.participants || []).map(p => p.person_id).filter(Boolean) };
 }
@@ -764,9 +854,10 @@ const pipeName = id => (DB.pipes.find(p => p.id === id) || {}).name || 'Pipeline
 const dealLink = id => DB.domain ? `https://${DB.domain}.pipedrive.com/deal/${encodeURIComponent(id)}` : null;
 
 /* ---------- shell ---------- */
-const NAV = [['pipeline','Pipeline','pipeline'],['forecast','Forecast','forecast'],['dashboards','Dashboards','dash'],['inbox','Inbox','email'],['activity','Activity','calls'],['todos','To-dos','todos'],['team','Team','team']];
-const TITLES = {pipeline:['Deals','Pipeline'], forecast:['Deals','Forecast'], dashboards:['Deals','Dashboards'], inbox:['Engage','Inbox'], activity:['Engage','Activity'], todos:['Engage','To-dos'], team:['Engage','Team']};
-function renderRail(){ $('#rail').innerHTML = `<div class="logo">${I.logo}</div>` + NAV.map(([id, l, ic]) => `<a href="#${id}" ${S.view === id ? 'aria-current="page"' : ''}>${I[ic]}<span>${l}</span></a>`).join(''); }
+const NAV = [['today','Today','home'],['pipeline','Deals','pipeline'],['inbox','Inbox','email'],['todos','To-dos','todos'],['forecast','Forecast','forecast'],['dashboards','Dashboards','dash'],['activity','Activity','calls'],['team','Team','team']];
+const MOBILE_NAV = ['today','pipeline','inbox','todos'];
+const TITLES = {today:['Focus','Today'], pipeline:['Deals','Pipeline'], forecast:['Deals','Forecast'], dashboards:['Deals','Dashboards'], inbox:['Engage','Inbox'], activity:['Engage','Activity'], todos:['Engage','To-dos'], team:['Engage','Team']};
+function renderRail(){ const m = isMobile(); $('#rail').innerHTML = `<div class="logo">${I.logo}</div>` + NAV.filter(n => !m || MOBILE_NAV.includes(n[0])).map(([id, l, ic]) => `<a href="#${id}" ${S.view === id ? 'aria-current="page"' : ''}>${I[ic]}<span>${l}</span></a>`).join('') + (m ? `<a href="#more" data-act="more" ${MOBILE_NAV.includes(S.view) ? '' : 'aria-current="page"'}>${I.more}<span>More</span></a>` : ''); }
 function renderTop(){
   const [eb, t] = TITLES[S.view];
     $('#top').innerHTML = `<div class="ttl"><div class="eyebrow">${eb}</div><h1>${t}</h1></div><div class="grow"></div>
@@ -829,6 +920,9 @@ function sortedDeals(){
 function th(label, k, cls = ''){ return `<th class="${cls}"><button data-sort="${k}" ${S.sort.k === k ? `data-dir="${S.sort.dir}"` : ''}>${label}</button></th>`; }
 function renderPipeline(){
   const ds = sortedDeals();
+  if (isMobile()){ $('#view').innerHTML = `<div class="toolbar">${pipeSelect()}${ownerSelect('ownerSel', S.owner)}</div>${catCards()}
+    <div class="cardlist">${ds.slice(0, 200).map(dealCard).join('') || `<div class="empty">${S.q ? 'No deals match your search.' : 'No deals in this view.'}</div>`}</div>
+    <p class="note">${ds.length} deal${ds.length === 1 ? '' : 's'} · ${money(ds.reduce((s, d) => s + d.value, 0))}${ds.length > 200 ? ' · showing the first 200' : ''}</p>${statusLine()}`; return; }
   const pending = DB.deals.filter(d => inScope(d) && d.status === 'open' && d.emails > 0 && DB.mailState[d.id] === 'loading').length;
   const rows = ds.slice(0, 300).map(d => `<tr data-open="${d.id}" tabindex="0" class="${S.deal === d.id ? 'on' : ''}">
     <td class="c-name"><div class="name"><b>${esc(d.title)}</b><span>${esc([orgName(d), userName(d.owner)].filter(Boolean).join(' · '))}</span></div></td>
@@ -859,6 +953,7 @@ const SUGGEST = ["What's happened since last week?", 'Why is this deal at risk?'
 function renderDrawer(){
   const w = $('#drawerWrap');
   const d = S.deal && DB.deal[S.deal];
+  renderFab();
   if (!d){ w.innerHTML = ''; return; }
   const link = dealLink(d.id);
   const tabs = [['brief','Brief'],['score','Score'],['contacts','Contacts'],['warnings','Warnings'],['activity','Activity'],['email','Email'],['update','Update']];
@@ -900,7 +995,7 @@ function briefHTML(d){
   return `<div class="sect"><h3>Deal facts <span class="sub">From Pipedrive</span></h3><dl class="facts" style="margin:0">${facts}</dl></div>
     <div class="sect"><h3>Latest from the buyer</h3>${lastBuyer ? `<div class="ev"><div class="h">${I.email}<span>${esc(lastBuyer.subject)}</span><span class="t">${fmtW(lastBuyer.day)}</span></div><div class="who">${esc(lastBuyer.fromName)}</div><p>${esc(lastBuyer.snippet)}</p></div>`
       : DB.mailState[d.id] === 'loading' || (d.emails > 0 && !DB.mailState[d.id]) ? loadingLine('emails') : DB.mailState[d.id] && DB.mailState[d.id].err ? `<div class="secterr">${esc(DB.mailState[d.id].err)}</div>` : '<p class="muted" style="margin:0">No emails from the buyer are linked to this deal.</p>'}</div>
-    <div class="sect"><h3>Next step</h3>${d.next ? `<p style="margin:0"><b>${esc(TYPEL[d.next.type] || 'Activity')}:</b> ${esc(d.next.subject)} · ${fmtW(d.next.due)}${d.next.dueTime ? ' ' + esc(d.next.dueTime) : ''} · ${esc(userName(d.next.owner))}</p>` : `<p class="muted" style="margin:0">Nothing scheduled. <button class="linkbtn" data-tab="update">Schedule one</button></p>`}
+    <div class="sect"><h3>Next step</h3>${d.next ? `<p style="margin:0"><b>${esc(TYPEL[d.next.type] || 'Activity')}:</b> ${esc(d.next.subject)} · ${fmtW(d.next.due)}${d.next.dueTime ? ' ' + esc(fmtDue(d.next)) : ''} · ${esc(userName(d.next.owner))}</p>` : `<p class="muted" style="margin:0">Nothing scheduled. <button class="linkbtn" data-tab="update">Schedule one</button></p>`}
       ${d.overdue.length ? `<div class="warnrow">${I.warn}<div><b>${d.overdue.length} overdue</b><p>${d.overdue.slice(0, 3).map(a => esc(a.subject) + ' (' + fmtS(a.due) + ')').join(' · ')}</p></div></div>` : ''}</div>
     ${d.status === 'open' ? `<div class="sect"><h3>Deal checks <span class="sub">Every "no" needs an owner and a date</span></h3>${checksHTML(d, true)}
       ${miss.length ? `<ul class="bul">${miss.slice(0, 4).map(c => `<li><b>${esc(c[1])}.</b> ${esc(ADVICE[c[0]])}</li>`).join('')}</ul>` : '<p class="muted" style="margin:0">All eight checks pass.</p>'}</div>` : ''}`;
@@ -1159,10 +1254,10 @@ function renderActivity(){
 /* ---------- to-dos ---------- */
 async function markDone(id, el){
   const a = DB.acts.find(x => x.id === id); if (!a) return;
-  a.done = true; a.doneAt = 0; el.disabled = true; renderTodos();
+  a.done = true; a.doneAt = 0; el.disabled = true; renderView();
   try { await call('updateActivity', {id, done:true}, {write:true}); toast('Marked done in Pipedrive'); if (a.deal && DB.deal[a.deal]) derive(DB.deal[a.deal]); try { await mcp.invalidate(SERVER, 'getActivities'); } catch {} }
   catch (e) { const amb = !e || ['server_unavailable','upstream_error','cancelled'].includes(e.code); if (!amb){ a.done = false; a.doneAt = null; } toast(amb ? "Pipedrive didn't confirm. Click Refresh to check." : errMsg(e)); }
-  renderTodos();
+  renderView();
 }
 function renderTodos(){
   const mine = DB.acts.filter(a => !a.done && String(a.owner) === String(S.todoOwner) && a.due != null);
@@ -1177,7 +1272,7 @@ function renderTodos(){
       return `<div class="todo"><input type="checkbox" id="td-${a.id}" data-done="${a.id}" aria-label="Mark done: ${esc(a.subject)}">
       <div style="min-width:0"><div class="tt">${TYPEI(a.type)}<span>${esc(a.subject)}</span></div>
         <div class="ts">${d ? `<button class="linkbtn" data-open="${d.id}">${esc(d.title)}</button>` : ''}${a.people.length ? ' · ' + esc(a.people.map(p => DB.persons[p] ? DB.persons[p].name : '').filter(Boolean).join(', ')) : ''}${a.note ? ' · ' + esc(clip(a.note, 120)) : ''}</div></div>
-      <div class="due">Due<b class="${a.due < 0 ? 'late' : ''}">${a.due < 0 ? 'Overdue · ' : ''}${fmtD(a.due)}${a.dueTime ? ' ' + esc(a.dueTime) : ''}</b></div></div>`; }).join('');
+      <div class="due">Due<b class="${a.due < 0 ? 'late' : ''}">${a.due < 0 ? 'Overdue · ' : ''}${fmtD(a.due)}${a.dueTime ? ' ' + esc(fmtDue(a)) : ''}</b></div></div>`; }).join('');
   $('#view').innerHTML = `<div class="toolbar">${ownerSelect('todoOwner', S.todoOwner, '')}<span class="pill neutral">${count('all')} open</span><div style="flex:1"></div>${statusLine()}</div>
     <div class="ttabs" role="tablist">${tabs.map(([k, l, i]) => `<button role="tab" data-todotab="${k}" aria-selected="${S.todoTab === k}">${k === 'suggest' ? I.spark.replace('class="spark"', '') : I[i]}${l}<span class="c">${count(k)}</span></button>`).join('')}</div>
     <div class="card">${body || `<div class="empty">${S.todoTab === 'suggest' ? 'Every open deal has a next step.' : 'Nothing to do here.'}</div>`}</div>
@@ -1465,8 +1560,8 @@ function renderInbox(){
       <div class="card kpi"><span class="l">Not linked yet</span><span class="v">${unlinked.length}</span><span class="s">${unlinked.length ? `<button class="linkbtn" data-act="linkAll">Link all ${unlinked.length} to their suggested deal</button>` : 'Every matched thread is linked'}</span></div>
       <div class="card kpi"><span class="l">Deals with new email</span><span class="v">${newDeals.length}</span><span class="s">${S.scan ? `Reviewing ${S.scan.done + 1} of ${S.scan.total}… <button class="linkbtn" data-act="stopScan">Stop</button>` : newDeals.length ? `<button class="linkbtn" data-act="scanAll">${I.spark} Suggest updates for all ${newDeals.length}</button>` : 'Nothing new since your last review'}</span></div></div>
     ${queue.length ? `<h2 style="font-size:17px">Review queue</h2><div class="queue">${queue.map(id => `<div data-prop="${id}">${propHTML(id)}</div>`).join('')}</div>` : ''}
-    <h2 style="font-size:17px">Matched to deals</h2>${table(matched.slice(0, 150).map(row).join(''), 'No customer threads match a deal.')}
-    <h2 style="font-size:17px">No matching deal</h2>${table(unmatched.slice(0, 80).map(row).join(''), 'Every customer thread matches a deal.')}
+    <h2 style="font-size:17px">Matched to deals</h2>${isMobile() ? `<div class="cardlist">${matched.slice(0, 150).map(threadCard).join('') || '<div class="empty">No customer threads match a deal.</div>'}</div>` : table(matched.slice(0, 150).map(row).join(''), 'No customer threads match a deal.')}
+    <h2 style="font-size:17px">No matching deal</h2>${isMobile() ? `<div class="cardlist">${unmatched.slice(0, 80).map(threadCard).join('') || '<div class="empty">Every customer thread matches a deal.</div>'}</div>` : table(unmatched.slice(0, 80).map(row).join(''), 'Every customer thread matches a deal.')}
     <p class="note">Matching uses the people and companies Pipedrive linked to each email, then email domains. Linking a thread puts its emails on the deal in Pipedrive.</p>`;
 }
 function emailTabHTML(d){
@@ -1479,18 +1574,323 @@ function emailTabHTML(d){
       : `<p class="muted" style="margin:0">No threads from the last ${INBOX_DAYS} days match this deal.</p>`}</div>`;
 }
 
+/* ---------- mobile-first: Today, quick add, contact scanner with required note ---------- */
+const MQ = window.matchMedia ? matchMedia('(max-width: 760px)') : {matches:false};
+const isMobile = () => !!MQ.matches;
+if (MQ.addEventListener) MQ.addEventListener('change', () => { if (S.page === 'ready') render(); });
+const NOTE_MIN = 15;
+let DICT = null, DICT_OFF = false;
+function fmtDue(a){
+  if (!a.dueTime) return 'All day';
+  const d = a.dueDate ? new Date(`${a.dueDate}T${a.dueTime.length === 5 ? a.dueTime + ':00' : a.dueTime}Z`) : null;
+  return d && !isNaN(d) ? d.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'}) : a.dueTime;
+}
+function personPhone(p){ if (!p) return ''; const ph = (p.phones || []).find(x => x && x.primary) || (p.phones || [])[0]; return ph ? String(ph.value ?? ph) : ''; }
+function actRow(a){
+  const d = a.deal && DB.deal[a.deal];
+  const p = a.people.map(x => DB.persons[x]).find(Boolean) || (a.person && DB.persons[a.person]);
+  const ph = personPhone(p);
+  const ctx = [p && p.name, d ? (orgName(d) || d.title) : (a.org && DB.orgs[a.org])].filter(Boolean).join(' · ');
+  return `<div class="arow"><span class="aic">${TYPEI(a.type)}</span>
+    <div class="amain" ${d ? `data-open="${d.id}" role="button" tabindex="0"` : ''}><b>${esc(a.subject)}</b>
+      <div class="${a.due < 0 ? 'past' : 'when'}">${a.due < 0 ? esc(nextLabel(a.due)) : esc(fmtDue(a))}</div>
+      ${ctx ? `<div class="muted sm1">${esc(ctx)}</div>` : ''}${a.note ? `<div class="faint sm1">${esc(clip(a.note, 110))}</div>` : ''}</div>
+    ${ph && (a.type === 'call' || a.type === 'meeting') ? `<a class="callbtn" href="tel:${esc(ph.replace(/[^\d+]/g, ''))}" aria-label="Call ${esc(ph)}" title="${esc(ph)}">${I.call}</a>` : ''}
+    <input type="checkbox" class="round" data-done="${a.id}" aria-label="Mark done: ${esc(a.subject)}"></div>`;
+}
+function renderToday(){
+  const me = String(DB.me.id);
+  const mine = DB.acts.filter(a => !a.done && String(a.owner) === me && a.due != null);
+  const today = mine.filter(a => a.due === 0).sort((a, b) => (a.dueTime ? 0 : 1) - (b.dueTime ? 0 : 1) || String(a.dueTime).localeCompare(String(b.dueTime)));
+  const overdue = mine.filter(a => a.due < 0).sort((a, b) => b.due - a.due);
+  const upcoming = mine.filter(a => a.due > 0 && a.due <= 7).sort((a, b) => a.due - b.due);
+  const unread = (DB.threads || []).filter(t => t.unread && t.ext.length).length;
+  const noNext = DB.deals.filter(d => d.status === 'open' && String(d.owner) === me && !d.next && d.prob > 5).length;
+  $('#view').innerHTML = `<div class="today-h"><div><h2>Your schedule</h2><p class="muted">${today.length} activit${today.length === 1 ? 'y' : 'ies'} today · ${fmtW(0)}</p></div>${isMobile() ? '' : statusLine()}</div>
+    <div class="chips">
+      <a class="chipbtn" href="#todos" data-gotodo="all"><span class="cdot bad"></span>${I.todos}<b>${overdue.length}</b><span>Overdue</span></a>
+      <a class="chipbtn" href="#inbox"><span class="cdot acc"></span>${I.email}<b>${DB.inboxState === 'ok' ? unread : '…'}</b><span>Unread</span></a>
+      <a class="chipbtn" href="#todos" data-gotodo="suggest">${I.spark}<b>${noNext}</b><span>No next step</span></a>
+      <button class="chipbtn" data-act="scan">${I.camera}<b>Scan</b><span>Business card</span></button>
+    </div>
+    <section class="card daylist"><h3>Today, ${fmtS(0)}</h3>${today.map(actRow).join('') || '<div class="empty">Nothing scheduled today. Tap + to add an activity.</div>'}</section>
+    ${overdue.length ? `<details class="card daylist" ${S.openOverdue ? 'open' : ''} id="odDetails"><summary><h3>Overdue <span class="n2">${overdue.length}</span></h3></summary>${overdue.slice(0, 60).map(actRow).join('')}</details>` : ''}
+    ${upcoming.length ? `<details class="card daylist"><summary><h3>Next 7 days <span class="n2 neutral">${upcoming.length}</span></h3></summary>${upcoming.slice(0, 60).map(a => actRow(a).replace(`<div class="when">${esc(fmtDue(a))}</div>`, `<div class="when">${esc(fmtW(a.due))} · ${esc(fmtDue(a))}</div>`)).join('')}</details>` : ''}
+    ${isMobile() ? statusLine() : ''}`;
+}
+function dealCard(d){
+  return `<div class="dcard ${S.deal === d.id ? 'on' : ''}" data-open="${d.id}" role="button" tabindex="0">
+    <div class="dc1"><b>${esc(d.title)}</b>${scoreBadge(d)}</div>
+    ${orgName(d) || d.owner ? `<div class="muted sm1">${esc([orgName(d), userName(d.owner)].filter(Boolean).join(' · '))}</div>` : ''}
+    <div class="dc2"><span class="pill ${d.status === 'won' ? 'good' : d.status === 'lost' ? 'neutral' : 'stage'}">${esc(d.stageName)}</span><b class="num">${d.value ? money(d.value) : '—'}</b>${d.warn.length ? `<span class="warnchip" data-warn="${d.id}">${I.warn}${d.warn.length}</span>` : ''}</div>
+    <div class="sm1 ${d.next ? 'muted' : 'past'}">${d.next ? `Next: ${esc(TYPEL[d.next.type] || 'Activity')} · ${nextLabel(d.next.due)}` : d.status === 'open' ? 'No next step' : ''}${d.close != null && d.status === 'open' ? ` · closes ${fmtS(d.close)}` : ''}</div>
+    ${trackHTML(d)}</div>`;
+}
+function threadCard(t){
+  const d = t.match && DB.deal[t.match.deal];
+  const openDeals = DB.deals.filter(o => o.status === 'open').sort((a, b) => a.title.localeCompare(b.title));
+  return `<div class="tcard"><div class="dc1"><b>${t.unread ? '<span class="unread"></span>' : ''}${esc(t.subject)}</b><span class="faint sm1">${fmtS(t.day)}</span></div>
+    <div class="muted sm1">${esc(t.ext.slice(0, 3).map(e => e.name).join(', '))}</div><div class="sm1">${esc(t.snippet)}</div>
+    <div class="dc2">${d ? `<button class="linkbtn" data-open="${d.id}">${esc(d.title)}</button><span class="mini">${t.deal ? 'Linked' : esc(t.match.how)}</span><span style="flex:1"></span>${t.deal ? `<button class="btn" data-sugg="${d.id}">${I.spark}Suggest</button>` : `<button class="btn primary" data-link="${t.id}:${d.id}">Link</button>`}`
+      : `<select class="sel" id="ls-${t.id}" aria-label="Deal to link" style="flex:1;min-width:0"><option value="">Choose a deal…</option>${openDeals.map(o => `<option value="${o.id}">${esc(o.title)}</option>`).join('')}</select><button class="btn" data-linksel="${t.id}">Link</button>`}</div></div>`;
+}
+
+/* --- sheets: add-new menu, more menu, contact, activity --- */
+function openSheet(kind, extra){
+  S.sheet = kind;
+  if (kind === 'contact') S.contact = {step: extra && extra.scan ? 'scan' : 'form', f:{name:'', title:'', company:'', email:'', phone:'', website:'', address:''}, org:{mode:'none'}, orgOpts:[], dup:[], dupSel:null, useExisting:false, dealId:'', note:'', follow:{on:true, type:'call', date:toISO(nextBizDay(2))}, result:null};
+  if (kind === 'activity') S.qa = {type:'call', subject:'', date:toISO(0), time:'', dealId: extra && extra.dealId || '', note:''};
+  renderSheet(); renderFab();
+}
+function nextBizDay(n){ let o = 0, c = 0; while (c < n){ o++; const w = D(o).getDay(); if (w !== 0 && w !== 6) c++; } return o; }
+function closeSheet(force){
+  const C = S.contact;
+  if (!force && S.sheet === 'contact' && C && C.result && C.result.personId && !C.result.noteOk){ C.confirmClose = true; renderSheet(); return; }
+  if (DICT && DICT.active && DICT.active()) DICT.stop().catch(() => {});
+  if (C && C.img) { try { URL.revokeObjectURL(C.img); } catch {} }
+  S.sheet = null; S.contact = null; S.qa = null; renderSheet(); renderFab();
+}
+function renderFab(){
+  let f = $('#fab');
+  if (!f){ f = document.createElement('button'); f.id = 'fab'; f.className = 'fab'; f.type = 'button'; f.dataset.act = 'addNew'; f.setAttribute('aria-label', 'Add new'); f.innerHTML = I.plus; document.body.append(f); }
+  f.hidden = S.page !== 'ready' || !!S.sheet || (isMobile() && !!S.deal);
+}
+function sheetShell(title, body, cls = ''){
+  return `<div class="scrim2" data-act="sheetScrim"></div><div class="sheet ${cls}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <div class="sh-h"><button class="iconbtn" data-act="closeSheet" aria-label="Close">${I.close}</button><h2>${esc(title)}</h2><span style="width:32px"></span></div>${body}</div>`;
+}
+function renderSheet(){
+  let w = $('#sheetWrap'); if (!w){ w = document.createElement('div'); w.id = 'sheetWrap'; document.body.append(w); }
+  if (!S.sheet){ w.innerHTML = ''; return; }
+  if (S.sheet === 'add') w.innerHTML = sheetShell('Add new', `<div class="menu">
+      <button data-act="scan">${I.camera}<span><b>Contact scanner</b><small>Photograph a business card</small></span></button>
+      <button data-act="newContact">${I.person}<span><b>Contact</b><small>Type in a new prospect</small></span></button>
+      <button data-act="newActivity">${I.task}<span><b>Activity</b><small>Call, meeting, task or email</small></span></button></div>
+      <div class="sh-f"><button class="btn wide" data-act="closeSheet">Cancel</button></div>`, 'menu-sheet');
+  else if (S.sheet === 'more') w.innerHTML = sheetShell('More', `<div class="menu">${NAV.filter(n => !MOBILE_NAV.includes(n[0])).map(([id, l, ic]) => `<a href="#${id}" data-act="closeSheet">${I[ic]}<span><b>${l}</b></span></a>`).join('')}</div>`, 'menu-sheet');
+  else if (S.sheet === 'contact') w.innerHTML = sheetShell(S.contact.step === 'scan' ? 'Contact scanner' : 'New contact', contactBody(), 'full');
+  else if (S.sheet === 'activity') w.innerHTML = sheetShell('New activity', activityBody(), 'full');
+  updateGate();
+}
+function contactBody(){
+  const C = S.contact;
+  if (C.step === 'scan') return `<div class="sh-b"><div class="scanbox">${I.camera}<p>Take a clear photo of the card, flat and well lit.</p>
+      <label class="btn primary wide" for="cardCam">${I.camera}Take photo</label><input id="cardCam" type="file" accept="image/*" capture="environment" hidden>
+      <label class="btn wide" for="cardPick">Choose a photo</label><input id="cardPick" type="file" accept="image/*" hidden>
+      <button class="linkbtn" data-act="manualContact">Type it in instead</button></div></div>`;
+  const f = C.f, inp = (k, l, type = 'text', ph = '') => `<label>${l}<input id="c-${k}" data-cf="${k}" type="${type}" value="${esc(f[k])}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
+  const openDeals = DB.deals.filter(d => d.status === 'open');
+  const orgIds = new Set(C.orgOpts.map(o => o.id).concat(C.org.mode === 'existing' && C.org.id ? [+C.org.id] : []));
+  openDeals.sort((a, b) => (orgIds.has(a.org) ? 0 : 1) - (orgIds.has(b.org) ? 0 : 1) || a.title.localeCompare(b.title));
+  return `<div class="sh-b">
+    ${C.img ? `<div class="cardimg"><img src="${C.img}" alt="Business card photo"></div>` : ''}
+    ${C.scanning ? `<div class="sect"><span class="thinking"><i></i><i></i><i></i> Reading the card…</span></div>` : ''}
+    ${C.scanErr ? `<div class="secterr">${esc(C.scanErr)}</div>` : ''}
+    <div class="form sect"><h3 class="full">Contact</h3>
+      <label class="full">Name *<input id="c-name" data-cf="name" value="${esc(f.name)}" autocomplete="off" placeholder="First and last name"></label>
+      ${inp('title', 'Title', 'text', 'e.g. Yard Manager')}${inp('company', 'Company')}
+      ${inp('email', 'Email', 'email')}${inp('phone', 'Phone', 'tel')}
+      ${inp('website', 'Website')}${inp('address', 'Address')}
+      <div class="full" id="dupBox">${dupHTML()}</div>
+      <div class="full" id="orgBox">${orgHTML()}</div>
+      <label class="full">Related deal (optional)<select id="c-deal"><option value="">None</option>${openDeals.map(d => `<option value="${d.id}" ${String(C.dealId) === String(d.id) ? 'selected' : ''}>${esc(d.title)}${orgIds.has(d.org) ? ' · same company' : ''}</option>`).join('')}</select></label>
+    </div>
+    <div class="form sect notebox"><h3 class="full">Note about this prospect *</h3>
+      <p class="full muted" style="margin:0;font-size:13px">Required before saving. What did you talk about, what do they need, and what happens next?</p>
+      <div class="full chipsrow">${['Met at: ', 'Need / pain: ', 'Sites: ', 'Current provider: ', 'Next step: '].map(t => `<button type="button" class="chip" data-notechip="${esc(t)}">${esc(t.replace(/: $/, ''))}</button>`).join('')}</div>
+      <label class="full" style="gap:8px"><textarea id="c-note" rows="5" placeholder="Type or dictate your note">${esc(C.note)}</textarea></label>
+      <div class="full dictrow">${DICT && !DICT_OFF ? `<button type="button" class="btn" id="dictBtn" data-act="dictate">${I.mic}${S.dictState && S.dictState !== 'idle' ? 'Stop dictation' : 'Dictate note'}</button><span id="dictPartial" class="faint sm1"></span>`
+        : `<span class="muted sm1">${I.mic.replace('<svg', '<svg width="15" height="15" style="vertical-align:-2px"')} To use your voice, tap the microphone on your phone's keyboard.</span>`}</div>
+      <div class="full" id="noteCount"></div>
+      <label class="full chk2"><input type="checkbox" id="c-follow" ${C.follow.on ? 'checked' : ''}> Schedule a follow-up</label>
+      ${C.follow.on ? `<label>Type<select id="c-ftype">${['call','meeting','email','task'].map(t => `<option value="${t}" ${C.follow.type === t ? 'selected' : ''}>${TYPEL[t]}</option>`).join('')}</select></label><label>Date<input type="date" id="c-fdate" value="${esc(C.follow.date)}"></label>` : ''}
+    </div>
+    ${C.confirmClose ? `<div class="secterr">The contact was saved, but its note wasn't. Save again to add the note, or close without it. <span style="display:flex;gap:8px;margin-top:8px"><button class="btn" data-act="saveContact">Save note</button><button class="btn" data-act="forceClose">Close without note</button></span></div>` : ''}
+    ${C.err ? `<div class="secterr">${esc(C.err)}</div>` : ''}
+  </div>
+  <div class="sh-f"><div id="gateMsg" class="sm1 muted"></div><button class="btn primary wide" id="saveContactBtn" data-act="saveContact" ${C.saving ? 'disabled' : ''}>${C.saving ? 'Saving…' : C.result && C.result.personId ? 'Save note' : C.useExisting ? 'Add note to existing contact' : 'Save contact'}</button></div>`;
+}
+function dupHTML(){
+  const C = S.contact; if (!C || !C.dup.length) return '';
+  return `<div class="dupwarn">${I.warn}<div><b>Already in Pipedrive</b>${C.dup.slice(0, 3).map(p => `<label class="chk2"><input type="radio" name="dupPick" data-dup="${p.id}" ${C.useExisting && C.dupSel === p.id ? 'checked' : ''}> ${esc(p.name)}${p.organization && p.organization.name ? ' · ' + esc(p.organization.name) : ''}${p.primary_email ? ' · ' + esc(p.primary_email) : ''}</label>`).join('')}
+    <label class="chk2"><input type="radio" name="dupPick" data-dup="new" ${!C.useExisting ? 'checked' : ''}> Create a new contact anyway</label></div></div>`;
+}
+function orgHTML(){
+  const C = S.contact; if (!C || C.useExisting) return '';
+  const name = C.f.company.trim();
+  if (!name && !C.orgOpts.length) return '';
+  return `<label>Organization<select id="c-org">${C.orgOpts.map(o => `<option value="${o.id}" ${C.org.mode === 'existing' && String(C.org.id) === String(o.id) ? 'selected' : ''}>Existing: ${esc(o.name)}${o.address ? ' · ' + esc(clip(o.address, 40)) : ''}</option>`).join('')}
+    ${name ? `<option value="new" ${C.org.mode === 'new' ? 'selected' : ''}>Create new: ${esc(name)}</option>` : ''}<option value="none" ${C.org.mode === 'none' ? 'selected' : ''}>No organization</option></select></label>`;
+}
+const noteWords = t => String(t || '').replace(/(^|\n)\s*(Met at|Need \/ pain|Sites|Current provider|Next step):\s*/g, '$1').trim();
+function updateGate(){
+  const C = S.contact, btn = $('#saveContactBtn'); if (!C || !btn) return;
+  const note = noteWords(($('#c-note') || {}).value || C.note || '');
+  const name = C.f.name.trim();
+  const missing = !C.useExisting && name.length < 2 ? 'Add the contact\'s name.' : note.length < NOTE_MIN ? `Add a note about the prospect or the conversation to save (${Math.max(0, NOTE_MIN - note.length)} more character${NOTE_MIN - note.length === 1 ? '' : 's'}).` : '';
+  btn.disabled = !!missing || !!C.saving || !!C.scanning;
+  const g = $('#gateMsg'); if (g) g.textContent = C.scanning ? 'Reading the card…' : missing;
+}
+let dupT, orgT;
+function scheduleChecks(){ clearTimeout(dupT); clearTimeout(orgT); dupT = setTimeout(checkDup, 600); orgT = setTimeout(matchOrg, 700); }
+async function checkDup(){
+  const C = S.contact; if (!C) return;
+  const em = C.f.email.trim().toLowerCase(), ph = C.f.phone.replace(/[^\d]/g, '');
+  let term = null, field = null;
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ term = em; field = 'email'; } else if (ph.length >= 7){ term = ph; field = 'phone'; }
+  if (!term){ C.dup = []; C.useExisting = false; const b = $('#dupBox'); if (b) b.innerHTML = ''; return; }
+  try {
+    const p = await call('searchPersons', {term, fields:[field], limit:5});
+    if (S.contact !== C) return;
+    const items = ((p.data && p.data.items) || []).map(i => i.item).filter(Boolean);
+    C.dup = items; if (items.length && C.useExisting == null) C.useExisting = false;
+    if (items.length && !C.dupTouched){ C.useExisting = true; C.dupSel = items[0].id; }
+    if (!items.length){ C.useExisting = false; C.dupSel = null; }
+  } catch { C.dup = []; }
+  const b = $('#dupBox'); if (b) b.innerHTML = dupHTML(); const o = $('#orgBox'); if (o) o.innerHTML = orgHTML();
+  const sb = $('#saveContactBtn'); if (sb && !(C.result && C.result.personId)) sb.textContent = C.useExisting ? 'Add note to existing contact' : 'Save contact';
+  updateGate();
+}
+async function matchOrg(){
+  const C = S.contact; if (!C) return;
+  const name = C.f.company.trim();
+  if (name.length < 2){ C.orgOpts = []; if (C.org.mode !== 'none') C.org = {mode:'none'}; const o = $('#orgBox'); if (o) o.innerHTML = orgHTML(); return; }
+  let opts = [];
+  try { const p = await call('searchOrganization', {term:name, fields:['name'], limit:5}); opts = ((p.data && p.data.items) || []).map(i => i.item).filter(Boolean).map(o => ({id:o.id, name:o.name, address:o.address || ''})); } catch {}
+  if (S.contact !== C) return;
+  C.orgOpts = opts;
+  if (!C.orgTouched){ const exact = opts.find(o => sameVal(o.name, name)); C.org = exact ? {mode:'existing', id:exact.id} : {mode:'new'}; }
+  const o = $('#orgBox'); if (o) o.innerHTML = orgHTML();
+}
+async function scanCard(file){
+  const C = S.contact; if (!C || !file) return;
+  if (C.img) { try { URL.revokeObjectURL(C.img); } catch {} }
+  Object.assign(C, {step:'form', img:URL.createObjectURL(file), scanning:true, scanErr:null}); renderSheet();
+  const sample = await getSample();
+  let lim = null; try { lim = sample ? await sample.limits() : null; } catch {}
+  if (S.contact !== C) return;
+  if (!sample || !lim || !lim.images){ C.scanning = false; C.scanErr = 'Reading cards needs Claude with image access, which this view does not have. Fill in the details by hand.'; renderSheet(); return; }
+  try {
+    const r = await sample.json('This photo shows a business card. Read it and reply with only JSON in this shape: {"name":"","title":"","company":"","email":"","phone":"","website":"","address":""}. Copy text exactly as printed on the card. Use an empty string for anything the card does not show. For phone, give the main number as printed.', {images:[file], modelTier:'quick', cache:false});
+    if (S.contact !== C) return;
+    for (const k of Object.keys(C.f)){ const v = r && typeof r[k] === 'string' ? r[k].trim() : ''; if (v && !C.f[k]) C.f[k] = clip(v, 160); }
+    if (!C.f.name) C.scanErr = "Couldn't find a name on the card. Check the photo or type it in.";
+  } catch (e) {
+    const code = e && e.code;
+    C.scanErr = code === 'image_rejected' ? "That photo couldn't be used. Try another photo." : ['not_granted','sampling_disabled','images_unavailable'].includes(code) ? 'Reading cards needs Claude with image access. Fill in the details by hand.'
+      : code === 'rate_limited' ? 'Too many requests right now. Fill in by hand or try again in a minute.' : "Couldn't read the card. Fill in the details by hand or take another photo.";
+  }
+  C.scanning = false; renderSheet(); checkDup(); matchOrg();
+}
+async function saveContact(){
+  const C = S.contact; if (!C || C.saving) return;
+  C.note = (($('#c-note') || {}).value || C.note).trim();
+  const f = C.f, name = f.name.trim(), note = C.note;
+  if ((!C.useExisting && name.length < 2) || noteWords(note).length < NOTE_MIN){ updateGate(); return; }
+  C.saving = true; C.err = null; C.confirmClose = false; renderSheet();
+  const R = C.result = C.result || {};
+  try {
+    if (!R.personId){
+      if (C.useExisting && C.dupSel){ const p = C.dup.find(x => x.id === C.dupSel) || {}; R.personId = C.dupSel; R.orgId = p.organization && p.organization.id || null; R.existing = true; R.name = p.name || name; }
+      else {
+        let orgId = null;
+        if (C.org.mode === 'existing' && C.org.id) orgId = +C.org.id;
+        else if (C.org.mode === 'new' && f.company.trim()){
+          const p = await call('addOrganization', {name:f.company.trim(), owner_id:DB.me.id, ...(f.website ? {website:f.website.trim()} : {}), ...(f.address ? {address:{value:f.address.trim()}} : {})}, {write:true});
+          orgId = p.data && p.data.id; C.org = {mode:'existing', id:orgId}; C.orgOpts.unshift({id:orgId, name:f.company.trim()});
+        }
+        const base = {name, owner_id:DB.me.id, ...(orgId ? {org_id:orgId} : {}), ...(f.email.trim() ? {emails:[{value:f.email.trim(), primary:true, label:'work'}]} : {}), ...(f.phone.trim() ? {phones:[{value:f.phone.trim(), primary:true, label:'work'}]} : {})};
+        let p;
+        try { p = await call('addPerson', f.title.trim() ? {...base, job_title:f.title.trim()} : base, {write:true}); }
+        catch (e) { if (f.title.trim() && e && e.code === 'tool_error') p = await call('addPerson', base, {write:true}); else throw e; }
+        R.personId = p.data && p.data.id; R.orgId = orgId; R.name = name;
+        if (orgId && !DB.orgs[orgId]) DB.orgs[orgId] = f.company.trim();
+        if (R.personId) DB.persons[R.personId] = {id:R.personId, name, org_id:orgId, emails:base.emails || [], phones:base.phones || []};
+      }
+      if (!R.personId) throw {code:'tool_error', message:'Pipedrive did not return the new contact.'};
+    }
+    if (!R.noteOk){
+      const extra = [f.title && `Title: ${f.title}`, f.company && `Company: ${f.company}`, f.website && `Website: ${f.website}`, f.address && `Address: ${f.address}`].filter(Boolean).join(' · ');
+      const src = C.img ? `Added from a scanned business card, ${fmtD(0)}` : `Added in RAMPED Revenue, ${fmtD(0)}`;
+      await call('addNote', {person_id:R.personId, content:`${esc(note).replace(/\n/g, '<br>')}<br><br><i>${esc(src)}${extra ? '<br>' + esc(extra) : ''}</i>`}, {write:true});
+      R.noteOk = true;
+    }
+    if (C.dealId && !R.dealNoteOk){
+      await call('addNote', {deal_id:+C.dealId, content:`<b>${R.existing ? 'Talked with' : 'New contact'}: ${esc(R.name || name)}</b>${f.title ? ' (' + esc(f.title) + ')' : ''}<br>${esc(note).replace(/\n/g, '<br>')}`}, {write:true});
+      R.dealNoteOk = true;
+    }
+    if (C.follow.on && !R.actOk && C.follow.date){
+      await call('addActivity', {type:C.follow.type, subject:`Follow up with ${R.name || name}`, due_date:C.follow.date, owner_id:DB.me.id, participants:[{person_id:R.personId, primary:true}], ...(C.dealId ? {deal_id:+C.dealId} : {}), ...(R.orgId ? {org_id:R.orgId} : {}), note:esc(clip(note, 400))}, {write:true});
+      R.actOk = true;
+    }
+    C.saving = false;
+    toast(R.existing ? `Note added to ${R.name}` : `${R.name || name} saved to Pipedrive with your note`);
+    const dealId = C.dealId;
+    closeSheet(true);
+    try { await mcp.invalidate(SERVER); } catch {}
+    if (dealId) refreshDeal(+dealId);
+    else if (R.actOk){ try { const p = await call('getActivities', {limit:500, done:false}, {fresh:true}); const byId = {}; DB.acts.forEach(a => byId[a.id] = a); (p.data || []).forEach(a => { if (!a.is_deleted) byId[a.id] = mapAct(a); }); DB.acts = Object.values(byId); DB.deals.forEach(derive); renderView(); } catch {} }
+  } catch (e) {
+    C.saving = false;
+    const amb = !e || ['server_unavailable','upstream_error','cancelled'].includes(e.code);
+    const step = !R.personId ? 'The contact was not created.' : !R.noteOk ? 'The contact was created but the note was not saved. Tap Save note to add it.' : !R.dealNoteOk && C.dealId ? 'The contact and note were saved, but the deal note was not.' : 'The contact and note were saved, but the follow-up was not scheduled.';
+    C.err = (amb ? "Pipedrive didn't confirm the last step. " : errMsg(e) + ' ') + step;
+    renderSheet();
+  }
+}
+function activityBody(){
+  const Q = S.qa, openDeals = DB.deals.filter(d => d.status === 'open').sort((a, b) => a.title.localeCompare(b.title));
+  return `<div class="sh-b"><div class="form sect">
+    <label>Type<select id="q-type">${['call','meeting','task','email','deadline'].map(t => `<option value="${t}" ${Q.type === t ? 'selected' : ''}>${TYPEL[t]}</option>`).join('')}</select></label>
+    <label>Date<input id="q-date" type="date" value="${esc(Q.date)}"></label>
+    <label class="full">Subject *<input id="q-subj" value="${esc(Q.subject)}" placeholder="e.g. Call the yard manager"></label>
+    <label>Time (optional)<input id="q-time" type="time" value="${esc(Q.time)}"></label>
+    <label>Deal (optional)<select id="q-deal"><option value="">None</option>${openDeals.map(d => `<option value="${d.id}" ${String(Q.dealId) === String(d.id) ? 'selected' : ''}>${esc(d.title)}</option>`).join('')}</select></label>
+    <label class="full">Note (optional)<textarea id="q-note" rows="3">${esc(Q.note)}</textarea></label>
+    ${Q.err ? `<div class="err">${esc(Q.err)}</div>` : ''}</div></div>
+    <div class="sh-f"><button class="btn primary wide" data-act="saveActivity" ${Q.saving ? 'disabled' : ''}>${Q.saving ? 'Saving…' : 'Add to Pipedrive'}</button></div>`;
+}
+async function saveActivity(){
+  const Q = S.qa; if (!Q || Q.saving) return;
+  Q.type = $('#q-type').value; Q.date = $('#q-date').value; Q.subject = $('#q-subj').value.trim(); Q.time = $('#q-time').value; Q.dealId = $('#q-deal').value; Q.note = $('#q-note').value.trim();
+  if (!Q.subject){ Q.err = 'Give the activity a subject.'; return renderSheet(); }
+  if (!Q.date){ Q.err = 'Pick a date.'; return renderSheet(); }
+  Q.saving = true; Q.err = null; renderSheet();
+  const d = Q.dealId && DB.deal[+Q.dealId];
+  try {
+    await call('addActivity', {type:Q.type, subject:Q.subject, due_date:Q.date, owner_id:DB.me.id, ...(Q.time ? {due_time:Q.time} : {}), ...(Q.note ? {note:esc(Q.note)} : {}), ...(d ? {deal_id:d.id, ...(d.person ? {participants:[{person_id:d.person, primary:true}]} : {}), ...(d.org ? {org_id:d.org} : {})} : {})}, {write:true});
+    toast('Activity added in Pipedrive'); closeSheet(true);
+    if (d) refreshDeal(d.id);
+    else { try { await mcp.invalidate(SERVER, 'getActivities'); const p = await call('getActivities', {limit:500, done:false}, {fresh:true}); const byId = {}; DB.acts.forEach(a => byId[a.id] = a); (p.data || []).forEach(a => { if (!a.is_deleted) byId[a.id] = mapAct(a); }); DB.acts = Object.values(byId); renderView(); } catch {} }
+  } catch (e) { Q.saving = false; Q.err = ['server_unavailable','upstream_error','cancelled'].includes(e && e.code) ? "Pipedrive didn't confirm. Check To-dos before trying again." : errMsg(e); renderSheet(); }
+}
+function initDictation(){
+  if (!window.claude || !window.claude.use) return;
+  window.claude.use('dictation').then(d => {
+    DICT = d; if (!d) return;
+    d.onFinal(({text}) => { const ta = $('#c-note'); if (!ta || !S.contact) return; ta.value = ta.value ? ta.value + text : text.trimStart(); S.contact.note = ta.value; updateGate(); const pp = $('#dictPartial'); if (pp) pp.textContent = ''; });
+    d.onPartial(({text}) => { const pp = $('#dictPartial'); if (pp) pp.textContent = text; });
+    d.onState(({state, reason}) => { S.dictState = state; const b = $('#dictBtn'); if (b) b.innerHTML = I.mic + (state === 'idle' ? 'Dictate note' : state === 'starting' ? 'Starting…' : 'Stop dictation');
+      if (state === 'idle' && (reason === 'unavailable' || reason === 'not_granted')){ DICT_OFF = true; if (S.sheet === 'contact'){ S.contact.note = ($('#c-note') || {}).value || S.contact.note; renderSheet(); } }
+      else if (state === 'idle' && (reason === 'rate_limited' || reason === 'upstream_error')) toast('Dictation stopped. Try again, or use the keyboard microphone.'); });
+  }).catch(() => {});
+}
+
 /* ---------- page states ---------- */
 function renderView(){
   if (S.page === 'loading'){ $('#view').innerHTML = `<div class="progress"><b>${esc(S.pageMsg || 'Loading…')}</b><div class="bar"><i style="width:${Math.round(S.progress * 100)}%"></i></div><span class="mini">Reading deals, contacts and activities from Pipedrive.</span></div>`; return; }
   if (S.page === 'nomcp'){ $('#view').innerHTML = `<div class="notice"><h2>Open this page in Claude to load your Pipedrive</h2><p>Ramped Revenue reads your deals, contacts, emails and activities live from Pipedrive through your Pipedrive connector. That only works when the page is open inside Claude.</p><p>If you are in Claude, connect Pipedrive in claude.ai Settings → Connectors, then reload.</p></div>`; return; }
   if (S.page === 'error'){ $('#view').innerHTML = `<div class="notice err"><h2>Couldn't load Pipedrive</h2><p>${esc(S.pageMsg)}</p><div class="acts"><button class="btn primary" data-act="retry">${I.refresh}Retry</button></div></div>`; return; }
   if (S.page !== 'ready') return;
-  ({pipeline:renderPipeline, forecast:renderForecast, dashboards:renderDashboards, inbox:renderInbox, activity:renderActivity, todos:renderTodos, team:renderTeam})[S.view]();
+  ({today:renderToday, pipeline:renderPipeline, forecast:renderForecast, dashboards:renderDashboards, inbox:renderInbox, activity:renderActivity, todos:renderTodos, team:renderTeam})[S.view]();
 }
-function render(){ renderRail(); renderTop(); renderView(); renderDrawer(); }
+function render(){ renderRail(); renderTop(); renderView(); renderDrawer(); renderFab(); }
 function route(){
   const h = location.hash.slice(1);
-  S.view = TITLES[h] ? h : 'pipeline';
+  const nv = TITLES[h] ? h : (isMobile() ? 'today' : 'pipeline');
+  if (nv !== S.view && S.deal){ S.answer?.ctl?.abort(); S.answer = null; S.deal = null; }
+  S.view = nv;
+  if (S.sheet === 'more' || S.sheet === 'add'){ S.sheet = null; renderSheet(); }
   hideTip(); render();
 }
 function openDeal(id){ id = +id; if (!DB.deal[id]) return; S.deal = id; S.tab = 'brief'; S.answer = null; S.showSugg = false; renderDrawer(); if (S.view === 'pipeline') renderView(); loadDealExtras(id); }
@@ -1534,6 +1934,18 @@ document.addEventListener('click', e => {
   if (ds.acttype){ S.actType = ds.acttype; renderActivity(); return; }
   if (ds.todotab){ S.todoTab = ds.todotab; renderTodos(); return; }
   if (ds.schedule){ openDeal(ds.schedule); S.tab = 'update'; renderDrawer(); return; }
+  if (ds.act === 'more'){ e.preventDefault(); openSheet('more'); return; }
+  if (ds.act === 'addNew'){ openSheet('add'); return; }
+  if (ds.act === 'closeSheet' || ds.act === 'sheetScrim'){ closeSheet(); return; }
+  if (ds.act === 'forceClose'){ closeSheet(true); return; }
+  if (ds.act === 'scan'){ openSheet('contact', {scan:true}); return; }
+  if (ds.act === 'newContact' || ds.act === 'manualContact'){ if (S.contact && ds.act === 'manualContact'){ S.contact.step = 'form'; renderSheet(); } else openSheet('contact'); return; }
+  if (ds.act === 'newActivity'){ openSheet('activity'); return; }
+  if (ds.act === 'saveContact'){ saveContact(); return; }
+  if (ds.act === 'saveActivity'){ saveActivity(); return; }
+  if (ds.act === 'dictate'){ if (!DICT) return; if (DICT.active()) DICT.stop().catch(() => {}); else DICT.start().catch(err => { if (err && (err.code === 'not_granted' || err.code === 'unavailable')){ DICT_OFF = true; if (S.contact) S.contact.note = ($('#c-note') || {}).value || S.contact.note; renderSheet(); } else if (err && err.code !== 'stopped' && err.code !== 'dismissed') toast('Dictation could not start. Use the keyboard microphone instead.'); }); return; }
+  if (ds.notechip){ const ta = $('#c-note'); if (ta){ ta.value = (ta.value && !ta.value.endsWith('\n') ? ta.value + '\n' : ta.value) + ds.notechip; S.contact.note = ta.value; ta.focus(); updateGate(); } return; }
+  if (ds.gotodo){ S.todoTab = ds.gotodo; if (location.hash === '#todos') renderView(); return; }
   if (ds.act === 'inboxRefresh'){ loadInbox(true); return; }
   if (ds.suggest){ suggestFor(+ds.suggest); return; }
   if (ds.suggestall){ suggestFor(+ds.suggestall, {all:true}); return; }
@@ -1554,12 +1966,25 @@ document.addEventListener('change', e => {
   else if (t.id === 'actOwner'){ S.actOwner = t.value; renderActivity(); }
   else if (t.id === 'todoOwner'){ S.todoOwner = t.value; renderTodos(); }
   else if (t.dataset.done){ markDone(+t.dataset.done, t); }
+  else if (t.id === 'cardCam' || t.id === 'cardPick'){ if (t.files && t.files[0]) scanCard(t.files[0]); }
+  else if (t.id === 'c-deal' && S.contact){ S.contact.dealId = t.value; }
+  else if (t.id === 'c-org' && S.contact){ S.contact.orgTouched = true; S.contact.org = t.value === 'new' ? {mode:'new'} : t.value === 'none' ? {mode:'none'} : {mode:'existing', id:+t.value}; }
+  else if (t.name === 'dupPick' && S.contact){ const C = S.contact; C.dupTouched = true; C.useExisting = t.dataset.dup !== 'new'; C.dupSel = C.useExisting ? +t.dataset.dup : null; const o = $('#orgBox'); if (o) o.innerHTML = orgHTML(); const sb = $('#saveContactBtn'); if (sb && !(C.result && C.result.personId)) sb.textContent = C.useExisting ? 'Add note to existing contact' : 'Save contact'; updateGate(); }
+  else if (t.id === 'c-follow' && S.contact){ S.contact.note = ($('#c-note') || {}).value || S.contact.note; S.contact.follow.on = t.checked; renderSheet(); }
+  else if (t.id === 'c-ftype' && S.contact){ S.contact.follow.type = t.value; }
+  else if (t.id === 'c-fdate' && S.contact){ S.contact.follow.date = t.value; }
   else if (t.dataset.pick){ const [id, k] = t.dataset.pick.split(':').map(Number); const P = DB.prop[id]; if (P && P.items[k]){ P.items[k].on = t.checked; paintProp(id); } }
 });
-document.addEventListener('input', e => { if (e.target.id === 'q'){ S.q = e.target.value; if (S.page === 'ready' && (S.view === 'pipeline' || S.view === 'activity')) renderView(); } });
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.cf && S.contact){ S.contact.f[t.dataset.cf] = t.value; if (['email','phone','company'].includes(t.dataset.cf)) scheduleChecks(); updateGate(); return; }
+  if (t.id === 'c-note' && S.contact){ S.contact.note = t.value; updateGate(); return; }
+  if (e.target.id === 'q'){ S.q = e.target.value; if (S.page === 'ready' && (S.view === 'pipeline' || S.view === 'activity')) renderView(); } });
 document.addEventListener('keydown', e => {
   if (e.target.id === 'q' && e.key === 'Enter' && S.view !== 'pipeline'){ location.hash = 'pipeline'; }
   if (e.target.id === 'targetIn'){ if (e.key === 'Enter') saveTarget(e.target); if (e.key === 'Escape'){ S.editTarget = null; renderForecast(); } }
+  if (e.key === 'Escape' && S.sheet){ closeSheet(); return; }
+  if (e.target.classList && (e.target.classList.contains('dcard') || e.target.classList.contains('amain')) && e.key === 'Enter' && e.target.dataset.open){ openDeal(e.target.dataset.open); return; }
   if (e.key === 'Escape' && S.deal){ if (S.showSugg){ S.showSugg = false; renderSugg(); } else closeDeal(); }
   if (e.target.tagName === 'TR' && e.key === 'Enter' && e.target.dataset.open) openDeal(e.target.dataset.open);
 });
@@ -1607,6 +2032,7 @@ addEventListener('hashchange', route);
 
 /* ---------- start ---------- */
 route();
+initDictation();
 (async () => {
   if (!window.claude || !window.claude.use){ S.page = 'nomcp'; return render(); }
   S.page = 'loading'; render();

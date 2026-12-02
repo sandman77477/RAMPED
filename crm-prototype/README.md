@@ -37,6 +37,26 @@ Pipedrive already syncs the team's Outlook mailboxes, so the page reads Outlook 
   in the viewer's browser.
 - New contacts are added to the deal's organization; Pipedrive's connector can't add them as deal participants.
 
+## Mobile and the contact scanner
+
+The layout is built for phones first: a bottom tab bar (Today, Deals, Inbox, To-dos, More), card lists instead of
+wide tables, full-screen deal and form views, and a "+" button for **Add new** (Contact scanner, Contact, Activity).
+
+- **Today**: your activities due today with a check-off circle and tap-to-call, plus overdue, unread email and
+  "no next step" counters. Activity times are converted from Pipedrive's UTC to the phone's time zone.
+- **Contact scanner**: take a photo of a business card (opens the phone camera) and Claude reads name, title,
+  company, email, phone, website and address into the form. Everything stays editable.
+- **Duplicate check**: the email (or phone) is searched in Pipedrive first. If the person exists, the default is to
+  add the note to that contact instead of creating another. The company is matched to an existing organization or
+  created new.
+- **Required note**: Save stays disabled until there is a note about the prospect or the conversation (at least 15
+  characters of your own words; the quick-insert labels don't count). The note is saved on the contact, and on the
+  related deal if one is chosen. A follow-up activity is scheduled by default (can be turned off).
+- **Voice notes**: a Dictate button appears where Claude supports dictation (Chrome on desktop and the Claude desktop
+  app). On phones, the keyboard's microphone types the note as you speak.
+- If the note fails to save after the contact was created, the form stays open and offers to save the note again.
+- The card photo is not stored in Pipedrive; this connector has no file upload.
+
 ## Brand
 
 Colors and type follow the RAMPED logo: lime `#E0FF00`, near-black `#0B0B0B`, off-white `#F4F4EE`, gray `#9A9A94`,

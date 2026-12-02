@@ -1,11 +1,26 @@
-# Ramped Revenue: CRM prototype
+# Ramped Revenue: CRM on Pipedrive
 
-A clickable, single-file prototype of a conversation-intelligence CRM for the RAMPED sales team.
-All accounts, people and numbers are example data.
+`ramped-revenue.html` is the live CRM view. It reads deals, contacts, emails, activities and notes from
+Pipedrive through the viewer's Pipedrive connector each time it opens, and writes back only when someone
+clicks Save (deal stage/value/close date/status, new activities, notes, marking to-dos done).
+The file contains no account data. Opened outside Claude, it shows a "connect Pipedrive" message.
 
-Live version: https://claude.ai/artifact/EsvafdbexCJMiDjZsLY2oi (private until shared)
+Published at: https://claude.ai/artifact/EsvafdbexCJMiDjZsLY2oi (private until shared)
 
-To open it locally, open `ramped-revenue.html` in a browser.
+`ramped-revenue-demo.html` is the original clickable mockup with invented example data.
+
+## Live version: how Pipedrive maps in
+
+- Forecast category comes from each stage's probability: 85%+ is Commit, 75-84% Best case, lower is Pipeline.
+- Deal checks (from the Lightning review) use real fields: Reason to call, Contract end date, Site type / Number of sites,
+  2+ buyer contacts engaged, value, expected close date, next activity, buyer email in the last 14 days.
+- The deal score adds and subtracts points for buyer emails, completed calls/meetings, multithreading, deal checks,
+  next activity, past close date, time in stage and overdue activities. The Score tab shows each factor.
+- Saving a deal into a Commit-probability stage requires an expected close date.
+- Custom fields are looked up by name at load, so renaming one in Pipedrive drops it from the view.
+- Forecast targets are stored in the viewer's browser only.
+
+## Demo version
 
 ## Views
 

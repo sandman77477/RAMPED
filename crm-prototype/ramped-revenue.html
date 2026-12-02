@@ -383,12 +383,46 @@ details.aians p{margin:8px 0 0;background:var(--surface-2);border-radius:8px;pad
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<style>
+/* live-data additions */
+.status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.status .live{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--good)}
+.status .live i{width:7px;height:7px;border-radius:50%;background:var(--good)}
+.status .stale i{background:var(--warn)}
+.notice{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:22px 24px;display:flex;flex-direction:column;gap:10px;max-width:640px}
+.notice h2{font-size:19px}
+.notice p{margin:0;color:var(--muted)}
+.notice.err{border-color:var(--bad)}
+.notice .acts{display:flex;gap:10px;flex-wrap:wrap}
+.secterr{background:var(--bad-soft);color:var(--bad);border-radius:8px;padding:10px 12px;font-size:13px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.progress{display:flex;flex-direction:column;gap:8px;max-width:420px}
+.progress .bar{height:6px;border-radius:99px;background:var(--neutral-soft);overflow:hidden}
+.progress .bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}
+.facts div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.facts dt{font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
+.facts dd{margin:0;overflow-wrap:anywhere}
+.form textarea{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;font-weight:400;color:var(--fg);min-height:84px;resize:vertical}
+.form .ok{grid-column:1/-1;background:var(--good-soft);color:var(--good);border-radius:8px;padding:10px 12px;font-size:13px}
+.btn[disabled]{opacity:.55;cursor:progress}
+.sel-wrap{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+.funnel{display:flex;flex-direction:column;gap:10px}
+.frow{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) auto;gap:12px;align-items:center;font-size:13px}
+.frow .fb{height:22px;background:var(--neutral-soft);border-radius:6px;overflow:hidden}
+.frow .fb i{display:block;height:100%;background:var(--c-commit);border-radius:6px}
+.frow b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.contact .reach{font-size:12px;color:var(--muted);user-select:text;overflow-wrap:anywhere}
+.dots-legend{display:flex;gap:12px}
+.mini{font-size:12px;color:var(--faint)}
+.lr i.na{border:1.5px dashed var(--line);color:var(--line)}
+@media (max-width:760px){.facts{grid-template-columns:1fr}.frow{grid-template-columns:minmax(0,1fr) auto}.frow .fb{grid-column:1/-1;grid-row:2}}
+</style>
 
 <div class="app">
   <nav class="rail" id="rail" aria-label="Main"></nav>
   <div class="main">
     <header class="top" id="top"></header>
-    <main class="view" id="view"></main>
+    <main class="view" id="view"><div class="progress"><b>Connecting to Pipedrive…</b><div class="bar"><i style="width:8%"></i></div></div></main>
   </div>
 </div>
 <div id="drawerWrap"></div>
@@ -397,41 +431,45 @@ details.aians p{margin:8px 0 0;background:var(--surface-2);border-radius:8px;pad
 
 <script>
 /* =========================================================================
-   Ramped Revenue — clickable CRM prototype. All data below is example data.
+   Ramped Revenue — live CRM on top of the viewer's Pipedrive (via the
+   Pipedrive connector). No account data lives in this file: everything is
+   read when the page opens, and edits are written back only on Save.
    ========================================================================= */
+const SERVER = 'Pipedrive';
 const DAY = 864e5;
 const T0 = (() => { const d = new Date(); d.setHours(0,0,0,0); return d; })();
+const offOf = v => { if (!v) return null; const d = /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T00:00:00') : new Date(String(v).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? '' : 'Z')); if (isNaN(d)) return null; const l = new Date(d); l.setHours(0,0,0,0); return Math.round((l - T0) / DAY); };
 const D = o => new Date(T0.getTime() + o * DAY);
-const fmtD = o => D(o).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-const fmtS = o => D(o).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const fmtD = o => o == null ? '—' : D(o).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+const fmtS = o => o == null ? '—' : D(o).toLocaleDateString('en-US',{month:'short',day:'numeric'});
 const fmtW = o => D(o).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
-const toOff = v => Math.round((new Date(v + 'T00:00:00') - T0) / DAY);
 const toISO = o => { const d = D(o); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
-const QTR = (() => { const m = T0.getMonth(), y = T0.getFullYear(); const q = Math.floor(m/3); const s = new Date(y,q*3,1), e = new Date(y,q*3+3,0);
+const isoDaysAgo = n => new Date(Date.now() - n * DAY).toISOString().replace(/\.\d+Z$/, 'Z');
+const QTR = (() => { const m = T0.getMonth(), y = T0.getFullYear(), q = Math.floor(m/3); const s = new Date(y,q*3,1), e = new Date(y,q*3+3,0);
   return {label:`Q${q+1} ${y}`, start:Math.round((s-T0)/DAY), end:Math.round((e-T0)/DAY)}; })();
-function money(n){ const a = Math.abs(n), s = n < 0 ? '-' : '';
+function money(n){ n = n || 0; const a = Math.abs(n), s = n < 0 ? '-' : '';
   if (a >= 1e6) return s+'$'+(a/1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.?0+$/,'')+'M';
   if (a >= 1e3) return s+'$'+(a/1e3).toFixed(a >= 1e5 ? 0 : 1).replace(/\.0$/,'')+'K';
-  return s+'$'+a; }
-const moneyFull = n => '$' + Math.round(n).toLocaleString('en-US');
+  return s+'$'+Math.round(a); }
+const moneyFull = n => '$' + Math.round(n || 0).toLocaleString('en-US');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const initials = n => n.replace(/^Dr\.\s*/,'').split(/\s+/).map(w => w[0]).slice(0,2).join('').toUpperCase();
-const first = n => n.replace(/^Dr\.\s*/,'').split(' ')[0];
+const initials = n => String(n || '?').split(/\s+/).filter(Boolean).map(w => w[0]).slice(0,2).join('').toUpperCase() || '?';
+const first = n => String(n || '').split(' ')[0];
 const $ = (s, r = document) => r.querySelector(s);
-function rng(seed){ let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function hash(s){ let h = 2166136261; for (const c of s){ h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
-const round5k = n => Math.round(n / 5000) * 5000;
+const stripHTML = h => { if (!h) return ''; try { const t = new DOMParser().parseFromString(String(h), 'text/html'); return (t.body.textContent || '').replace(/\s+/g, ' ').trim(); } catch { return String(h).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); } };
+const clip = (s, n) => s && s.length > n ? s.slice(0, n - 1) + '…' : (s || '');
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 /* ---------- icons ---------- */
 const I = {
   logo:'<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#3B4EF0"/><path d="M9 29 L27 11 L31 11 L31 15 L13 33 Z" fill="#fff" opacity=".35"/><path d="M9 31 H31 V13 Z" fill="#fff"/><circle cx="31" cy="9" r="3" fill="#7CE3CF"/></svg>',
   pipeline:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>',
-  forecast:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>',
-  dash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
-  calls:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>',
+  forecast:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>',
+  dash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  calls:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2"/></svg>',
   todos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 12l2 2 4-4"/></svg>',
-  team:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c1.8.7 3 2.6 3.5 5.4"/></svg>',
-  help:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg>',
+  team:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c1.8.7 3 2.6 3.5 5.4"/></svg>',
   search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   warn:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8 1.6 21h20.8L12 2.8Zm-1 6.7h2v6h-2v-6Zm0 7.6h2v2h-2v-2Z"/></svg>',
   up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 10 11l4 4 6-7M14 8h6v6"/></svg>',
@@ -439,585 +477,535 @@ const I = {
   send:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 20.5 21 12 3 3.5l.01 6.6L15 12 3.01 13.9z"/></svg>',
   spark:'<svg class="spark" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2l1.8 5.6L17 9.5l-5.2 1.9L10 17l-1.8-5.6L3 9.5l5.2-1.9zM18 13l.9 2.6 2.6.9-2.6.9L18 20l-.9-2.6-2.6-.9 2.6-.9z"/></svg>',
   email:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>',
-  phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2"/></svg>',
+  call:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2"/></svg>',
   meeting:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="m15.5 10 6-3.5v11l-6-3.5"/></svg>',
-  linkedin:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm2.5 7v8h2.6v-8H6.5Zm1.3-4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM11 10v8h2.6v-4.3c0-1.2.6-1.9 1.6-1.9s1.4.7 1.4 1.9V18h2.6v-4.8c0-2.4-1.3-3.4-3.1-3.4-1.2 0-2 .5-2.5 1.2V10H11Z"/></svg>',
+  task:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg>',
+  deadline:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 21V4h11l-2 4 2 4H6"/></svg>',
+  lunch:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 3-3 7h3v11"/></svg>',
+  note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h4"/></svg>',
   crm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg>',
-  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
-  flag:'<svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13"><path d="M5 21V4h11l-1.5 4L16 12H7v9z"/></svg>',
   back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
-  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
-  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
-  star:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>',
+  ext:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
 };
+const TYPEI = t => I[t] || I.task;
+const TYPEL = {call:'Call', meeting:'Meeting', task:'Task', deadline:'Deadline', email:'Email', lunch:'Lunch', mail:'Email', note:'Note'};
 
-/* ---------- people ---------- */
-const MANAGER = {name:'Maya Okafor', title:'Manager, Commercial Sales'};
-const REPS = [
-  {id:'dw', name:'Dana Whitfield', title:'Sr. Account Executive', quota:320000, dials:795, connects:191, pos:.62, mtgs:14, talk:.46},
-  {id:'lo', name:'Luis Ortega',    title:'Account Executive',     quota:250000, dials:610, connects:171, pos:.48, mtgs:11, talk:.58},
-  {id:'pr', name:'Priya Raman',    title:'Sr. Account Executive', quota:320000, dials:702, connects:140, pos:.71, mtgs:16, talk:.41},
-  {id:'sk', name:'Sam Kowalski',   title:'Account Executive',     quota:250000, dials:820, connects:156, pos:.33, mtgs:9,  talk:.63},
-  {id:'nh', name:'Noor Haddad',    title:'Account Executive',     quota:250000, dials:455, connects:128, pos:.58, mtgs:10, talk:.44},
-  {id:'eb', name:'Evan Brooks',    title:'Account Executive (ramping)', quota:150000, dials:905, connects:117, pos:.21, mtgs:6, talk:.67},
-];
-const REP = Object.fromEntries(REPS.map(r => [r.id, r]));
+/* ---------- state ---------- */
+const S = { view:'pipeline', pipe:null, owner:'all', cat:'open', q:'', sort:{k:'warn', dir:-1}, deal:null, tab:'brief', feed:'all',
+  answer:null, asked:lsGet('rr.asked', []), showSugg:false, todoTab:'all', todoOwner:null, actType:'all', actOwner:'all',
+  page:'boot', pageMsg:null, progress:0, sect:{}, form:{}, saving:false };
+const DB = { me:null, domain:'', users:{}, pipes:[], stage:{}, cf:{}, outcomes:{}, lostReasons:[], deals:[], deal:{}, orgs:{}, persons:{},
+  acts:[], mail:{}, mailState:{}, notes:{}, dealPersons:{}, loadedAt:null };
+let mcp = null;
 
-/* ---------- RAMPED 5-stage process: exit criteria (from the sales playbook) ---------- */
-const STAGES = {1:'Problem', 2:'Priority', 3:'Power & Evaluation', 4:'Value', 5:'Commercial & Vendor Approval'};
-const STAGE_SHORT = {1:'S1 Problem', 2:'S2 Priority', 3:'S3 Power & Eval', 4:'S4 Value', 5:'S5 Commercial', won:'Closed won', lost:'Closed lost'};
-const CRIT = [
-  {id:'s1a', stage:1, label:'Buyer stated the problem in their own words'},
-  {id:'s1b', stage:1, label:'Impact is quantified, even roughly'},
-  {id:'s1c', stage:1, label:'5-Minute Drill has been run (want to buy, when, how)'},
-  {id:'s2a', stage:2, label:'Why-now is documented (event, deadline, cost of waiting)'},
-  {id:'s2b', stage:2, label:'Buyer confirmed this is a top-3 priority this half'},
-  {id:'s3a', stage:3, label:'Economic buyer is identified and has been met'},
-  {id:'s3b', stage:3, label:'Evaluation criteria and evaluation steps are agreed'},
-  {id:'s3c', stage:3, label:'Close plan has been shared'},
-  {id:'s4a', stage:4, label:'Business case co-written with the champion'},
-  {id:'s4b', stage:4, label:'Economic buyer has agreed to the value'},
-  {id:'s5a', stage:5, label:'Price and terms agreed'},
-  {id:'s5b', stage:5, label:'Security, legal and procurement steps dated in the close plan'},
-];
-const CATS = {commit:'Commit', best:'Best case', pipeline:'Pipeline', omit:'Omit'};
-const ROLE = {champ:'Champion', eb:'Economic buyer', tech:'Technical evaluator', user:'User', legal:'Legal / procurement'};
-
-/* ---------- deals (example data) ---------- */
-const DEALS = [
- {id:'halcyon', co:'Halcyon Freight', prod:'MDR · 3-year', rep:'dw', amt:186000, close:-3, stage:3, cat:'commit', next:null, pat:'redflag', created:-74,
-  pain:'After-hours alerts sit unreviewed until morning. A March credential-stuffing attack took 9 hours to detect and 3 days to clean up.',
-  impact:'About $240K in overtime, outside forensics and lost orders from the March incident.',
-  why:'Their cyber-insurance renewal in February requires 24/7 monitoring.',
-  contacts:[['Mike Duran','Director of IT','champ',16],['Rachel Ames','CFO','eb',0],['Owen Pratt','Infrastructure Lead','tech',0]],
-  crit:{s3b:'met', s3c:'ai'},
-  red:{day:-2, subj:'Re: Rollout plan', text:"Thanks for all the work on this. I'm sorry to raise it this late, but priorities shifted in our planning and leadership wants to hold new security spend until after the insurance renewal. I think this pushes us a few months..."},
-  step:'Get Rachel Ames (CFO) on a call before re-committing a close date.'},
- {id:'brightmere', co:'Brightmere Health', prod:'Pen Test Program', rep:'pr', amt:42000, close:8, stage:5, cat:'commit', next:3, pat:'hot', created:-61,
-  pain:'Their annual pen test only covers the perimeter, and auditors flagged two internal apps that were never tested.',
-  impact:'The two audit findings put a $1.2M payer contract at risk.', why:'HITRUST audit in January.',
-  contacts:[['Alicia Romero','CISO','champ',12],['Daniel Cho','CFO','eb',4],['Grace Lin','Procurement Manager','legal',5]],
-  crit:{s5b:'met'}, step:'Countersign the order form after the procurement review.'},
- {id:'vantor', co:'Vantor Systems', prod:'vCISO Retainer', rep:'lo', amt:48000, close:6, stage:4, cat:'best', next:9, pat:'steady', created:-55,
-  pain:'Nobody owns security strategy, and customer security questionnaires take engineers 20+ hours each.',
-  impact:'Two enterprise deals stalled in security review last quarter.', why:'Their largest customer requires a named security leader by Q1.',
-  contacts:[['Ken Iwata','VP Engineering','champ',9],['Laura Pike','COO','eb',3],['Sid Mehta','DevOps Lead','tech',6],['Hannah Ruiz','Chief of Staff','user',1]],
-  crit:{s4b:'ai'}, step:'Review the business case with Laura Pike and confirm she agrees to the value.'},
- {id:'quillon', co:'Quillon Bank', prod:'MDR + IR Retainer', rep:'dw', amt:158000, close:25, stage:3, cat:'pipeline', next:null, pat:'cooling', created:-48, dec:22000,
-  pain:'A four-person SOC is drowning in alerts, and about 60% are false positives.',
-  impact:'Analyst turnover cost them two hires this year.', why:'Examiner findings must be closed by the end of Q1.',
-  contacts:[['Marcus Bell','Head of Security Ops','champ',8],['Ines Varga','Chief Risk Officer','eb',2],['Tom Hale','Network Architect','tech',4],['Yvonne Cole','Vendor Risk','legal',1],['Raj Patel','SOC Analyst','user',3]],
-  crit:{s3b:'ai'}, step:'Book the technical validation with Tom Hale and share the close plan.'},
- {id:'ostrava', co:'Ostrava Energy', prod:'OT Security Assessment', rep:'sk', amt:64000, close:12, stage:4, cat:'best', next:2, pat:'steady', created:-52,
-  pain:"Plant networks are flat, and IT can't see what's connected to the control systems.",
-  impact:'A 2-day line outage would cost about $1.6M.', why:'Regulator site inspection in March.',
-  contacts:[['Petra Novak','OT Operations Manager','champ',10],['Gil Ferreira','Plant Engineer','tech',5],['Hector Ruiz','VP Operations','eb',0]],
-  crit:{s3a:'ai', s4b:'missing'}, step:'Ask Petra to bring Hector Ruiz to the business case review.'},
- {id:'lumen', co:'Lumen Ridge Credit Union', prod:'SOC 2 Readiness', rep:'nh', amt:36000, close:15, stage:5, cat:'commit', next:5, pat:'hot', created:-44,
-  pain:'Business members now require SOC 2, and they have no compliance program.',
-  impact:'Three commercial accounts worth $9M in deposits asked for the report.', why:'Their core banking vendor requires SOC 2 Type I by April.',
-  contacts:[['Beth Ortiz','IT Manager','champ',11],['Carl Jensen','CEO','eb',3]],
-  crit:{s5b:'met'}, step:'Send the final order form for signature.'},
- {id:'kestrel', co:'Kestrel Aerospace', prod:'CMMC Level 2 Program', rep:'pr', amt:132000, close:28, stage:2, cat:'pipeline', next:10, pat:'steady', created:-33,
-  pain:'DoD contracts require CMMC Level 2, and their gap assessment is 18 months old.',
-  impact:'$14M in subcontract revenue depends on certification.', why:'Their prime contractor needs certification evidence before a June award.',
-  contacts:[['Nadia Petrov','Compliance Director','champ',7],['Leo Grant','IT Director','tech',5],['Victor Shaw','CFO','eb',0]],
-  crit:{s2b:'ai'}, step:'Confirm with Nadia that CMMC is a top-3 priority this half.'},
- {id:'pinecrest', co:'Pinecrest Schools', prod:'Phishing Simulation', rep:'eb', amt:18500, close:18, stage:3, cat:'pipeline', next:null, pat:'stalled', created:-58,
-  pain:'Staff clicked a phishing link that locked the payroll system for a day.',
-  impact:'', why:'The board asked for a training plan at its January meeting.',
-  contacts:[['Jorge Medina','Technology Coordinator','champ',5]],
-  crit:{}, step:'Re-engage Jorge with the board meeting date and ask who signs.'},
- {id:'tidewell', co:'Tidewell Retail', prod:'MDR · 1-year', rep:'lo', amt:72000, close:21, stage:4, cat:'best', next:4, pat:'hot', created:-40,
-  pain:'Holiday season brings 3x the card-skimming attempts and they have no 24/7 monitoring.',
-  impact:'A breach last year cost $410K in chargebacks and fines.', why:'Peak season starts in two weeks.',
-  contacts:[['Sara Kim','VP IT','champ',13],['Doug Ellis','CFO','eb',5],['Amir Khan','Security Engineer','tech',8]],
-  crit:{s4b:'ai'}, step:'Walk Doug Ellis through the business case on the next call.'},
- {id:'corvane', co:'Corvane Insurance', prod:'Pen Test + Red Team', rep:'sk', amt:96000, close:10, stage:5, cat:'commit', next:1, pat:'steady', created:-66,
-  pain:"Their red team engagement was cancelled last year and the board's risk committee wants it done.",
-  impact:'Regulator could add a finding worth a capital charge.', why:'Risk committee meets in January.',
-  contacts:[['Elena Rossi','CISO','champ',9],['Mark Dunn','CFO','eb',4],['Priya Shah','Procurement','legal',3]],
-  crit:{s5b:'ai'}, step:'Get the security and legal review dates into the close plan.'},
- {id:'meridian', co:'Meridian Labs', prod:'Cloud Security Review', rep:'nh', amt:28000, close:27, stage:1, cat:'pipeline', next:6, pat:'steady', created:-5,
-  pain:'Cloud accounts grew to 40 with no consistent guardrails.', impact:'', why:'',
-  contacts:[['Owen Brooks','Head of Platform','champ',4],['Tess Murray','Cloud Engineer','tech',2]],
-  crit:{s1b:'ai'}, step:'Quantify the impact on the next discovery call.'},
- {id:'arclight', co:'Arclight Media', prod:'vCISO Retainer', rep:'dw', amt:54000, close:19, stage:2, cat:'pipeline', next:12, pat:'cooling', created:-37, pushed:true,
-  pain:"Ad-tech clients now ask for security attestations they can't answer.", impact:'One renewal worth $380K is on hold.', why:'',
-  contacts:[['Felix Grant','COO','champ',6],['Nina Wolfe','CEO','eb',1]],
-  crit:{}, step:'Find the dated why-now; ask what happens if they wait a year.'},
- {id:'solace', co:'Solace Pharmaceuticals', prod:'MDR · 3-year', rep:'pr', amt:214000, close:26, stage:4, cat:'best', next:7, pat:'hot', created:-50,
-  pain:'FDA-regulated systems have no continuous monitoring.', impact:'A validation failure would delay a $30M product launch.', why:'They move manufacturing data to the cloud in Q1.',
-  contacts:[['Dr. Amy Chen','VP Quality & IT','champ',14],['Robert Hayes','CFO','eb',6],['Kai Moreno','IT Security Lead','tech',9],['Lena Fox','Legal Counsel','legal',2]],
-  crit:{s4b:'ai'}, step:'Present the business case to Robert Hayes.'},
- {id:'fenwick', co:'Fenwick & Doyle LLP', prod:'Incident Response Retainer', rep:'eb', amt:30000, close:14, stage:3, cat:'pipeline', next:8, pat:'steady', created:-6,
-  pain:'Client trust accounts were targeted by a wire-fraud email last month.', impact:'The attempted transfer was $185K.', why:'Malpractice insurer audit in February.',
-  contacts:[['Clara Doyle','Managing Partner','eb',3],['Ben Ashby','IT Manager','champ',6]],
-  crit:{s3a:'met', s3c:'ai'}, step:'Share the close plan with Ben and review it live.'},
- {id:'harbor', co:'Harbor County', prod:'Vulnerability Management', rep:'sk', amt:58000, close:4, stage:5, cat:'commit', next:0, pat:'hot', created:-70,
-  pain:'2,300 unpatched endpoints across 14 departments.', impact:'A ransomware event shut a neighboring county down for 11 days.', why:'State grant funds expire at year-end.',
-  contacts:[['Ray Delgado','County CIO','champ',12],['Monica Hart','Finance Director','eb',5],['Jill Sato','Purchasing','legal',4]],
-  crit:{s5b:'met'}, step:'Purchasing signs after today\'s call.'},
- {id:'strata', co:'Strata Manufacturing', prod:'OT Security Assessment', rep:'lo', amt:41000, close:23, stage:2, cat:'pipeline', next:null, pat:'stalled', created:-46, dec:9000,
-  pain:"Ransomware hit a peer plant, and they don't know their own exposure.", impact:'', why:'',
-  contacts:[['Will Turner','Plant IT Manager','champ',4],['Gary Novak','VP Operations','eb',0]],
-  crit:{}, step:'Send a new angle to Will: the peer plant\'s downtime cost.'},
- // closed
- {id:'glenhaven', co:'Glenhaven Hotels', prod:'MDR · 1-year', rep:'dw', amt:188000, close:-20, stage:'won', pat:'hot', created:-110, pain:'PCI scope across 22 properties.', contacts:[['Iris Gale','VP Technology','champ',10],['Paul Nye','CFO','eb',3]]},
- {id:'novaline', co:'Novaline Fintech', prod:'Pen Test Program', rep:'pr', amt:152000, close:-35, stage:'won', pat:'steady', created:-120, pain:'Bank partners require quarterly testing.', contacts:[['Theo Marsh','CTO','champ',8],['Ana Ruiz','CEO','eb',2]]},
- {id:'aldergrove', co:'Aldergrove Bank', prod:'MDR · 3-year', rep:'pr', amt:210000, close:-9, stage:'won', pat:'hot', created:-130, pain:'No overnight SOC coverage.', contacts:[['Hugo Lam','CISO','champ',12],['Jean Park','CFO','eb',4]]},
- {id:'bluecrest', co:'Bluecrest Dental Group', prod:'SOC 2 Readiness', rep:'nh', amt:64000, close:-12, stage:'won', pat:'steady', created:-90, pain:'Insurers require SOC 2.', contacts:[['Mia Torres','Operations Director','champ',7]]},
- {id:'orrin', co:'Orrin Robotics', prod:'vCISO Retainer', rep:'lo', amt:96000, close:-41, stage:'won', pat:'steady', created:-100, pain:'No security leader.', contacts:[['Sam Reed','COO','champ',6],['Lia Chen','CEO','eb',2]]},
- {id:'westmark', co:'Westmark Logistics', prod:'MDR · 1-year', rep:'sk', amt:167000, close:-8, stage:'won', pat:'hot', created:-95, pain:'Two incidents this year.', contacts:[['Nick Hall','IT Director','champ',9],['Ruth Moss','CFO','eb',3]]},
- {id:'pellucid', co:'Pellucid Software', prod:'Pen Test + Red Team', rep:'sk', amt:118000, close:-27, stage:'won', pat:'steady', created:-105, pain:'Enterprise buyers ask for red-team results.', contacts:[['Eve Lund','VP Engineering','champ',8]]},
- {id:'calder', co:'Calder Foods', prod:'MDR · 3-year', rep:'dw', amt:120000, close:-15, stage:'lost', pat:'cooling', created:-90, pain:'Plant ransomware risk.', contacts:[['Joe Vance','IT Manager','champ',5]]},
- {id:'ironleaf', co:'Ironleaf Capital', prod:'Pen Test Program', rep:'eb', amt:22000, close:-6, stage:'lost', pat:'stalled', created:-60, pain:'LP due diligence questions.', contacts:[['Kara Nolan','COO','champ',3]]},
-];
-const DEAL = Object.fromEntries(DEALS.map(d => [d.id, d]));
-
-/* ---------- activity generation ---------- */
-const MEET_TITLES = {1:['Discovery'],2:['Discovery 2','Exec discovery'],3:['Technical validation','Demo'],4:['Business case review'],5:['Close plan review','Redlines walkthrough']};
-const OUT_EMAIL = [
-  ['Recap and next steps','Thanks for the time today. The recap and the two open items are below.'],
-  ['Business case draft','Attached is the draft business case. I left the cost-of-waiting numbers for you to check.'],
-  ['Close plan v2','Here is the updated close plan with dates for the security review.'],
-  ['Pricing options','As promised, two pricing options. Happy to walk through how each one works.'],
-  ['SOC 2 report','Following up on the questionnaire. Our SOC 2 report is attached under NDA.'],
-  ['Agenda for Thursday','Proposed agenda: purpose, plan, and the outcome we want by the end of the call.'],
-];
-const IN_EMAIL = [
-  ['Re: Recap and next steps','Thanks, this is helpful. Looping in our infrastructure lead for the technical review.'],
-  ['SLA question','Can you clarify the response-time SLA for critical alerts?'],
-  ['Re: Close plan v2','We reviewed the close plan internally. Dates work except legal, which needs another week.'],
-  ['Re: Pricing options','Our CFO asked for a breakdown by year. Can you send that?'],
-  ['Security questionnaire','Attached is our vendor questionnaire. Due back by the 15th if possible.'],
-  ['Re: Business case draft','Updated the downtime numbers in the model. They are higher than we thought.'],
-];
-const TOPIC = {1:'current process, what breaks after hours, and rough impact',2:'why this matters now and what happens if they wait',3:'evaluation steps and who signs',4:'the business case and cost of waiting',5:'pricing, terms and the paper process'};
-
-function stageAt(d, day){ const s = typeof d.stage === 'number' ? d.stage : 5; return Math.max(1, s - Math.floor(-day / 12)); }
-function genActs(d){
-  const r = rng(hash(d.id));
-  const acts = [];
-  const engaged = d.contacts.filter(c => c[3] > 0);
-  const closed = typeof d.stage !== 'number';
-  const end = closed ? Math.min(0, d.close) : 0;
-  for (let day = -30; day <= end; day++){
-    let p;
-    switch (d.pat){
-      case 'hot': p = .22 + .4 * (day + 30) / 30; break;
-      case 'cooling': p = .58 - .5 * (day + 30) / 30; break;
-      case 'stalled': p = day < -15 ? .42 : .1; break;
-      case 'redflag': p = day < -3 ? .3 + .35 * (day + 30) / 27 : 0; break;
-      default: p = .38;
-    }
-    const wd = D(day).getDay(); if (wd === 0 || wd === 6) p *= .2;
-    let n = r() < p ? 1 : 0; if (n && r() < p * .6) n++;
-    for (let i = 0; i < n; i++){
-      const x = r();
-      const type = x < .56 ? 'email' : x < .76 ? 'call' : x < .94 ? 'meeting' : 'linkedin';
-      let inP = {hot:.5, steady:.42, cooling:.32, stalled: day < -15 ? .4 : 0, redflag:.45}[d.pat] ?? .4;
-      if (type === 'linkedin') inP = .2;
-      const dir = r() < inP ? 'in' : 'out';
-      const c = engaged.length ? engaged[Math.floor(r() * engaged.length)] : d.contacts[0];
-      const st = stageAt(d, day);
-      let subj, text;
-      if (type === 'email'){ const pool = dir === 'in' ? IN_EMAIL : OUT_EMAIL; [subj, text] = pool[Math.floor(r() * pool.length)]; }
-      else if (type === 'meeting'){ const t = MEET_TITLES[st]; subj = t[Math.floor(r() * t.length)]; text = `Covered ${TOPIC[st]}.`; }
-      else if (type === 'call'){ subj = dir === 'in' ? `Inbound call from ${first(c[0])}` : `Call with ${first(c[0])}`; text = `Talked through ${TOPIC[st]}.`; }
-      else { subj = dir === 'in' ? `${first(c[0])} viewed your profile` : `Connected with ${first(c[0])} on LinkedIn`; text = ''; }
-      acts.push({day, type, dir, who:c[0], whoTitle:c[1], subj, text, dur: type === 'meeting' ? 25 + Math.floor(r() * 30) : type === 'call' ? 6 + Math.floor(r() * 18) : 0});
-    }
+/* ---------- connector access ---------- */
+const ERR = {
+  needs_reauth: () => 'Your Pipedrive connection has expired. Reconnect Pipedrive in claude.ai Settings → Connectors, then click Retry.',
+  server_not_connected: () => 'Pipedrive is not connected for your account. Add the Pipedrive connector in claude.ai Settings → Connectors, then click Retry.',
+  selection_required: () => 'You have more than one Pipedrive connection. Pick one when claude.ai asks, then click Retry.',
+  not_in_manifest: () => "Pipedrive access is turned off for this page. Allow it from the page's Permissions menu, then click Retry.",
+  blocked_by_policy: () => 'Your organization blocks this Pipedrive action for your account.',
+  approval_required: () => 'This page needs your approval to use Pipedrive. Click Retry to be asked.',
+  server_unavailable: () => "Pipedrive didn't respond. Wait a minute and click Retry.",
+  server_not_found: () => 'That Pipedrive connection no longer exists. Re-add Pipedrive in claude.ai Settings → Connectors.',
+  not_granted: () => 'This view cannot use connectors. Open the page in Claude to load your Pipedrive data.',
+  capability_disabled: () => 'This view cannot use connectors. Open the page in Claude to load your Pipedrive data.',
+  capability_removed: () => 'This view cannot use connectors. Open the page in Claude to load your Pipedrive data.',
+  consent_required: () => 'Pipedrive is not allowed for this page yet. Click Retry to be asked.',
+};
+const errMsg = e => (ERR[e && e.code] ? ERR[e.code]() : e && e.code === 'tool_error' ? `Pipedrive refused the request: ${clip(stripHTML(e.message || ''), 200)}` : `Something went wrong talking to Pipedrive${e && e.code ? ` (${e.code})` : ''}. Click Retry.`);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function call(tool, input, opt = {}){
+  const cacheOpt = opt.write ? false : opt.fresh ? {staleTime:120000, gcTime:600000, refresh:true} : {staleTime:120000, gcTime:600000};
+  let r;
+  try { r = await mcp.callTool(SERVER, tool, input, {cache:cacheOpt}); }
+  catch (e) {
+    if (!opt.write && e && e.retryable && !opt._retried){ await sleep((e.retryAfterMs || 800) + Math.random() * 700); return call(tool, input, {...opt, _retried:true}); }
+    throw e;
   }
-  if (d.red){
-    const c = d.contacts[0];
-    acts.push({day:d.red.day, type:'email', dir:'in', who:c[0], whoTitle:c[1], subj:d.red.subj, text:d.red.text, red:true});
-    acts.push({day:d.red.day + 1, type:'email', dir:'out', who:c[0], whoTitle:c[1], subj:'Re: Rollout plan', text:'Understood, and thanks for telling me directly. Before we move dates, could we get 20 minutes with Rachel to walk through the insurance timeline?'});
-    acts.push({day:-4, type:'crm', text:'Stage changed', from:'S4 Value', to:'S3 Power & Eval'});
-    acts.push({day:-3, type:'crm', text:`Close date passed (${fmtS(-3)})`});
-  } else if (!closed){
-    acts.push({day:-(6 + Math.floor(r() * 16)), type:'crm', text:'Stage changed', from:STAGE_SHORT[Math.max(1, d.stage - 1)], to:STAGE_SHORT[d.stage]});
-  } else {
-    acts.push({day:d.close, type:'crm', text: d.stage === 'won' ? 'Closed won' : 'Closed lost'});
+  let p = r && r.payload;
+  if (typeof p === 'string'){ try { p = JSON.parse(p); } catch {} }
+  if (p && p.success === false) throw {code:'tool_error', message: p.error || p.message || 'request failed'};
+  return p || {};
+}
+async function pageAll(tool, input, maxPages, opt){
+  let out = [], cursor;
+  for (let i = 0; i < maxPages; i++){
+    const p = await call(tool, cursor ? {...input, cursor} : input, opt);
+    out = out.concat(Array.isArray(p.data) ? p.data : []);
+    cursor = p.additional_data && p.additional_data.next_cursor;
+    if (!cursor) break;
   }
-  if (d.pushed) acts.push({day:-4, type:'crm', text:'Close date pushed', from:fmtS(d.close - 21), to:fmtS(d.close)});
-  return acts.sort((a, b) => b.day - a.day);
+  return out;
+}
+async function inChunks(ids, size, fn){ const out = []; for (let i = 0; i < ids.length; i += size) out.push(...await fn(ids.slice(i, i + size))); return out; }
+async function pool(items, n, fn){ const q = items.slice(); await Promise.all(Array.from({length:Math.min(n, q.length)}, async () => { while (q.length) await fn(q.shift()); })); }
+
+/* ---------- loading ---------- */
+const CF_NAMES = {reason:'Reason to call', provider:'Current security provider', contractEnd:'Contract end date', sites:'Number of sites', siteType:'Site type', source:'Lead source', track:'ICP Track', tier:'ICP Tier'};
+const DEAL_FIELDS = ['next_activity_id','last_activity_id','activities_count','email_messages_count','last_incoming_mail_time','last_outgoing_mail_time','participants_count'];
+function progress(p, msg){ S.progress = p; S.pageMsg = msg; if (S.page === 'loading') renderView(); }
+async function loadAll(fresh){
+  S.page = 'loading'; progress(.08, 'Reading your Pipedrive account…');
+  const ctx = await call('getAccountContext', {}, {fresh});
+  DB.me = ctx.current_user || {};
+  DB.domain = String(DB.me.company_domain || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+  DB.users = {}; [DB.me, ...(ctx.company_users || [])].forEach(u => { if (u && u.id) DB.users[u.id] = u.name || ('User ' + u.id); });
+  DB.pipes = (ctx.pipelines || []).map(p => ({id:p.id, name:p.name, stages:(p.stages || []).slice().sort((a, b) => a.order_nr - b.order_nr)}));
+  DB.stage = {}; DB.pipes.forEach(p => p.stages.forEach((s, i) => DB.stage[s.id] = {...s, pipe:p.id, idx:i}));
+  const dealF = (ctx.custom_fields && ctx.custom_fields.deal) || [];
+  DB.cf = {}; for (const [k, n] of Object.entries(CF_NAMES)){ const f = dealF.find(x => (x.field_name || '').toLowerCase() === n.toLowerCase()); if (f) DB.cf[k] = f.field_code; }
+  const lr = dealF.find(x => x.field_code === 'lost_reason'); DB.lostReasons = ((lr && lr.options) || []).map(o => o.label).filter(Boolean);
+  const actF = (ctx.custom_fields && ctx.custom_fields.activity) || [];
+  const oc = actF.find(x => x.field_code === 'outcome'); DB.outcomes = {}; ((oc && oc.options) || []).forEach(o => DB.outcomes[o.id] = o.label);
+  if (!S.todoOwner) S.todoOwner = DB.me.id;
+
+  progress(.25, 'Loading deals…');
+  const cfKeys = Object.values(DB.cf).slice(0, 15);
+  const raw = await pageAll('getDeals', {limit:500, include_fields:DEAL_FIELDS, include_option_labels:true, ...(cfKeys.length ? {custom_fields:cfKeys} : {})}, 8, {fresh});
+  progress(.45, 'Loading accounts and contacts…');
+  const orgIds = [...new Set(raw.map(d => d.org_id).filter(Boolean))], perIds = [...new Set(raw.map(d => d.person_id).filter(Boolean))];
+  const [orgs, pers] = await Promise.all([
+    inChunks(orgIds, 100, ids => call('getOrganizations', {ids, limit:100}, {fresh}).then(p => p.data || [])),
+    inChunks(perIds, 100, ids => call('getPersons', {ids, limit:100}, {fresh}).then(p => p.data || [])),
+  ]);
+  DB.orgs = {}; orgs.forEach(o => DB.orgs[o.id] = o.name);
+  DB.persons = {}; pers.forEach(p => DB.persons[p.id] = p);
+  progress(.65, 'Loading activities…');
+  const [openActs, recentActs] = await Promise.all([
+    pageAll('getActivities', {limit:500, done:false}, 4, {fresh}),
+    pageAll('getActivities', {limit:500, updated_since:isoDaysAgo(120)}, 6, {fresh}),
+  ]);
+  const byId = {}; [...recentActs, ...openActs].forEach(a => { if (!a.is_deleted) byId[a.id] = a; });
+  DB.acts = Object.values(byId).map(mapAct);
+  DB.deals = raw.filter(d => !d.is_deleted).map(mapDeal);
+  DB.deal = {}; DB.deals.forEach(d => DB.deal[d.id] = d);
+  if (fresh){ DB.mail = {}; DB.mailState = {}; DB.notes = {}; DB.dealPersons = {}; }
+  DB.deals.forEach(derive);
+  if (!S.pipe || !DB.pipes.some(p => p.id === S.pipe)) S.pipe = pickPipe();
+  DB.loadedAt = new Date();
+  S.page = 'ready'; progress(1, '');
+  render();
+  loadMail(S.pipe);
+}
+function pickPipe(){
+  let best = null, bv = -1;
+  for (const p of DB.pipes){ const ds = DB.deals.filter(d => d.pipe === p.id && d.status === 'open'); const v = ds.reduce((s, d) => s + d.value, 0) + ds.length;
+    const won = DB.deals.some(d => d.pipe === p.id && d.status === 'won');
+    const score = v + (won ? 1e9 : 0); if (score > bv){ bv = score; best = p.id; } }
+  return best || (DB.pipes[0] && DB.pipes[0].id);
+}
+function cfVal(d, k){ const code = DB.cf[k]; if (!code || !d.custom_fields) return null; const v = d.custom_fields[code]; if (v == null || v === '') return null; if (typeof v === 'object') return v.label ?? v.value ?? null; return v; }
+function mapDeal(d){
+  const st = DB.stage[d.stage_id] || {};
+  return { id:d.id, title:d.title || 'Untitled deal', value:+d.value || 0, currency:d.currency || 'USD', org:d.org_id, person:d.person_id, owner:d.owner_id,
+    pipe:d.pipeline_id, stageId:d.stage_id, stageName:st.name || 'Unknown stage', prob: d.probability != null ? +d.probability : (st.deal_probability ?? 0),
+    status:d.status, add:offOf(d.add_time), close:offOf(d.expected_close_date), won:offOf(d.won_time), lost:offOf(d.lost_time),
+    stageSince:offOf(d.stage_change_time) ?? offOf(d.add_time), lastIn:offOf(d.last_incoming_mail_time), lastOut:offOf(d.last_outgoing_mail_time),
+    emails:d.email_messages_count || 0, participants:d.participants_count || 0, lostReason:d.lost_reason || null,
+    cf:Object.fromEntries(Object.keys(CF_NAMES).map(k => [k, cfVal(d, k)])), raw:{expected_close_date:d.expected_close_date} };
+}
+function mapAct(a){
+  return { id:a.id, subject:a.subject || TYPEL[a.type] || 'Activity', type:a.type || 'task', owner:a.owner_id, deal:a.deal_id, person:a.person_id, org:a.org_id,
+    due:offOf(a.due_date), dueTime:a.due_time || '', done:!!a.done, doneAt: a.done ? (offOf(a.marked_as_done_time) ?? offOf(a.due_date)) : null,
+    note:clip(stripHTML(a.note), 600), outcome: a.outcome != null ? (DB.outcomes[a.outcome] || null) : null,
+    people:(a.participants || []).map(p => p.person_id).filter(Boolean) };
+}
+const isInternal = email => { const dom = String(email || '').split('@')[1] || ''; return !!DB.domain && dom.toLowerCase().split('.')[0] === DB.domain; };
+function mapMail(m){
+  const x = m.data || m; const from = (x.from || [])[0] || {};
+  const parties = [...(x.from || []), ...(x.to || []), ...(x.cc || [])];
+  return { id:x.id, day:offOf(x.message_time || x.add_time), at:new Date(x.message_time || x.add_time || 0).getTime(), subject:x.subject || '(no subject)', snippet:clip(x.snippet || '', 400),
+    fromName:from.name || from.email_address || 'Unknown', fromEmail:from.email_address || '', internal:isInternal(from.email_address),
+    buyers:parties.filter(p => p.email_address && !isInternal(p.email_address)).map(p => ({name:p.name || p.email_address, email:p.email_address, person:p.linked_person_id})) };
+}
+async function loadMail(pipeId){
+  const ds = DB.deals.filter(d => d.pipe === pipeId && d.status === 'open' && d.emails > 0 && !DB.mailState[d.id]).slice(0, 40);
+  if (!ds.length) return;
+  await pool(ds, 4, d => loadDealMail(d.id, true));
+  if (S.view === 'pipeline') renderView();
+}
+async function loadDealMail(id, quiet){
+  if (DB.mailState[id] === 'loading' || DB.mailState[id] === 'ok') return;
+  DB.mailState[id] = 'loading';
+  try { const p = await call('getDealMailMessages', {id, limit:50, include_body:0}); DB.mail[id] = (p.data || []).map(mapMail).sort((a, b) => b.at - a.at); DB.mailState[id] = 'ok'; }
+  catch (e) { DB.mailState[id] = {err:errMsg(e)}; }
+  const d = DB.deal[id]; if (d) derive(d);
+  if (!quiet && S.deal === id) renderDrawer();
+}
+async function loadDealExtras(id){
+  const d = DB.deal[id]; if (!d) return;
+  const jobs = [];
+  if (!DB.mailState[id] && d.emails > 0) jobs.push(loadDealMail(id, true));
+  if (!DB.notes[id]) jobs.push(call('getNotes', {deal_id:id, limit:30, sort:'add_time DESC'}).then(p => { DB.notes[id] = (p.data || []).map(n => ({id:n.id, day:offOf(n.add_time), text:clip(stripHTML(n.content), 800), by:n.user_id})); }).catch(e => { DB.notes[id] = {err:errMsg(e)}; }));
+  if (!DB.dealPersons[id]) jobs.push(call('getPersons', {deal_id:id, limit:50}).then(p => { DB.dealPersons[id] = p.data || []; (p.data || []).forEach(x => DB.persons[x.id] = x); }).catch(e => { DB.dealPersons[id] = {err:errMsg(e)}; }));
+  await Promise.all(jobs);
+  derive(d);
+  if (S.deal === id) renderDrawer();
+}
+async function refreshDeal(id){
+  try {
+    const cfKeys = Object.values(DB.cf).slice(0, 15);
+    const [dp, ap] = await Promise.all([
+      call('getDeals', {ids:[id], include_fields:DEAL_FIELDS, include_option_labels:true, ...(cfKeys.length ? {custom_fields:cfKeys} : {})}, {write:true}),
+      call('getActivities', {deal_id:id, limit:200}, {write:true}),
+    ]);
+    const r = (dp.data || [])[0];
+    if (r){ const nd = mapDeal(r); Object.assign(DB.deal[id], nd); }
+    DB.acts = DB.acts.filter(a => a.deal !== id).concat((ap.data || []).filter(a => !a.is_deleted).map(mapAct));
+    delete DB.notes[id]; delete DB.mailState[id];
+    try { await mcp.invalidate(SERVER); } catch {}
+    await loadDealExtras(id);
+    DB.deals.forEach(derive);
+  } catch (e) { toast('Saved, but reloading the deal failed. Click Refresh to see the latest.'); }
+  render();
 }
 
-/* ---------- derived fields: criteria, lightning review, warnings, score ---------- */
-function initCrit(d){
-  const cs = {};
-  for (const c of CRIT){
-    if (d.stage === 'won') cs[c.id] = 'met';
-    else if (d.stage === 'lost') cs[c.id] = c.stage <= 2 ? 'met' : 'missing';
-    else if (c.stage < d.stage) cs[c.id] = 'met';
-    else if (c.stage === d.stage) cs[c.id] = CRIT.find(x => x.stage === c.stage).id === c.id ? 'met' : 'missing';
-    else cs[c.id] = 'missing';
-  }
-  Object.assign(cs, d.crit || {});
-  d.cs = cs;
-}
+/* ---------- RAMPED rules on top of Pipedrive data ---------- */
+const catOf = d => d.status === 'won' ? 'won' : d.status === 'lost' ? 'lost' : d.prob >= 85 ? 'commit' : d.prob >= 75 ? 'best' : 'pipeline';
+const CAT_L = {commit:'Commit', best:'Best case', pipeline:'Pipeline', won:'Won', lost:'Lost'};
+const CHECKS = [
+  ['P','Reason to call recorded', d => !!d.cf.reason],
+  ['W','Why-now known (contract end date)', d => !!d.cf.contractEnd],
+  ['S','Site details captured (site type or number of sites)', d => !!(d.cf.siteType || d.cf.sites)],
+  ['C','Multithreaded (2+ buyer contacts engaged)', d => d.buyerCount >= 2],
+  ['$','Deal value entered', d => d.value > 0],
+  ['D','Expected close date set and not in the past', d => d.close != null && d.close >= 0],
+  ['N','Next activity scheduled', d => !!d.next],
+  ['B','Buyer emailed in the last 14 days', d => d.lastIn != null && d.lastIn >= -14],
+];
+const ADVICE = {
+  P:'Write down why they took the meeting, in the buyer\'s words, in "Reason to call".',
+  W:'Ask when their current security contract ends and what happens if they wait. Record the contract end date.',
+  S:'Capture the site type and number of sites; it sizes the deal and the install.',
+  C:'Find a second contact (operations, finance or the site manager) who will sell internally for you.',
+  $:'Put a value on the deal, even a range midpoint, so it counts in the forecast.',
+  D:'Agree a target close date with the buyer and put it on the deal.',
+  N:'Book the next step before you leave the call. Schedule it here so it shows on the deal.',
+  B:'The buyer has gone quiet. Re-engage with a new angle, not another check-in.',
+};
 function derive(d){
-  const open = typeof d.stage === 'number';
-  const cs = d.cs;
-  d.engaged = d.contacts.filter(c => c[3] > 0).length;
-  const ins = d.acts.filter(a => a.dir === 'in');
-  d.lastIn = ins.length ? Math.max(...ins.map(a => a.day)) : null;
-  const champ = d.contacts.some(c => c[2] === 'champ' && c[3] > 0);
-  d.lr = [
-    ['P','Problem stated', cs.s1a],
-    ['W','Dated why-now', cs.s2a],
-    ['E','Economic buyer met', cs.s3a],
-    ['C','Champion engaged', champ ? 'met' : 'missing'],
-    ['M','Close plan shared', cs.s3c],
-    ['N','Next meeting booked', d.next != null && d.next >= 0 ? 'met' : 'missing'],
-    ['$','Paper process dated', cs.s5b],
-    ['R','Buyer contact in last 14 days', d.lastIn != null && d.lastIn >= -14 ? 'met' : 'missing'],
-  ];
+  const acts = DB.acts.filter(a => a.deal === d.id);
+  d.acts = acts;
+  const undone = acts.filter(a => !a.done && a.due != null).sort((a, b) => a.due - b.due || String(a.dueTime).localeCompare(String(b.dueTime)));
+  d.overdue = undone.filter(a => a.due < 0);
+  d.next = undone.find(a => a.due >= 0) || null;
+  const mails = Array.isArray(DB.mail[d.id]) ? DB.mail[d.id] : null;
+  d.mailLoaded = !!mails;
+  const buyers = new Map();
+  if (d.person && DB.persons[d.person]) buyers.set('p' + d.person, DB.persons[d.person].name);
+  acts.forEach(a => a.people.forEach(pid => { if (DB.persons[pid]) buyers.set('p' + pid, DB.persons[pid].name); }));
+  if (mails) mails.filter(m => m.day >= -60).forEach(m => m.buyers.forEach(b => { if (!m.internal && b.email === m.fromEmail) buyers.set(b.person ? 'p' + b.person : b.email, b.name); }));
+  if (mails) { const ins = mails.filter(m => !m.internal); if (ins.length) d.lastIn = Math.max(d.lastIn ?? -9999, ins[0].day); }
+  d.buyerCount = Math.max(buyers.size, mails ? 0 : Math.min(d.participants, 5));
+  d.buyerNames = [...buyers.values()];
+  d.checks = CHECKS.map(([k, l, f]) => [k, l, f(d) ? 'met' : 'missing']);
+  d.cat = catOf(d);
+  const open = d.status === 'open';
   const w = [];
   if (open){
-    if (d.engaged <= 1) w.push(['Single-threaded for 30+ days', 'Only one buyer contact has engaged. Single-threaded deals slip.']);
-    if (d.close < 0) w.push(['Close date is in the past', `The close date was ${fmtD(d.close)}. Update it or move the deal out of the forecast.`]);
-    if (cs.s3a !== 'met' && d.close <= 30) w.push(['Economic buyer not met, and the deal closes in 30 days or less', 'Get to power before you negotiate.']);
-    if (d.acts.some(a => a.red && a.day >= -14)) w.push(['Buyer sent an email with a red flag in the last 14 days', 'Read it in Activity and decide whether the close date still holds.']);
-    if (d.lastIn == null || d.lastIn < -14) w.push(['No buyer response in 14+ days', 'Re-engage with a new angle, not another check-in.']);
-    if (d.next == null) w.push(['No next meeting on the calendar', 'Book the next meeting before a call ends.']);
-    const s5ok = d.stage === 5 && CRIT.every(c => cs[c.id] === 'met');
-    if (d.cat === 'commit' && !s5ok) w.push(["Forecast is Commit, but S5 exit criteria aren't all met", 'Commit needs S5 with the close plan dated through signature.']);
-    const behind = CRIT.filter(c => c.stage < d.stage && cs[c.id] !== 'met').length;
-    if (behind) w.push([`Stage is ahead of the evidence: ${behind} earlier exit criteri${behind > 1 ? 'a' : 'on'} unconfirmed`, 'Confirm the evidence in Stage gates or move the stage back.']);
-    if (d.next == null && (d.lastIn == null || d.lastIn < -14)) w.push(['Playbook says Omit', 'No next step on the calendar and no buyer reply in 14+ days.']);
+    if (!d.next) w.push(['No next activity scheduled', 'Book the next step and log it on the deal.']);
+    if (d.overdue.length) w.push([`${d.overdue.length} overdue activit${d.overdue.length > 1 ? 'ies' : 'y'}`, `Oldest: "${clip(d.overdue[0].subject, 60)}", due ${fmtS(d.overdue[0].due)}.`]);
+    if (d.close == null) w.push(['No expected close date', 'Deals without a close date fall out of the forecast.']);
+    else if (d.close < 0) w.push(['Expected close date is in the past', `It was ${fmtD(d.close)}. Update it or close the deal.`]);
+    if (!d.value) w.push(['No deal value', 'The deal counts as $0 in every total.']);
+    if (d.buyerCount <= 1) w.push(['Single-threaded', 'Only one buyer contact is engaged.']);
+    if (d.emails > 0 && (d.lastIn == null || d.lastIn < -14)) w.push(['No buyer email in 14+ days', d.lastIn != null ? `Last buyer email ${fmtS(d.lastIn)}.` : 'No buyer replies are logged.']);
+    if (d.stageSince != null && d.stageSince < -21) w.push([`In "${d.stageName}" for ${-d.stageSince} days`, 'The deal has not moved stage in three weeks.']);
+    if (d.cat === 'commit' && (d.close == null || !d.next)) w.push(['In a Commit stage without a dated next step', 'Commit needs a close date and a scheduled next step.']);
+    if (!d.next && (d.lastIn == null || d.lastIn < -14)) w.push(['Playbook says Omit', 'No next step on the calendar and no buyer reply in 14+ days.']);
   }
   d.warn = w;
-
-  // score
   const f = [];
-  const inb = d.acts.filter(a => a.dir === 'in' && a.day >= -14).length;
-  f.push(['Buyer engagement, last 14 days', Math.min(22, inb * 3), `${inb} buyer-initiated touches`]);
-  f.push(['Multithreading', [0,4,10,15,18,20][Math.min(d.engaged, 5)], `${d.engaged} of ${d.contacts.length} contacts engaged`]);
-  const lrv = d.lr.reduce((s, x) => s + (x[2] === 'met' ? 1 : x[2] === 'ai' ? .5 : 0), 0);
-  f.push(['Lightning review criteria', Math.round(lrv / 8 * 30), `${lrv} of 8 met`]);
-  f.push(['Next meeting', d.next != null ? 10 : -6, d.next != null ? 'Booked' : 'None booked']);
-  if (d.close < 0) f.push(['Close date', -12, 'In the past']);
-  else if (d.close <= 30 && d.stage < 4) f.push(['Stage vs. close date', -8, `${STAGE_SHORT[d.stage]} with ${d.close} days to close`]);
-  if (d.acts.some(a => a.red && a.day >= -14)) f.push(['Red-flag language', -14, 'Detected in a buyer email']);
+  const inb = mails ? mails.filter(m => !m.internal && m.day >= -14).length : (d.lastIn != null && d.lastIn >= -14 ? 3 : 0);
+  f.push(['Buyer emails, last 14 days', Math.min(22, inb * 4), mails ? `${inb} emails from the buyer` : (inb ? 'Buyer emailed recently' : 'No recent buyer email')]);
+  const doneRecent = acts.filter(a => a.done && a.doneAt != null && a.doneAt >= -14 && (a.type === 'call' || a.type === 'meeting')).length;
+  f.push(['Calls and meetings, last 14 days', Math.min(12, doneRecent * 4), `${doneRecent} completed`]);
+  f.push(['Multithreading', [0,4,10,15,18,20][Math.min(d.buyerCount, 5)], `${d.buyerCount} buyer contact${d.buyerCount === 1 ? '' : 's'}`]);
+  const met = d.checks.filter(c => c[2] === 'met').length;
+  f.push(['Deal checks', Math.round(met / 8 * 24), `${met} of 8 met`]);
+  f.push(['Next activity', d.next ? 8 : -8, d.next ? `${TYPEL[d.next.type] || 'Activity'} ${nextLabel(d.next.due).toLowerCase()}` : 'None scheduled']);
+  if (d.close != null && d.close < 0) f.push(['Close date', -12, 'In the past']);
+  if (d.stageSince != null && d.stageSince < -21) f.push(['Time in stage', -8, `${-d.stageSince} days`]);
+  if (d.overdue.length) f.push(['Overdue activities', -6, `${d.overdue.length} overdue`]);
   d.factors = f;
-  d.score = open ? Math.max(3, Math.min(98, 20 + f.reduce((s, x) => s + x[1], 0))) : null;
+  d.score = open ? Math.max(3, Math.min(98, 14 + f.reduce((s, x) => s + x[1], 0))) : null;
 }
-for (const d of DEALS){ d.acts = genActs(d); initCrit(d); derive(d); }
-
-/* ---------- app state ---------- */
-const S = { view:'pipeline', cat:'open', rep:'all', q:'', sort:{k:'warn', dir:-1}, deal:null, tab:'brief', feed:'all',
-  answer:null, asked:['Why did this deal push out?'], showSugg:false, call:null, callsRep:'all', todoTab:'all', todoRep:'dw',
-  done:new Set(), stepsOpen:new Set(), repCalls:{}, mgrCall:null, editing:null, teamSort:'dials', player:{t:0, playing:false, rate:1},
-  scoreEdits:{}, series:{won:true, commit:true, best:true, ai:true, team:true}, formErr:'' };
-
-const isOpen = d => typeof d.stage === 'number';
-const repDeals = () => DEALS.filter(d => S.rep === 'all' || d.rep === S.rep);
-function catOf(d){ return d.stage === 'won' ? 'won' : d.stage === 'lost' ? 'lost' : d.cat; }
-
-/* rep forecast calls (seeded) */
-function crmNums(repId){
-  const ds = DEALS.filter(d => d.rep === repId);
-  const sum = f => ds.filter(f).reduce((s, d) => s + d.amt, 0);
-  const cnt = f => ds.filter(f).length;
-  const won = sum(d => d.stage === 'won');
-  const commit = sum(d => isOpen(d) && d.cat === 'commit');
-  const best = sum(d => isOpen(d) && d.cat === 'best');
-  const open = sum(isOpen);
-  const ai = won + ds.filter(isOpen).reduce((s, d) => s + d.amt * d.score / 100, 0);
-  return {won, commit:won + commit, best:won + commit + best, open, ai,
-    nCommit:cnt(d => d.stage === 'won' || (isOpen(d) && d.cat === 'commit')), nBest:cnt(d => d.stage === 'won' || (isOpen(d) && (d.cat === 'commit' || d.cat === 'best'))), nOpen:cnt(isOpen)};
-}
-for (const r of REPS){ const n = crmNums(r.id), g = rng(hash(r.id + 'call')); const cm = round5k(n.commit * (.9 + g() * .15)); S.repCalls[r.id] = {commit: cm, best: Math.max(cm, round5k(n.best * (.92 + g() * .12)))}; }
-S.mgrCall = {commit: round5k(REPS.reduce((s, r) => s + S.repCalls[r.id].commit, 0) * .96), best: round5k(REPS.reduce((s, r) => s + S.repCalls[r.id].best, 0) * .93)};
+function nextLabel(n){ if (n == null) return '—'; if (n === 0) return 'Today'; if (n === 1) return 'Tomorrow'; if (n < 0) return `${-n} days overdue`; if (n <= 6) return `In ${n} days`; return fmtS(n); }
+const orgName = d => DB.orgs[d.org] || (d.person && DB.persons[d.person] ? DB.persons[d.person].name : '') || '';
+const userName = id => DB.users[id] || 'Unassigned';
+const pipeName = id => (DB.pipes.find(p => p.id === id) || {}).name || 'Pipeline';
+const dealLink = id => DB.domain ? `https://${DB.domain}.pipedrive.com/deal/${encodeURIComponent(id)}` : null;
 
 /* ---------- shell ---------- */
-const NAV = [
-  ['pipeline','Pipeline','pipeline'], ['forecast','Forecast','forecast'], ['dashboards','Dashboards','dash'],
-  ['calls','Calls','calls'], ['todos','To-dos','todos'], ['team','Team','team'],
-];
-const TITLES = {pipeline:['Deals','Pipeline'], forecast:['Deals','Forecast'], dashboards:['Deals','Dashboards'], calls:['Conversations','Calls'], todos:['Engage','To-dos'], team:['Engage','Team analytics']};
-function renderRail(){
-  $('#rail').innerHTML = `<div class="logo">${I.logo}</div>` + NAV.map(([id, label, ic]) =>
-    `<a href="#${id}" ${S.view === id ? 'aria-current="page"' : ''}>${I[ic]}<span>${label}</span></a>`).join('') +
-    `<div class="spacer"></div><a class="help" href="#pipeline" data-act="help">${I.help}<span>Help</span></a>`;
-}
+const NAV = [['pipeline','Pipeline','pipeline'],['forecast','Forecast','forecast'],['dashboards','Dashboards','dash'],['activity','Activity','calls'],['todos','To-dos','todos'],['team','Team','team']];
+const TITLES = {pipeline:['Deals','Pipeline'], forecast:['Deals','Forecast'], dashboards:['Deals','Dashboards'], activity:['Engage','Activity'], todos:['Engage','To-dos'], team:['Engage','Team']};
+function renderRail(){ $('#rail').innerHTML = `<div class="logo">${I.logo}</div>` + NAV.map(([id, l, ic]) => `<a href="#${id}" ${S.view === id ? 'aria-current="page"' : ''}>${I[ic]}<span>${l}</span></a>`).join(''); }
 function renderTop(){
   const [eb, t] = TITLES[S.view];
+  const comp = DB.me && DB.me.company_name ? DB.me.company_name : 'Ramped Revenue';
   $('#top').innerHTML = `<div class="ttl"><div class="eyebrow">${eb}</div><h1>${t}</h1></div><div class="grow"></div>
     <label class="search">${I.search}<input id="q" type="search" placeholder="Search deals, accounts, people" value="${esc(S.q)}" aria-label="Search"></label>
-    <div class="ws"><span class="sq">R</span><span class="wsn">Ramped · Go-to-market</span></div>
-    <div class="avatar" title="${MANAGER.name}">${initials(MANAGER.name)}</div>`;
+    <div class="ws"><span class="sq">R</span><span class="wsn">${esc(comp)}</span></div>
+    ${DB.me && DB.me.name ? `<div class="avatar" title="${esc(DB.me.name)}">${esc(initials(DB.me.name))}</div>` : ''}`;
 }
+function statusLine(){
+  if (!DB.loadedAt) return '';
+  return `<div class="status"><span class="live"><i></i>Live from Pipedrive</span><span>Loaded ${DB.loadedAt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</span>
+    <button class="btn" data-act="refresh">${I.refresh}Refresh</button></div>`;
+}
+function ownerSelect(id, val, allLabel = 'Everyone'){
+  return `<select class="sel" id="${id}" aria-label="Owner">${allLabel ? `<option value="all" ${val === 'all' ? 'selected' : ''}>${allLabel}</option>` : ''}${Object.entries(DB.users).map(([uid, n]) => `<option value="${uid}" ${String(val) === uid ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+}
+function pipeSelect(){ return `<select class="sel" id="pipeSel" aria-label="Pipeline">${DB.pipes.map(p => `<option value="${p.id}" ${S.pipe === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`; }
 
 /* ---------- pipeline ---------- */
-function teamBar(extra = ''){
-  return `<div class="toolbar">
-    <div class="team-chip"><div class="avatar">${initials(MANAGER.name)}</div><div><b>${MANAGER.name}'s team</b><span>${MANAGER.title}</span></div></div>
-    <select class="sel" id="repSel" aria-label="Rep">${['all', ...REPS.map(r => r.id)].map(id => `<option value="${id}" ${S.rep === id ? 'selected' : ''}>${id === 'all' ? 'All reps' : REP[id].name}</option>`).join('')}</select>
-    <span class="pill neutral">${QTR.label} · this quarter</span>${extra}</div>`;
-}
+const inScope = d => d.pipe === S.pipe && (S.owner === 'all' || String(d.owner) === String(S.owner));
+function matchQ(d){ if (!S.q) return true; const q = S.q.toLowerCase(); return [d.title, orgName(d), userName(d.owner), ...(d.buyerNames || [])].join(' ').toLowerCase().includes(q); }
 function catCards(){
-  const base = repDeals();
-  const defs = [['open','Open', isOpen], ['commit','Commit', d => isOpen(d) && d.cat === 'commit'], ['best','Best case', d => isOpen(d) && d.cat === 'best'],
-    ['pipeline','Pipeline', d => isOpen(d) && d.cat === 'pipeline'], ['won','Closed won', d => d.stage === 'won'], ['lost','Closed lost', d => d.stage === 'lost']];
+  const base = DB.deals.filter(inScope);
+  const defs = [['open','Open', d => d.status === 'open'], ['commit','Commit', d => d.cat === 'commit'], ['best','Best case', d => d.cat === 'best'], ['pipeline','Pipeline', d => d.cat === 'pipeline'],
+    ['won','Won this quarter', d => d.status === 'won' && d.won != null && d.won >= QTR.start], ['lost','Lost this quarter', d => d.status === 'lost' && d.lost != null && d.lost >= QTR.start]];
   return `<div class="cats" role="group" aria-label="Forecast category">` + defs.map(([k, l, f]) => {
     const ds = base.filter(f), risk = ds.filter(d => d.warn.length);
-    const amt = ds.reduce((s, d) => s + d.amt, 0), ramt = risk.reduce((s, d) => s + d.amt, 0);
-    return `<button class="cat" data-cat="${k}" aria-pressed="${S.cat === k}"><span class="l">${l}</span>
-      <span class="v">${money(amt)} <small>(${ds.length})</small></span>
-      <span class="r">${risk.length ? `${I.warn} ${money(ramt)} (${risk.length}) at risk` : '&nbsp;'}</span></button>`;
-  }).join('') + `</div>`;
+    return `<button class="cat" data-cat="${k}" aria-pressed="${S.cat === k}"><span class="l">${l}</span><span class="v">${money(ds.reduce((s, d) => s + d.value, 0))} <small>(${ds.length})</small></span>
+      <span class="r">${risk.length ? `${I.warn} ${money(risk.reduce((s, d) => s + d.value, 0))} (${risk.length}) at risk` : '&nbsp;'}</span></button>`; }).join('') + `</div>`;
 }
 function scoreBadge(d){
-  if (d.stage === 'won') return `<span class="pill good">Won</span>`;
-  if (d.stage === 'lost') return `<span class="pill neutral">Lost</span>`;
+  if (d.status === 'won') return `<span class="pill good">Won</span>`;
+  if (d.status === 'lost') return `<span class="pill neutral">Lost</span>`;
   const c = d.score >= 70 ? 'hi' : d.score >= 40 ? 'mid' : 'lo';
-  return `<span class="score ${c}" data-tip="Deal likelihood score: ${d.score >= 70 ? 'High' : d.score >= 40 ? 'Medium' : 'Low'}">${c === 'hi' ? I.up : ''}${d.score}</span>`;
+  return `<span class="score ${c}" data-tip="Deal score ${d.score}: ${c === 'hi' ? 'High' : c === 'mid' ? 'Medium' : 'Low'}. Open the deal to see why.">${c === 'hi' ? I.up : ''}${d.score}</span>`;
 }
-function nextLabel(n){ if (n == null) return '—'; if (n === 0) return 'Today'; if (n === 1) return 'Tomorrow'; if (n <= 6) return `In ${n} days`; return fmtS(n); }
-function lrHTML(d, big){
-  return `<div class="lr ${big ? 'big' : ''}">` + d.lr.map(([k, l, s]) =>
-    `<i class="${s}" data-tip="${esc(l)}: ${s === 'met' ? 'yes' : s === 'ai' ? 'AI found evidence, confirm it' : 'no'}">${esc(k)}</i>`).join('') + `</div>`;
+function checksHTML(d, big){ return `<div class="lr ${big ? 'big' : ''}">` + d.checks.map(([k, l, s]) => `<i class="${s}" data-tip="${esc(l)}: ${s === 'met' ? 'yes' : 'no'}">${esc(k)}</i>`).join('') + `</div>`; }
+function events(d){
+  const ev = [];
+  d.acts.filter(a => a.done && a.doneAt != null).forEach(a => ev.push({day:a.doneAt, kind:a.type, dir:'out', label:`${TYPEL[a.type] || 'Activity'}: ${a.subject}`, who:userName(a.owner)}));
+  const m = DB.mail[d.id];
+  if (Array.isArray(m)) m.forEach(x => ev.push({day:x.day, kind:'mail', dir:x.internal ? 'out' : 'in', label:x.subject, who:x.fromName}));
+  else { if (d.lastIn != null) ev.push({day:d.lastIn, kind:'mail', dir:'in', label:'Last email from the buyer', who:''}); if (d.lastOut != null) ev.push({day:d.lastOut, kind:'mail', dir:'out', label:'Last email from your team', who:''}); }
+  return ev.filter(e => e.day != null && e.day >= -30 && e.day <= 0);
 }
 function trackHTML(d){
   const seen = {};
-  return `<div class="track">` + d.acts.filter(a => a.type !== 'crm' && a.day >= -30).map((a, i) => {
-    seen[a.day] = (seen[a.day] || 0) + 1;
-    const x = Math.min(99, ((a.day + 30) / 30) * 97 + 1.5 + (seen[a.day] - 1) * 1.1);
-    const sz = a.type === 'meeting' ? 13 : a.type === 'call' ? 11 : a.type === 'email' ? 8 : 6;
-    return `<span class="dot ${a.dir}${a.red ? ' red' : ''}" style="left:${x}%;width:${sz}px;height:${sz}px" data-ev="${d.id}:${d.acts.indexOf(a)}"></span>`;
+  return `<div class="track">` + events(d).sort((a, b) => a.day - b.day).map(e => {
+    seen[e.day] = (seen[e.day] || 0) + 1;
+    const x = Math.min(99, ((e.day + 30) / 30) * 97 + 1.5 + Math.min(4, seen[e.day] - 1) * 1.1);
+    const sz = e.kind === 'meeting' ? 13 : e.kind === 'call' ? 11 : e.kind === 'mail' ? 8 : 7;
+    return `<span class="dot ${e.dir}" style="left:${x}%;width:${sz}px;height:${sz}px" data-tip="${esc(fmtW(e.day) + ' · ' + (e.dir === 'in' ? 'Buyer' : 'Your team') + (e.who ? ' (' + e.who + ')' : '') + '\n' + clip(e.label, 120))}"></span>`;
   }).join('') + `</div>`;
 }
 function sortedDeals(){
-  let ds = repDeals().filter(d => S.cat === 'open' ? isOpen(d) : catOf(d) === S.cat && (S.cat === 'won' || S.cat === 'lost' || isOpen(d)));
-  if (S.q){ const q = S.q.toLowerCase(); ds = ds.filter(d => (d.co + ' ' + d.prod + ' ' + REP[d.rep].name + ' ' + d.contacts.map(c => c[0]).join(' ')).toLowerCase().includes(q)); }
+  let ds = DB.deals.filter(inScope).filter(d => S.cat === 'open' ? d.status === 'open' : S.cat === 'won' ? d.status === 'won' && d.won >= QTR.start : S.cat === 'lost' ? d.status === 'lost' && d.lost >= QTR.start : d.status === 'open' && d.cat === S.cat).filter(matchQ);
   const k = S.sort.k, dir = S.sort.dir;
-  const val = d => k === 'score' ? (d.score ?? -1) : k === 'warn' ? d.warn.length * 1e7 + d.amt / 10 : k === 'amt' ? d.amt : k === 'close' ? d.close : k === 'contacts' ? d.engaged : k === 'next' ? (d.next ?? 999) : d.co;
+  const val = d => k === 'score' ? (d.score ?? -1) : k === 'warn' ? d.warn.length * 1e9 + d.value : k === 'amt' ? d.value : k === 'close' ? (d.close ?? 99999) : k === 'contacts' ? d.buyerCount : k === 'next' ? (d.next ? d.next.due : 99999) : k === 'stage' ? (DB.stage[d.stageId] || {}).idx ?? 0 : (d.title || '').toLowerCase();
   return ds.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * dir);
 }
 function th(label, k, cls = ''){ return `<th class="${cls}"><button data-sort="${k}" ${S.sort.k === k ? `data-dir="${S.sort.dir}"` : ''}>${label}</button></th>`; }
 function renderPipeline(){
   const ds = sortedDeals();
-  const rows = ds.map(d => `<tr data-open="${d.id}" tabindex="0" class="${S.deal === d.id ? 'on' : ''}">
-    <td class="c-name"><div class="name"><b>${esc(d.co)}</b><span>${esc(d.prod)} · ${esc(REP[d.rep].name)}</span></div></td>
+  const pending = DB.deals.filter(d => inScope(d) && d.status === 'open' && d.emails > 0 && DB.mailState[d.id] === 'loading').length;
+  const rows = ds.slice(0, 300).map(d => `<tr data-open="${d.id}" tabindex="0" class="${S.deal === d.id ? 'on' : ''}">
+    <td class="c-name"><div class="name"><b>${esc(d.title)}</b><span>${esc([orgName(d), userName(d.owner)].filter(Boolean).join(' · '))}</span></div></td>
     <td>${scoreBadge(d)}</td>
     <td>${d.warn.length ? `<span class="warnchip" data-warn="${d.id}">${I.warn}${d.warn.length}</span>` : '<span class="faint">—</span>'}</td>
-    <td class="num" data-tip="${d.engaged} engaged of ${d.contacts.length} contacts">${d.engaged}<span class="faint"> / ${d.contacts.length}</span></td>
+    <td class="num" data-tip="${esc(d.buyerNames.length ? d.buyerNames.join(', ') : 'No buyer contacts engaged yet')}">${d.buyerCount}</td>
     <td class="c-act">${trackHTML(d)}</td>
-    <td>${nextLabel(d.next)}</td>
-    <td><span class="pill ${d.stage === 'won' ? 'good' : d.stage === 'lost' ? 'neutral' : 'stage'}">${STAGE_SHORT[d.stage]}</span></td>
-    <td>${lrHTML(d)}</td>
-    <td class="num"><b>${moneyFull(d.amt)}</b></td>
-    <td class="num ${isOpen(d) && d.close < 0 ? 'past' : ''}">${fmtD(d.close)}</td></tr>`).join('');
-  $('#view').innerHTML = teamBar(`<div class="grow" style="flex:1"></div><span class="legend"><span><i style="background:var(--rep)"></i>Your team</span><span><i style="background:var(--buyer)"></i>Buyer</span><span><i style="background:transparent;box-shadow:inset 0 0 0 2px var(--c-ai)"></i>AI found evidence</span></span>`) + catCards() +
-    `<div class="tbl-wrap"><table class="grid"><thead><tr>
-      ${th('Deal','name','c-name')}${th('Score','score')}${th('Warnings','warn')}${th('Contacts','contacts')}
+    <td>${d.next ? `${esc(TYPEL[d.next.type] || 'Activity')} · ${nextLabel(d.next.due)}` : d.overdue.length ? `<span class="past">${nextLabel(d.overdue[0].due)}</span>` : '—'}</td>
+    <td><span class="pill ${d.status === 'won' ? 'good' : d.status === 'lost' ? 'neutral' : 'stage'}" data-tip="${esc(d.prob + '% probability in Pipedrive')}">${esc(d.stageName)}</span></td>
+    <td>${checksHTML(d)}</td>
+    <td class="num"><b>${d.value ? moneyFull(d.value) : '<span class="faint">—</span>'}</b></td>
+    <td class="num ${d.status === 'open' && d.close != null && d.close < 0 ? 'past' : ''}">${fmtD(d.status === 'won' ? d.won : d.status === 'lost' ? d.lost : d.close)}</td></tr>`).join('');
+  $('#view').innerHTML = `<div class="toolbar">${pipeSelect()}${ownerSelect('ownerSel', S.owner)}<span class="pill neutral">${QTR.label}</span><div style="flex:1"></div>${statusLine()}</div>
+    ${catCards()}
+    <div class="tbl-wrap"><table class="grid"><thead><tr>
+      ${th('Deal','name','c-name')}${th('Score','score')}${th('Warnings','warn')}${th('Buyers','contacts')}
       <th class="c-act">Activity · last 30 days<div class="axis"><span>${fmtS(-30)}</span><span>${fmtS(-20)}</span><span>${fmtS(-10)}</span><span>Today</span></div></th>
-      ${th('Next call','next')}<th>Stage</th><th><span data-tip="Binary yes/no checks from the weekly Lightning pipeline review">Lightning review</span></th>${th('Amount','amt')}${th('Close date','close')}
-    </tr></thead><tbody>${rows || `<tr><td colspan="10" class="empty">No deals match. Clear the search or pick another category.</td></tr>`}</tbody></table>
-    <div class="tfoot"><span>Showing ${ds.length} deal${ds.length === 1 ? '' : 's'} · ${money(ds.reduce((s, d) => s + d.amt, 0))}</span><span>Click a row to open the deal. Example data.</span></div></div>`;
+      ${th('Next step','next')}${th('Stage','stage')}<th><span data-tip="Eight yes/no checks from the RAMPED Lightning pipeline review, answered from Pipedrive fields">Deal checks</span></th>${th('Value','amt')}${th('Close date','close')}
+    </tr></thead><tbody>${rows || `<tr><td colspan="10" class="empty">${S.q ? 'No deals match your search.' : 'No deals in this view.'}</td></tr>`}</tbody></table>
+    <div class="tfoot"><span>${ds.length} deal${ds.length === 1 ? '' : 's'} · ${money(ds.reduce((s, d) => s + d.value, 0))}${ds.length > 300 ? ' · showing the first 300' : ''}</span>
+      <span class="legend"><span><i style="background:var(--rep)"></i>Your team</span><span><i style="background:var(--buyer)"></i>Buyer</span>${pending ? `<span>Loading email history for ${pending} deal${pending > 1 ? 's' : ''}…</span>` : ''}</span></div></div>
+    <p class="note">Forecast category comes from each stage's probability in Pipedrive: 85% and up is Commit, 75–84% is Best case, below that is Pipeline.</p>`;
 }
 
 /* ---------- deal drawer ---------- */
-const SUGGEST = ["What's happened since last week?", 'Why is this deal at risk?', "Who haven't we engaged yet?", 'What should my next step be?',
-  'Act like a skeptical economic buyer. What would make you hesitate to move forward?', 'Summarize the pricing discussion.'];
+const SUGGEST = ["What's happened since last week?", 'Why is this deal at risk?', 'Who on the buyer side have we not engaged?', 'What should my next step be?',
+  'Act like a skeptical buyer. What would make you hesitate to sign?', 'Summarize the pricing and scope discussion.'];
 function renderDrawer(){
   const w = $('#drawerWrap');
-  if (!S.deal){ w.innerHTML = ''; return; }
-  const d = DEAL[S.deal];
-  const tabs = [['brief','Brief'],['score','Score'],['contacts','Contacts'],['warnings','Warnings'],['activity','Activity'],['gates','Stage gates'],['crm','Update CRM']];
-  w.innerHTML = `<aside class="drawer" role="dialog" aria-label="${esc(d.co)}">
-    <div class="dh"><div style="flex:1;min-width:0"><h2>${esc(d.co)}</h2>
-      <div class="meta"><span>${esc(d.prod)}</span><span>·</span><span>${esc(REP[d.rep].name)}</span>
-      <span class="pill ${d.stage === 'won' ? 'good' : d.stage === 'lost' ? 'neutral' : 'stage'}">${STAGE_SHORT[d.stage]}</span>
-      ${isOpen(d) ? `<span class="pill neutral">${CATS[d.cat]}</span>` : ''}<b class="num" style="color:var(--fg)">${moneyFull(d.amt)}</b><span>closes ${fmtD(d.close)}</span></div></div>
+  const d = S.deal && DB.deal[S.deal];
+  if (!d){ w.innerHTML = ''; return; }
+  const link = dealLink(d.id);
+  const tabs = [['brief','Brief'],['score','Score'],['contacts','Contacts'],['warnings','Warnings'],['activity','Activity'],['update','Update']];
+  w.innerHTML = `<aside class="drawer" role="dialog" aria-label="${esc(d.title)}">
+    <div class="dh"><div style="flex:1;min-width:0"><h2>${esc(d.title)}</h2>
+      <div class="meta">${orgName(d) ? `<span>${esc(orgName(d))}</span><span>·</span>` : ''}<span>${esc(userName(d.owner))}</span>
+        <span class="pill ${d.status === 'won' ? 'good' : d.status === 'lost' ? 'neutral' : 'stage'}">${esc(d.stageName)}</span>${d.status === 'open' ? `<span class="pill neutral">${CAT_L[d.cat]}</span>` : ''}
+        <b class="num" style="color:var(--fg)">${d.value ? moneyFull(d.value) : 'No value'}</b><span>${d.close != null ? 'closes ' + fmtD(d.close) : 'no close date'}</span>
+        ${link ? `<a class="linkbtn" href="${link}" target="_blank" rel="noopener noreferrer">Open in Pipedrive ${I.ext}</a>` : ''}</div></div>
       <button class="iconbtn" data-act="closeDeal" aria-label="Close">${I.close}</button></div>
     <div class="ask"><form class="askbox" id="askForm">${I.spark.replace('class="spark"', 'class="spark" style="color:var(--c-ai)"')}
-      <input id="askIn" autocomplete="off" placeholder="Ask something about recent calls and emails in this deal" aria-label="Ask about this deal">
+      <input id="askIn" autocomplete="off" placeholder="Ask about this deal's emails, calls and notes" aria-label="Ask about this deal">
       <button class="send" type="submit" aria-label="Ask">${I.send}</button></form><div id="sugg"></div></div>
     ${S.answer ? '' : `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${k === 'brief' ? I.spark : ''}${l}${k === 'warnings' && d.warn.length ? `<span class="n">${d.warn.length}</span>` : ''}</button>`).join('')}</div>`}
     <div class="dbody" id="dbody"></div></aside>`;
-  renderDBody();
+  renderSugg(); renderDBody();
 }
 function renderSugg(){
   const el = $('#sugg'); if (!el) return;
   if (!S.showSugg){ el.innerHTML = ''; return; }
-  el.innerHTML = `<div class="sugg"><h5>Recently asked by you</h5>${S.asked.slice(-3).reverse().map(q => `<button type="button" data-ask="${esc(q)}">${esc(q)}</button>`).join('')}
+  el.innerHTML = `<div class="sugg">${S.asked.length ? `<h5>Recently asked by you</h5>${S.asked.slice(-3).reverse().map(q => `<button type="button" data-ask="${esc(q)}">${esc(q)}</button>`).join('')}` : ''}
     <h5>Suggested questions</h5>${SUGGEST.map(q => `<button type="button" data-ask="${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
 }
 function renderDBody(){
-  const d = DEAL[S.deal], b = $('#dbody'); if (!b) return;
+  const d = DB.deal[S.deal], b = $('#dbody'); if (!b || !d) return;
   if (S.answer) return renderAnswer();
   const t = S.tab;
-  if (t === 'brief') b.innerHTML = briefHTML(d);
-  else if (t === 'score') b.innerHTML = scoreHTML(d);
-  else if (t === 'contacts') b.innerHTML = contactsHTML(d);
-  else if (t === 'warnings') b.innerHTML = d.warn.length ? d.warn.map(([h, p]) => `<div class="warnrow">${I.warn}<div><b>${esc(h)}</b><p>${esc(p)}</p></div></div>`).join('') : `<div class="empty">No warnings on this deal.</div>`;
-  else if (t === 'activity') b.innerHTML = activityHTML(d);
-  else if (t === 'gates') b.innerHTML = gatesHTML(d);
-  else if (t === 'crm') b.innerHTML = crmHTML(d);
+  b.innerHTML = t === 'brief' ? briefHTML(d) : t === 'score' ? scoreHTML(d) : t === 'contacts' ? contactsHTML(d) : t === 'warnings' ? warningsHTML(d) : t === 'activity' ? activityHTML(d) : updateHTML(d);
 }
-const NEXT_ADVICE = {
-  P:"Run a discovery call that gets the problem stated in the buyer's own words.",
-  W:'Ask what happens if they wait a year, and get a dated event in writing.',
-  E:'Ask your champion to set up 30 minutes with the economic buyer before you negotiate.',
-  C:'Find a second contact who will sell for you internally.',
-  M:'Share a customer-facing close plan and review it live on the next call.',
-  N:'Book the next meeting before this call ends.',
-  $:'Ask how they bought the last tool like this: security review, legal, procurement, and who signs.',
-  R:'Re-engage with a new angle. The buyer has not replied in 14+ days.',
-};
-function lastBuyer(d){ return d.acts.find(a => a.dir === 'in'); }
+const loadingLine = what => `<span class="thinking"><i></i><i></i><i></i> Loading ${what}…</span>`;
 function briefHTML(d){
-  const lb = lastBuyer(d);
-  const prog = [];
-  if (d.cs.s1a !== 'missing') prog.push(`Problem: ${d.pain}`);
-  if (d.impact && d.cs.s1b !== 'missing') prog.push(`Impact: ${d.impact}`);
-  if (d.why && d.cs.s2a !== 'missing') prog.push(`Why now: ${d.why}`);
-  const mtgs = d.acts.filter(a => a.type === 'meeting' && a.day >= -30);
-  if (mtgs.length) prog.push(`${mtgs.length} meeting${mtgs.length > 1 ? 's' : ''} in the last 30 days, most recently ${mtgs[0].subj.toLowerCase()} on ${fmtS(mtgs[0].day)}.`);
-  if (lb) prog.push(`Last buyer touch: ${lb.type} from ${lb.who} on ${fmtS(lb.day)}.`);
-  const miss = d.lr.filter(x => x[2] !== 'met');
-  const steps = [d.step, ...miss.slice(0, 2).map(x => NEXT_ADVICE[x[0]])].filter(Boolean);
-  return `<div class="sect"><h3>${I.spark.replace('class="spark"', 'class="spark" style="color:var(--c-ai)"')} Deal brief <span class="sub">Covers the last 30 days of calls, emails and CRM changes</span></h3>
-      <ul class="bul">${prog.map(x => `<li>${esc(x)}</li>`).join('') || '<li>No buyer conversations recorded yet.</li>'}</ul></div>
-    ${isOpen(d) ? `<div class="sect"><h3>Risks</h3>${d.warn.length ? `<ul class="bul">${d.warn.map(w => `<li>${esc(w[0])}</li>`).join('')}</ul>` : '<p class="muted" style="margin:0">Nothing flagged.</p>'}</div>
-    <div class="sect"><h3>Recommended next steps</h3><ul class="bul">${steps.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
-    <div class="sect"><h3>Lightning review <span class="sub">Every "no" needs an owner and a date</span></h3>${lrHTML(d, true)}</div>` : ''}`;
+  const mails = DB.mail[d.id];
+  const lastBuyer = Array.isArray(mails) ? mails.find(m => !m.internal) : null;
+  const fact = (l, v) => v != null && v !== '' ? `<div><dt>${l}</dt><dd>${esc(v)}</dd></div>` : '';
+  const facts = [fact('Reason to call', d.cf.reason), fact('Site type', d.cf.siteType), fact('Number of sites', d.cf.sites), fact('Current security provider', d.cf.provider),
+    fact('Contract end date', d.cf.contractEnd ? fmtD(offOf(d.cf.contractEnd)) : null), fact('Lead source', d.cf.source), fact('ICP track', d.cf.track), fact('ICP tier', d.cf.tier),
+    fact('In this stage since', d.stageSince != null ? `${fmtD(d.stageSince)} (${-d.stageSince} days)` : null), fact('Created', d.add != null ? fmtD(d.add) : null), fact('Pipeline', pipeName(d.pipe))].join('');
+  const miss = d.checks.filter(c => c[2] !== 'met');
+  return `<div class="sect"><h3>Deal facts <span class="sub">From Pipedrive</span></h3><dl class="facts" style="margin:0">${facts}</dl></div>
+    <div class="sect"><h3>Latest from the buyer</h3>${lastBuyer ? `<div class="ev"><div class="h">${I.email}<span>${esc(lastBuyer.subject)}</span><span class="t">${fmtW(lastBuyer.day)}</span></div><div class="who">${esc(lastBuyer.fromName)}</div><p>${esc(lastBuyer.snippet)}</p></div>`
+      : DB.mailState[d.id] === 'loading' || (d.emails > 0 && !DB.mailState[d.id]) ? loadingLine('emails') : DB.mailState[d.id] && DB.mailState[d.id].err ? `<div class="secterr">${esc(DB.mailState[d.id].err)}</div>` : '<p class="muted" style="margin:0">No emails from the buyer are linked to this deal.</p>'}</div>
+    <div class="sect"><h3>Next step</h3>${d.next ? `<p style="margin:0"><b>${esc(TYPEL[d.next.type] || 'Activity')}:</b> ${esc(d.next.subject)} · ${fmtW(d.next.due)}${d.next.dueTime ? ' ' + esc(d.next.dueTime) : ''} · ${esc(userName(d.next.owner))}</p>` : `<p class="muted" style="margin:0">Nothing scheduled. <button class="linkbtn" data-tab="update">Schedule one</button></p>`}
+      ${d.overdue.length ? `<div class="warnrow">${I.warn}<div><b>${d.overdue.length} overdue</b><p>${d.overdue.slice(0, 3).map(a => esc(a.subject) + ' (' + fmtS(a.due) + ')').join(' · ')}</p></div></div>` : ''}</div>
+    ${d.status === 'open' ? `<div class="sect"><h3>Deal checks <span class="sub">Every "no" needs an owner and a date</span></h3>${checksHTML(d, true)}
+      ${miss.length ? `<ul class="bul">${miss.slice(0, 4).map(c => `<li><b>${esc(c[1])}.</b> ${esc(ADVICE[c[0]])}</li>`).join('')}</ul>` : '<p class="muted" style="margin:0">All eight checks pass.</p>'}</div>` : ''}`;
 }
 function scoreHTML(d){
-  if (!isOpen(d)) return `<div class="empty">Closed deals aren't scored.</div>`;
-  const lab = d.score >= 70 ? 'High' : d.score >= 40 ? 'Medium' : 'Low';
-  const c = d.score >= 70 ? 'good' : d.score >= 40 ? 'neutral' : 'bad';
-  return `<div class="sect"><div class="eyebrow">Deal likelihood score</div><div style="display:flex;align-items:center;gap:12px"><span class="pill ${c}" style="font-size:14px;padding:4px 12px">${lab}</span><span style="font:800 34px var(--f-display)" class="num">${d.score}</span><span class="muted">out of 100</span></div>
-    <p class="muted" style="margin:0;font-size:13px">Starts at 20, then adds or subtracts points for each signal below.</p></div>
-    <div class="sect"><h3>What moves this score</h3>${d.factors.map(([l, v, why]) => {
-      const pct = Math.min(50, Math.abs(v) / 30 * 50);
-      return `<div class="fac"><div><div>${esc(l)}</div><div class="faint" style="font-size:12px">${esc(why)}</div></div>
-        <div class="bar"><span class="mid"></span><i style="${v >= 0 ? `left:50%;width:${pct}%;background:var(--good)` : `right:50%;width:${pct}%;background:var(--bad)`}"></i></div>
-        <b style="color:${v >= 0 ? 'var(--good)' : 'var(--bad)'}">${v > 0 ? '+' : ''}${v}</b></div>`; }).join('')}</div>`;
+  if (d.status !== 'open') return `<div class="empty">Closed deals aren't scored.</div>`;
+  const lab = d.score >= 70 ? 'High' : d.score >= 40 ? 'Medium' : 'Low', c = d.score >= 70 ? 'good' : d.score >= 40 ? 'neutral' : 'bad';
+  return `<div class="sect"><div class="eyebrow">Deal score</div><div style="display:flex;align-items:center;gap:12px"><span class="pill ${c}" style="font-size:14px;padding:4px 12px">${lab}</span><span style="font:800 34px var(--f-display)" class="num">${d.score}</span><span class="muted">out of 100</span></div>
+    <p class="muted" style="margin:0;font-size:13px">Starts at 14 and adds or subtracts points for each signal below, all read from Pipedrive.${d.mailLoaded ? '' : ' Email history is still loading, so buyer engagement is estimated.'}</p></div>
+    <div class="sect"><h3>What moves this score</h3>${d.factors.map(([l, v, why]) => { const pct = Math.min(50, Math.abs(v) / 24 * 50);
+      return `<div class="fac"><div><div>${esc(l)}</div><div class="faint" style="font-size:12px">${esc(why)}</div></div><div class="bar"><span class="mid"></span><i style="${v >= 0 ? `left:50%;width:${pct}%;background:var(--good)` : `right:50%;width:${pct}%;background:var(--bad)`}"></i></div><b style="color:${v >= 0 ? 'var(--good)' : 'var(--bad)'}">${v > 0 ? '+' : ''}${v}</b></div>`; }).join('')}</div>`;
 }
 function contactsHTML(d){
-  const have = new Set(d.contacts.filter(c => c[3] > 0).map(c => c[2]));
-  const missing = ['champ','eb','tech'].filter(r => !have.has(r));
-  return `${missing.length && isOpen(d) ? `<div class="warnrow">${I.warn}<div><b>Not engaged yet: ${missing.map(r => ROLE[r]).join(', ')}</b><p>Multithread before late stage. Ask your champion who else weighs in.</p></div></div>` : ''}
-    <div class="sect">${d.contacts.map(([n, t, r, k]) => {
-      const lt = d.acts.find(a => a.who === n && a.dir === 'in');
-      return `<div class="contact"><div class="avatar">${initials(n)}</div><div class="who"><b>${esc(n)}</b><span>${esc(t)} · ${ROLE[r]}</span>
-        <div class="faint" style="font-size:12px">${k ? `${k} touches in 30 days${lt ? ` · last replied ${fmtS(lt.day)}` : ''}` : 'Never engaged'}</div></div>
-        <div class="eng" aria-label="Engagement ${Math.min(5, Math.ceil(k / 3))} of 5">${[1,2,3,4,5].map(i => `<i class="${i <= Math.ceil(k / 3) ? 'on' : ''}" style="height:${4 + i * 3}px"></i>`).join('')}</div></div>`; }).join('')}</div>`;
+  const dp = DB.dealPersons[d.id];
+  if (!dp) return loadingLine('contacts');
+  if (dp.err) return `<div class="secterr">${esc(dp.err)}</div>`;
+  const mails = Array.isArray(DB.mail[d.id]) ? DB.mail[d.id] : [];
+  const stats = {};
+  mails.forEach(m => m.buyers.forEach(b => { const k = (b.email || '').toLowerCase(); stats[k] = stats[k] || {n:0, sent:0, last:null, name:b.name, email:b.email}; stats[k].n++; if (m.fromEmail.toLowerCase() === k){ stats[k].sent++; stats[k].last = Math.max(stats[k].last ?? -9999, m.day); } }));
+  const known = new Set();
+  const row = (name, sub, reach, st) => `<div class="contact"><div class="avatar">${esc(initials(name))}</div><div class="who"><b>${esc(name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}<div class="reach">${esc(reach)}</div>
+    <div class="faint" style="font-size:12px">${st ? `On ${st.n} email${st.n > 1 ? 's' : ''} · sent ${st.sent}${st.last != null ? ` · last wrote ${fmtS(st.last)}` : ''}` : 'Not on any linked email'}</div></div>
+    <div class="eng">${[1,2,3,4,5].map(i => `<i class="${st && i <= Math.min(5, Math.ceil(st.sent / 2)) ? 'on' : ''}" style="height:${4 + i * 3}px"></i>`).join('')}</div></div>`;
+  const people = dp.map(p => { const em = (p.emails || []).find(e => e.primary) || (p.emails || [])[0]; const ph = (p.phones || []).find(e => e.primary) || (p.phones || [])[0];
+    const k = em ? String(em.value).toLowerCase() : ''; known.add(k); return row(p.name, p.id === d.person ? 'Primary contact' : 'Linked in Pipedrive', [em && em.value, ph && ph.value].filter(Boolean).join(' · '), stats[k]); });
+  const extra = Object.entries(stats).filter(([k]) => !known.has(k)).sort((a, b) => b[1].sent - a[1].sent).slice(0, 12).map(([k, st]) => row(st.name, 'On emails, not linked in Pipedrive', st.email, st));
+  return `${d.buyerCount <= 1 && d.status === 'open' ? `<div class="warnrow">${I.warn}<div><b>Single-threaded</b><p>${esc(ADVICE.C)}</p></div></div>` : ''}
+    <div class="sect">${people.join('') || '<p class="muted" style="margin:0">No people are linked to this deal.</p>'}</div>
+    ${extra.length ? `<div class="sect"><h3>Also on the email threads</h3>${extra.join('')}</div>` : ''}`;
 }
-const TYPEI = {email:'email', call:'phone', meeting:'meeting', linkedin:'linkedin', crm:'crm'};
-const TYPEL = {email:'Email', call:'Call', meeting:'Meeting', linkedin:'LinkedIn'};
+function warningsHTML(d){ return d.warn.length ? d.warn.map(([h, p]) => `<div class="warnrow">${I.warn}<div><b>${esc(h)}</b><p>${esc(p)}</p></div></div>`).join('') : `<div class="empty">No warnings on this deal.</div>`; }
+function feed(d){
+  const items = [];
+  d.acts.forEach(a => items.push({k:a.type, day:a.done ? (a.doneAt ?? a.due) : a.due, at:0, a}));
+  const m = DB.mail[d.id]; if (Array.isArray(m)) m.forEach(x => items.push({k:'mail', day:x.day, at:x.at, m:x}));
+  const n = DB.notes[d.id]; if (Array.isArray(n)) n.forEach(x => items.push({k:'note', day:x.day, at:0, n:x}));
+  return items.filter(i => i.day != null).sort((a, b) => b.day - a.day || b.at - a.at);
+}
 function activityHTML(d){
   const f = S.feed;
-  const list = d.acts.filter(a => f === 'all' || (f === 'email' && a.type === 'email') || (f === 'talk' && (a.type === 'call' || a.type === 'meeting')) || (f === 'crm' && a.type === 'crm'));
-  let last = null, out = `<div class="seg" role="group" aria-label="Filter activity">${[['all','All'],['email','Emails'],['talk','Calls & meetings'],['crm','CRM changes']].map(([k, l]) => `<button data-feed="${k}" aria-pressed="${f === k}">${l}</button>`).join('')}</div>`;
-  for (const a of list){
-    if (a.day !== last){ out += `<div class="feed-day">${a.day === 0 ? 'Today' : a.day === -1 ? 'Yesterday' : fmtW(a.day)}</div>`; last = a.day; }
-    if (a.type === 'crm') out += `<div class="ev crm">${I.crm}<span><b>CRM:</b> ${esc(a.text)}${a.from ? ` <span class="pill neutral">${esc(a.from)}</span> → <span class="pill stage">${esc(a.to)}</span>` : ''}</span></div>`;
-    else out += `<div class="ev ${a.red ? 'red' : ''}"><div class="h">${I[TYPEI[a.type]]}<span>${esc(a.subj)}</span><span class="t">${a.dir === 'in' ? 'From buyer' : 'From your team'}${a.dur ? ` · ${a.dur} min` : ''}</span></div>
-      <div class="who">${esc(a.who)}, ${esc(a.whoTitle)}</div>${a.text ? `<p>${esc(a.text)}</p>` : ''}${a.red ? `<div><span class="pill bad">${I.flag} Red flag: delay language</span></div>` : ''}</div>`;
+  const list = feed(d).filter(i => f === 'all' || (f === 'email' && i.k === 'mail') || (f === 'talk' && (i.k === 'call' || i.k === 'meeting')) || (f === 'notes' && i.k === 'note') || (f === 'tasks' && ['task','deadline','email','lunch'].includes(i.k)));
+  let last = null, out = `<div class="seg" role="group" aria-label="Filter activity">${[['all','All'],['email','Emails'],['talk','Calls & meetings'],['tasks','Tasks'],['notes','Notes']].map(([k, l]) => `<button data-feed="${k}" aria-pressed="${f === k}">${l}</button>`).join('')}</div>`;
+  const ms = DB.mailState[d.id];
+  if (ms === 'loading' || (d.emails > 0 && !ms)) out += `<div>${loadingLine('emails')}</div>`;
+  else if (ms && ms.err) out += `<div class="secterr">${esc(ms.err)}</div>`;
+  if (DB.notes[d.id] && DB.notes[d.id].err) out += `<div class="secterr">${esc(DB.notes[d.id].err)}</div>`;
+  for (const i of list.slice(0, 120)){
+    if (i.day !== last){ out += `<div class="feed-day">${i.day === 0 ? 'Today' : i.day === -1 ? 'Yesterday' : i.day === 1 ? 'Tomorrow' : fmtW(i.day)}</div>`; last = i.day; }
+    if (i.m) out += `<div class="ev"><div class="h">${I.email}<span>${esc(i.m.subject)}</span><span class="t">${i.m.internal ? 'From your team' : 'From buyer'}</span></div><div class="who">${esc(i.m.fromName)}</div>${i.m.snippet ? `<p>${esc(i.m.snippet)}</p>` : ''}</div>`;
+    else if (i.n) out += `<div class="ev"><div class="h">${I.note}<span>Note</span><span class="t">${esc(userName(i.n.by))}</span></div><p>${esc(i.n.text)}</p></div>`;
+    else { const a = i.a; out += `<div class="ev"><div class="h">${TYPEI(a.type)}<span>${esc(a.subject)}</span><span class="t">${a.done ? 'Done' : a.due < 0 ? 'Overdue' : 'Scheduled'}${a.outcome ? ' · ' + esc(a.outcome) : ''}</span></div>
+      <div class="who">${esc(TYPEL[a.type] || 'Activity')} · ${esc(userName(a.owner))}${a.people.length ? ' with ' + esc(a.people.map(p => DB.persons[p] ? DB.persons[p].name : '').filter(Boolean).join(', ')) : ''}</div>${a.note ? `<p>${esc(a.note)}</p>` : ''}</div>`; }
   }
-  return out + (list.length ? '' : `<div class="empty">Nothing here in the last 30 days.</div>`);
+  return out + (list.length ? '' : `<div class="empty">Nothing here yet.</div>`);
 }
-const EVID = {s1b:'"We put a rough number on it after the last incident."', s1c:'Buyer answered all three drill questions: want to buy, when, and how.', s2b:'"This is in our top three for the first half."',
-  s3a:'The economic buyer joined and asked about contract length.', s3b:'Agreed on three steps: technical review, reference call, exec readout.', s3c:'Champion asked for the close plan to share with procurement.',
-  s4a:'Champion edited the ROI model in the shared doc.', s4b:'"The cost of waiting is higher than the price."', s5a:'Buyer accepted the pricing with annual payments.', s5b:'Security review booked; legal redlines due next week.'};
-function evidence(d, c, st){
-  const src = d.acts.find(a => a.type === 'meeting' || a.type === 'call');
-  const where = src ? `${src.subj}, ${fmtS(src.day)}` : 'rep notes';
-  const quote = c.id === 's1a' ? `"${d.pain}"` : c.id === 's1b' && d.impact ? `"${d.impact}"` : c.id === 's2a' && d.why ? `"${d.why}"` : EVID[c.id] || '';
-  return st === 'met' ? `Confirmed from ${where}. ${quote}` : st === 'ai' ? `AI found this in ${where}: ${quote}` : 'No evidence yet.';
+function updateHTML(d){
+  const pipe = DB.pipes.find(p => p.id === d.pipe) || {stages:[]};
+  const F = S.form[d.id] || {};
+  const msg = (k) => F[k] ? `<div class="${F[k].ok ? 'ok' : 'err'}">${esc(F[k].text)}</div>` : '';
+  return `<form class="form sect" id="dealForm"><h3 class="full">Deal</h3>
+      <label>Stage<select id="f-stage">${pipe.stages.map(s => `<option value="${s.id}" ${d.stageId === s.id ? 'selected' : ''}>${esc(s.name)} (${s.deal_probability ?? 0}%)</option>`).join('')}</select></label>
+      <label>Status<select id="f-status"><option value="open" ${d.status === 'open' ? 'selected' : ''}>Open</option><option value="won" ${d.status === 'won' ? 'selected' : ''}>Won</option><option value="lost" ${d.status === 'lost' ? 'selected' : ''}>Lost</option></select></label>
+      <label>Value (USD)<input id="f-value" inputmode="decimal" value="${d.value || ''}" placeholder="e.g. 48000"></label>
+      <label>Expected close date<input id="f-close" type="date" value="${d.close != null ? toISO(d.close) : ''}"></label>
+      <label class="full">Lost reason (only when status is Lost)<select id="f-lost"><option value="">—</option>${DB.lostReasons.map(r => `<option ${d.lostReason === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
+      ${msg('deal')}<div class="full" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn primary" type="submit" ${S.saving ? 'disabled' : ''}>Save to Pipedrive</button><span class="note">Commit stages need an expected close date.</span></div></form>
+    <form class="form sect" id="actForm"><h3 class="full">Schedule next step</h3>
+      <label>Type<select id="a-type">${['call','meeting','task','email','deadline'].map(t => `<option value="${t}">${TYPEL[t]}</option>`).join('')}</select></label>
+      <label>Date<input id="a-date" type="date" value="${toISO(1)}"></label>
+      <label class="full">Subject<input id="a-subj" placeholder="e.g. Site walk with the yard manager"></label>
+      <label>Time (optional)<input id="a-time" type="time"></label><label>Owner${ownerSelect('a-owner', DB.me.id, '')}</label>
+      ${msg('act')}<div class="full"><button class="btn primary" type="submit" ${S.saving ? 'disabled' : ''}>Add to Pipedrive</button></div></form>
+    <form class="form sect" id="noteForm"><h3 class="full">Add a note</h3>
+      <label class="full">Note<textarea id="n-text" placeholder="What did you learn?"></textarea></label>
+      ${msg('note')}<div class="full"><button class="btn primary" type="submit" ${S.saving ? 'disabled' : ''}>Add note to Pipedrive</button></div></form>`;
 }
-function gatesHTML(d){
-  const cur = isOpen(d) ? d.stage : 6;
-  return [1,2,3,4,5].map(s => {
-    const cs = CRIT.filter(c => c.stage === s);
-    const met = cs.filter(c => d.cs[c.id] === 'met').length;
-    return `<div class="sect"><h3>S${s} ${STAGES[s]} <span class="sub">${met} of ${cs.length} exit criteria met${s === cur ? ' · current stage' : ''}</span></h3>
-      ${cs.map(c => { const st = d.cs[c.id]; return `<div class="gate"><span class="st ${st}">${st === 'met' ? I.check : st === 'ai' ? I.spark : ''}</span>
-        <div><div>${esc(c.label)}</div><div class="ev2">${esc(evidence(d, c, st))}</div></div>
-        ${st === 'ai' ? `<button class="btn" data-confirm="${c.id}">Confirm</button>` : st === 'missing' && s <= cur ? `<span class="pill warn">Needed</span>` : ''}</div>`; }).join('')}</div>`;
-  }).join('');
-}
-function crmHTML(d){
-  if (!isOpen(d)) return `<div class="empty">This deal is closed.</div>`;
-  return `<form class="form" id="crmForm">
-    <label>Stage<select id="f-stage">${[1,2,3,4,5].map(s => `<option value="${s}" ${d.stage === s ? 'selected' : ''}>S${s} ${STAGES[s]}</option>`).join('')}<option value="won">Closed won</option><option value="lost">Closed lost</option></select></label>
-    <label>Forecast category<select id="f-cat">${Object.entries(CATS).map(([k, l]) => `<option value="${k}" ${d.cat === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    <label>Amount (USD)<input id="f-amt" inputmode="numeric" value="${d.amt}"></label>
-    <label>Close date<input id="f-close" type="date" value="${toISO(d.close)}"></label>
-    <label>Next meeting<input id="f-next" type="date" value="${d.next != null ? toISO(d.next) : ''}"></label>
-    <label>Next step<input id="f-step" value="${esc(d.step || '')}"></label>
-    ${S.formErr ? `<div class="err">${esc(S.formErr)}</div>` : ''}
-    <div class="full" style="display:flex;gap:10px;align-items:center"><button class="btn primary" type="submit">Save to CRM</button><span class="note">Commit requires S5 with every exit criterion met.</span></div></form>`;
+async function write(dealId, key, tool, input, okText){
+  S.saving = true; S.form[dealId] = {...(S.form[dealId] || {}), [key]:null}; renderDBody();
+  try { await call(tool, input, {write:true}); S.form[dealId][key] = {ok:true, text:okText}; toast(okText); S.saving = false; await refreshDeal(dealId); return true; }
+  catch (e) {
+    const ambiguous = !e || ['server_unavailable','upstream_error','cancelled'].includes(e.code);
+    S.form[dealId][key] = {ok:false, text: ambiguous ? "Pipedrive didn't confirm the save. Click Refresh to check before trying again." : errMsg(e)};
+    S.saving = false; renderDBody(); return false;
+  }
 }
 
-/* ---------- Ask: answered by Claude when this view allows it, otherwise from the record ---------- */
-let samplePromise = null;
-function getSample(){ if (!samplePromise) samplePromise = (window.claude && window.claude.use) ? window.claude.use('sample').catch(() => null) : Promise.resolve(null); return samplePromise; }
-let sampleOff = false;
+/* ---------- Ask (Claude) ---------- */
+let samplePromise = null, sampleOff = false;
+const getSample = () => samplePromise || (samplePromise = (window.claude && window.claude.use) ? window.claude.use('sample').catch(() => null) : Promise.resolve(null));
 function dealRecord(d){
-  const lines = [`Account: ${d.co}`, `Deal: ${d.prod}`, `Owner: ${REP[d.rep].name}`, `Amount: ${moneyFull(d.amt)}`, `Stage: ${STAGE_SHORT[d.stage]}`,
-    `Forecast category: ${isOpen(d) ? CATS[d.cat] : '-'}`, `Close date: ${fmtD(d.close)}`, `Next meeting: ${d.next == null ? 'none booked' : fmtD(d.next)}`,
-    `Deal score: ${d.score ?? 'closed'}`, `Problem: ${d.pain}`, `Impact: ${d.impact || 'not quantified'}`, `Why now: ${d.why || 'not documented'}`, `Rep's next step: ${d.step || '-'}`,
-    'Contacts:', ...d.contacts.map(c => `- ${c[0]}, ${c[1]} (${ROLE[c[2]]}), ${c[3]} touches in 30 days`),
-    'Warnings:', ...(d.warn.length ? d.warn.map(w => `- ${w[0]}`) : ['- none']),
-    'Exit criteria:', ...CRIT.map(c => `- S${c.stage} ${c.label}: ${d.cs[c.id] === 'ai' ? 'AI found evidence, unconfirmed' : d.cs[c.id]}`),
-    'Activity, newest first:', ...d.acts.slice(0, 40).map(a => a.type === 'crm' ? `- ${fmtS(a.day)} CRM: ${a.text}${a.from ? ` ${a.from} -> ${a.to}` : ''}` :
-      `- ${fmtS(a.day)} ${TYPEL[a.type]} ${a.dir === 'in' ? 'from' : 'to'} ${a.who}: ${a.subj}${a.text ? ` - ${a.text}` : ''}${a.red ? ' [RED FLAG]' : ''}`)];
-  return lines.join('\n');
+  const L = [`Deal: ${d.title}`, `Account: ${orgName(d) || '-'}`, `Owner: ${userName(d.owner)}`, `Pipeline / stage: ${pipeName(d.pipe)} / ${d.stageName} (${d.prob}%)`, `Status: ${d.status}`,
+    `Value: ${d.value ? moneyFull(d.value) : 'not set'}`, `Expected close: ${d.close != null ? fmtD(d.close) : 'not set'}`, `In stage since: ${fmtD(d.stageSince)}`,
+    ...Object.entries(CF_NAMES).filter(([k]) => d.cf[k] != null).map(([k, n]) => `${n}: ${d.cf[k]}`),
+    `Next activity: ${d.next ? `${TYPEL[d.next.type]} "${d.next.subject}" on ${fmtD(d.next.due)}` : 'none'}`,
+    `Buyer contacts engaged: ${d.buyerNames.join(', ') || 'none'}`,
+    'Warnings:', ...(d.warn.length ? d.warn.map(w => '- ' + w[0]) : ['- none']),
+    'Deal checks:', ...d.checks.map(c => `- ${c[1]}: ${c[2] === 'met' ? 'yes' : 'no'}`),
+    'Emails, newest first:', ...((Array.isArray(DB.mail[d.id]) ? DB.mail[d.id] : []).slice(0, 30).map(m => `- ${fmtS(m.day)} ${m.internal ? 'from our team' : 'from buyer'} (${m.fromName}): ${m.subject} - ${m.snippet}`)),
+    'Activities:', ...d.acts.slice().sort((a, b) => (b.doneAt ?? b.due ?? 0) - (a.doneAt ?? a.due ?? 0)).slice(0, 30).map(a => `- ${fmtS(a.done ? a.doneAt : a.due)} ${TYPEL[a.type]} ${a.done ? 'done' : 'scheduled'}: ${a.subject}${a.outcome ? ' [' + a.outcome + ']' : ''}${a.note ? ' - ' + clip(a.note, 300) : ''}`),
+    'Notes:', ...((Array.isArray(DB.notes[d.id]) ? DB.notes[d.id] : []).slice(0, 15).map(n => `- ${fmtS(n.day)}: ${clip(n.text, 500)}`))];
+  return L.join('\n');
 }
 function localAnswer(d, q){
-  const ql = q.toLowerCase();
-  const wk = d.acts.filter(a => a.day >= -7);
-  if (ql.includes('since last week') || ql.includes('happened')) {
-    const ins = wk.filter(a => a.dir === 'in'), outs = wk.filter(a => a.dir === 'out');
-    const out = [`${outs.length} touches from your team and ${ins.length} from the buyer in the last 7 days.`];
-    wk.filter(a => a.type === 'meeting' || a.red || a.type === 'crm').slice(0, 4).forEach(a => out.push(a.type === 'crm' ? `${fmtS(a.day)}: CRM ${a.text.toLowerCase()}${a.from ? ` (${a.from} → ${a.to})` : ''}.` : a.red ? `${fmtS(a.day)}: ${a.who} emailed "${a.subj}" with delay language: "${a.text.slice(0, 110)}…"` : `${fmtS(a.day)}: ${a.subj} with ${a.who}.`));
-    out.push(d.next == null ? 'There is no next meeting booked.' : `Next meeting: ${fmtD(d.next)}.`);
-    return out;
+  const ql = q.toLowerCase(), mails = Array.isArray(DB.mail[d.id]) ? DB.mail[d.id] : [];
+  if (ql.includes('since last week') || ql.includes('happened')){
+    const wk = feed(d).filter(i => i.day >= -7 && i.day <= 0);
+    if (!wk.length) return ['Nothing logged on this deal in the last 7 days.', d.next ? `Next: ${d.next.subject} on ${fmtD(d.next.due)}.` : 'No next activity is scheduled.'];
+    return wk.slice(0, 6).map(i => i.m ? `${fmtS(i.day)}: email "${i.m.subject}" from ${i.m.fromName}.` : i.n ? `${fmtS(i.day)}: note: ${clip(i.n.text, 140)}` : `${fmtS(i.day)}: ${TYPEL[i.a.type]} "${i.a.subject}"${i.a.done ? ' done' : ' scheduled'}.`);
   }
-  if (ql.includes('risk') || ql.includes('push')) return d.warn.length ? d.warn.map(w => `${w[0]}. ${w[1]}`) : ['No risk signals right now. Score is ' + d.score + '.'];
-  if (ql.includes('engage') || ql.includes('who')) {
-    const no = d.contacts.filter(c => c[3] === 0);
-    const have = new Set(d.contacts.filter(c => c[3] > 0).map(c => c[2]));
-    const out = no.map(c => `${c[0]} (${c[1]}, ${ROLE[c[2]]}) has never engaged.`);
-    ['eb','tech'].filter(r => !have.has(r) && !d.contacts.some(c => c[2] === r)).forEach(r => out.push(`No ${ROLE[r].toLowerCase()} is on the deal at all.`));
-    return out.length ? out : ['Every contact on the deal has engaged in the last 30 days.'];
-  }
-  if (ql.includes('pricing') || ql.includes('price')) {
-    const p = d.acts.filter(a => /pric|CFO|breakdown/i.test(a.subj + a.text));
-    return p.length ? p.slice(0, 4).map(a => `${fmtS(a.day)}: ${a.subj}. ${a.text}`) : ['No pricing discussion is recorded in the last 30 days.'];
-  }
-  if (ql.includes('skeptical') || ql.includes('hesitate')) {
-    const out = [];
-    if (!d.impact) out.push("You haven't shown me what this costs us today. I can't justify a number I can't compare to anything.");
-    if (!d.why) out.push("Nothing forces this decision now. Why wouldn't I revisit it next year?");
-    if (d.cs.s3a !== 'met') out.push("I haven't met you. My team is asking me to sign something I haven't evaluated.");
-    if (d.cs.s4a !== 'met') out.push('There is no business case in my terms: payback, risk avoided, and what we stop paying for.');
-    out.push('I need proof you can run this for a company like ours. Who can I call?');
-    return out;
-  }
-  const miss = d.lr.filter(x => x[2] !== 'met');
-  return [d.step, ...miss.slice(0, 3).map(x => `${x[1]}: ${NEXT_ADVICE[x[0]]}`)].filter(Boolean);
+  if (ql.includes('risk')) return d.warn.length ? d.warn.map(w => `${w[0]}. ${w[1]}`) : ['No warning signals right now.'];
+  if (ql.includes('engaged') || ql.includes('buyer side')){ const out = []; const dp = Array.isArray(DB.dealPersons[d.id]) ? DB.dealPersons[d.id] : [];
+    dp.forEach(p => { const em = ((p.emails || [])[0] || {}).value; if (em && !mails.some(m => m.fromEmail.toLowerCase() === String(em).toLowerCase())) out.push(`${p.name} is linked but has not written on any email.`); });
+    return out.length ? out : ['Everyone linked to the deal has written at least once, or nobody is linked yet.']; }
+  if (ql.includes('pric') || ql.includes('scope')){ const p = mails.filter(m => /price|pricing|quote|proposal|scope|sow|cost/i.test(m.subject + ' ' + m.snippet)); return p.length ? p.slice(0, 5).map(m => `${fmtS(m.day)} ${m.fromName}: ${m.subject}. ${clip(m.snippet, 160)}`) : ['No emails about pricing or scope are linked to this deal.']; }
+  return d.checks.filter(c => c[2] !== 'met').slice(0, 4).map(c => `${c[1]}: ${ADVICE[c[0]]}`).concat(d.checks.every(c => c[2] === 'met') ? ['All deal checks pass. Keep the next step dated.'] : []);
 }
 async function ask(q){
   q = q.trim(); if (!q) return;
-  const d = DEAL[S.deal];
-  S.asked = [...S.asked.filter(x => x !== q), q]; S.showSugg = false;
-  S.answer = {q, deal:d.id, status:'thinking', text:'', note:''};
-  renderDrawer();
+  const d = DB.deal[S.deal]; if (!d) return;
+  S.asked = [...S.asked.filter(x => x !== q), q].slice(-8); lsSet('rr.asked', S.asked); S.showSugg = false;
+  S.answer = {q, deal:d.id, status:'thinking', text:'', note:''}; renderDrawer();
+  await loadDealExtras(d.id);
   const sample = sampleOff ? null : await getSample();
   if (!S.answer || S.answer.q !== q) return;
-  if (!sample){ S.answer.status = 'local'; S.answer.lines = localAnswer(d, q); S.answer.note = 'Answered from the deal record. Live AI answers run when this page is opened in Claude with AI access allowed.'; return renderAnswer(); }
+  if (!sample){ Object.assign(S.answer, {status:'local', lines:localAnswer(d, q), note:'Answered from the deal record. AI answers run when this page is open in Claude.'}); return renderAnswer(); }
   const ctl = new AbortController(); S.answer.ctl = ctl; renderAnswer();
-  const prompt = `You are the deal assistant inside Ramped Revenue, a sales CRM for a cybersecurity services company. Answer the rep's question using only the deal record below. Be specific and cite dates and names from the record. If the record does not hold the answer, say what is missing. Reply with 3 to 6 short lines, each starting with "- ". No headings and no bold.
+  const prompt = `You are the deal assistant inside Ramped Revenue, the CRM view RAMPED Security's sales team uses on top of Pipedrive. RAMPED sells site security (perimeter, fencing, cameras and monitoring) to yards, data centers and multi-site operators. Answer the rep's question using only the deal record below. Cite dates and names from the record. If the record does not hold the answer, say what is missing. Reply with 3 to 6 short lines, each starting with "- ". No headings and no bold.
 
-The team's sales process: stages are buyer agreements (S1 Problem, S2 Priority, S3 Power & Evaluation, S4 Value, S5 Commercial & Vendor Approval). Commit requires S5 with the close plan dated through signature. Omit applies when there is no next step on the calendar or the buyer stopped responding for 14+ days.
+The team's playbook: stages are buyer agreements; forecast Commit only with a dated close and a scheduled next step; multithread before late stage; Omit deals with no next step and no buyer reply in 14+ days.
 
 Today is ${fmtD(0)}.
 
@@ -1031,410 +1019,289 @@ QUESTION: ${q}`;
   } catch (e) {
     if (!S.answer || S.answer.ctl !== ctl) return;
     const code = e && e.code;
-    if (['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(code)){ sampleOff = true; S.answer.status = 'local'; S.answer.lines = localAnswer(d, q); S.answer.note = 'AI answers are off for this view, so this comes from the deal record.'; }
+    if (['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(code)){ sampleOff = true; Object.assign(S.answer, {status:'local', lines:localAnswer(d, q), note:'AI answers are off for this view, so this comes from the deal record.'}); }
     else if (code === 'cancelled'){ S.answer.status = 'done'; S.answer.text = e.text || S.answer.text; S.answer.note = 'Stopped.'; }
-    else { S.answer.status = 'done'; S.answer.text = e.text || ''; S.answer.note = code === 'rate_limited' ? 'Too many questions at once. Try again in a minute.' : "The answer didn't finish. Ask again to retry."; if (!S.answer.text){ S.answer.status = 'local'; S.answer.lines = localAnswer(d, q); } }
+    else if (code === 'refused'){ Object.assign(S.answer, {status:'done', text:'', note:'Claude declined this question. Try asking it a different way.'}); }
+    else { S.answer.status = 'done'; S.answer.text = e.text || ''; S.answer.note = code === 'rate_limited' ? 'Too many questions at once. Try again in a minute.' : "The answer didn't finish. Ask again to retry.";
+      if (!S.answer.text) Object.assign(S.answer, {status:'local', lines:localAnswer(d, q)}); }
     renderAnswer();
   }
 }
 function renderAnswer(){
   const b = $('#dbody'); if (!b || !S.answer) return;
-  const a = S.answer, d = DEAL[a.deal];
+  const a = S.answer, d = DB.deal[a.deal];
   b.innerHTML = `<button class="linkbtn" data-act="backDeal">${I.back} Back to deal</button>
-    <div class="answer"><div class="q" id="ansQ"></div><div class="src"><span class="ai-tag">${I.spark} Ramped AI</span> · covers ${esc(d.co)}, ${fmtS(-30)} to ${fmtS(0)}</div>
-    <div class="body" id="ansBody"></div><div class="note" id="ansNote"></div>
-    ${a.status === 'thinking' || a.status === 'streaming' ? `<div><button class="btn" data-act="stopAsk">Stop</button></div>` : ''}</div>`;
-  $('#ansQ').textContent = a.q;
-  paintAnswer();
+    <div class="answer"><div class="q" id="ansQ"></div><div class="src"><span class="ai-tag">${I.spark} Ramped AI</span> · reads this deal's Pipedrive emails, activities and notes</div>
+    <div class="body" id="ansBody"></div><div class="note" id="ansNote"></div>${a.status === 'thinking' || a.status === 'streaming' ? `<div><button class="btn" data-act="stopAsk">Stop</button></div>` : ''}</div>`;
+  $('#ansQ').textContent = a.q; paintAnswer();
 }
 function paintAnswer(){
   const a = S.answer, body = $('#ansBody'); if (!body || !a) return;
   body.replaceChildren();
-  if (a.status === 'thinking'){ body.innerHTML = '<span class="thinking"><i></i><i></i><i></i> Reading calls and emails…</span>'; return; }
+  if (a.status === 'thinking'){ body.innerHTML = '<span class="thinking"><i></i><i></i><i></i> Reading emails, activities and notes…</span>'; return; }
   const lines = a.status === 'local' ? a.lines : a.text.split('\n').map(s => s.trim()).filter(Boolean);
   const ul = document.createElement('ul');
-  for (let l of lines){ l = String(l).replace(/^[-*•]\s*/, '').replace(/\*\*(.+?)\*\*/g, '$1'); const li = document.createElement('li'); li.textContent = l; ul.append(li); }
-  body.append(ul);
-  $('#ansNote').textContent = a.note || '';
+  for (let l of lines){ const li = document.createElement('li'); li.textContent = String(l).replace(/^[-*•]\s*/, '').replace(/\*\*(.+?)\*\*/g, '$1'); ul.append(li); }
+  body.append(ul); $('#ansNote').textContent = a.note || '';
 }
 
 /* ---------- forecast ---------- */
-function parseMoney(s){ const m = String(s).trim().toLowerCase().replace(/[$,\s]/g, '').match(/^(\d+(?:\.\d+)?)([km]?)$/); if (!m) return null; return Math.round(parseFloat(m[1]) * (m[2] === 'm' ? 1e6 : m[2] === 'k' ? 1e3 : 1)); }
-function callCell(key, val, crm, n){
-  const editing = S.editing === key;
-  return `<div class="callv">${editing ? `<input id="editIn" data-key="${key}" value="${money(val)}" aria-label="Your call">` : `<button class="big" data-edit="${key}" title="Click to change your call">${moneyFull(val)}</button>`}
-    <span class="sm">CRM ${money(crm)}${n != null ? ` (${n})` : ''}</span></div>`;
-}
 function renderForecast(){
-  const rows = REPS.map(r => ({r, n:crmNums(r.id), c:S.repCalls[r.id]}));
-  const tot = k => rows.reduce((s, x) => s + x.n[k], 0);
-  const quota = REPS.reduce((s, r) => s + r.quota, 0), won = tot('won');
-  const rollC = rows.reduce((s, x) => s + x.c.commit, 0), rollB = rows.reduce((s, x) => s + x.c.best, 0), ai = tot('ai');
-  const fri = (5 - T0.getDay() + 7) % 7 || 7;
-  const att = (w, q) => `<div class="att"><div class="row"><span><b>${money(w)}</b> (${Math.round(w / q * 100)}%)</span><span>${money(q)}</span></div><div class="meter"><i style="width:${Math.min(100, w / q * 100)}%"></i></div></div>`;
-  const cov = (open, gap) => `<div class="callv"><span style="font-weight:600">${gap > 0 ? (open / gap).toFixed(1) + 'x' : 'Target hit'}</span><span class="sm">${money(open)} open</span></div>`;
-  const aiCell = (v, commit) => { const dlt = commit - v; return `<div class="callv"><span style="font-weight:600">${moneyFull(round5k(v))}</span><span class="delta ${dlt > 0 ? 'down' : 'up'}">${dlt > 0 ? `Commit is ${money(dlt)} above` : `Commit is ${money(-dlt)} below`}</span></div>`; };
-  $('#view').innerHTML = `<div class="toolbar"><div class="team-chip"><div class="avatar">${initials(MANAGER.name)}</div><div><b>${MANAGER.name}'s team</b><span>${MANAGER.title}</span></div></div>
-      <span class="pill neutral">Forecast for ${QTR.label}</span><div style="flex:1"></div><div class="banner"><i></i>Your quarterly forecast call is due ${fmtW(fri)}</div></div>
-    <div class="tbl-wrap"><table class="fc"><thead><tr><th>Team</th><th>Target attainment</th><th>Pipeline coverage</th><th>Commit</th><th>Best case</th><th>AI projection</th></tr></thead><tbody>
-      <tr class="mgr"><td><div class="who2"><div class="avatar">${initials(MANAGER.name)}</div><div><b>Your call</b><span>${MANAGER.name}</span></div></div></td>
-        <td>${att(won, quota)}</td><td>${cov(tot('open'), quota - won)}</td>
-        <td>${callCell('mgr:commit', S.mgrCall.commit, tot('commit'))}</td><td>${callCell('mgr:best', S.mgrCall.best, tot('best'))}</td><td>${aiCell(ai, S.mgrCall.commit)}</td></tr>
-      <tr class="roll"><td colspan="3">Team rollup of rep calls</td><td>${moneyFull(rollC)}</td><td>${moneyFull(rollB)}</td><td>AI: won + open × score</td></tr>
-      ${rows.map(({r, n, c}) => `<tr><td><div class="who2"><div class="avatar">${initials(r.name)}</div><div><b>${esc(r.name)}</b><span>${esc(r.title)}</span></div></div></td>
-        <td>${att(n.won, r.quota)}</td><td>${cov(n.open, r.quota - n.won)}</td>
-        <td>${callCell(r.id + ':commit', c.commit, n.commit, n.nCommit)}</td><td>${callCell(r.id + ':best', c.best, n.best, n.nBest)}</td><td>${aiCell(n.ai, c.commit)}</td></tr>`).join('')}
+  const targets = lsGet('rr.targets', {});
+  const owners = Object.keys(DB.users);
+  const rows = owners.map(uid => { const ds = DB.deals.filter(d => String(d.owner) === uid);
+    const open = ds.filter(d => d.status === 'open'), sum = a => a.reduce((s, d) => s + d.value, 0);
+    const won = sum(ds.filter(d => d.status === 'won' && d.won != null && d.won >= QTR.start && d.won <= QTR.end));
+    const inQ = open.filter(d => d.close == null || d.close <= QTR.end);
+    return {uid, name:DB.users[uid], won, commit:sum(inQ.filter(d => d.cat === 'commit')), best:sum(inQ.filter(d => d.cat === 'best')), pipeline:sum(inQ.filter(d => d.cat === 'pipeline')),
+      nC:inQ.filter(d => d.cat === 'commit').length, nB:inQ.filter(d => d.cat === 'best').length, nP:inQ.filter(d => d.cat === 'pipeline').length,
+      weighted:inQ.reduce((s, d) => s + d.value * d.prob / 100, 0), ai:inQ.reduce((s, d) => s + d.value * (d.score || 0) / 100, 0), target:+targets[uid] || 0}; })
+    .filter(r => r.won || r.commit || r.best || r.pipeline || r.target);
+  const tot = k => rows.reduce((s, r) => s + r[k], 0);
+  const cell = (v, n) => `<div class="callv"><span style="font-weight:600">${moneyFull(v)}</span>${n != null ? `<span class="sm">${n} deal${n === 1 ? '' : 's'}</span>` : ''}</div>`;
+  const att = r => r.target ? `<div class="att"><div class="row"><span><b>${money(r.won)}</b> (${Math.round(r.won / r.target * 100)}%)</span><button class="linkbtn" data-target="${r.uid}">${money(r.target)}</button></div><div class="meter"><i style="width:${Math.min(100, r.won / r.target * 100)}%"></i></div></div>`
+    : `<div class="callv"><span style="font-weight:600">${moneyFull(r.won)}</span><button class="linkbtn" data-target="${r.uid}" style="font-size:12px">Set target</button></div>`;
+  $('#view').innerHTML = `<div class="toolbar"><span class="pill neutral">Forecast for ${QTR.label}</span><div style="flex:1"></div>${statusLine()}</div>
+    <div class="tbl-wrap"><table class="fc"><thead><tr><th>Owner</th><th>Won this quarter</th><th>Commit</th><th>Best case</th><th>Pipeline</th><th>Weighted</th><th>AI projection</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td><div class="who2"><div class="avatar">${esc(initials(r.name))}</div><div><b>${esc(r.name)}</b><span>${String(r.uid) === String(DB.me.id) ? 'You' : 'Team member'}</span></div></div></td>
+        <td>${S.editTarget === r.uid ? `<div class="callv"><input id="targetIn" data-uid="${r.uid}" value="${r.target ? money(r.target) : ''}" placeholder="e.g. 250K" aria-label="Quarter target"></div>` : att(r)}</td>
+        <td>${cell(r.commit, r.nC)}</td><td>${cell(r.best, r.nB)}</td><td>${cell(r.pipeline, r.nP)}</td><td>${cell(r.weighted)}</td>
+        <td><div class="callv"><span style="font-weight:600">${moneyFull(r.won + r.ai)}</span><span class="sm">won + open × score</span></div></td></tr>`).join('')}
+      <tr class="roll"><td>Team total</td><td>${moneyFull(tot('won'))}</td><td>${moneyFull(tot('commit'))}</td><td>${moneyFull(tot('best'))}</td><td>${moneyFull(tot('pipeline'))}</td><td>${moneyFull(tot('weighted'))}</td><td>${moneyFull(tot('won') + tot('ai'))}</td></tr>
     </tbody></table></div>
-    <p class="note">Big numbers are each person's call and can be edited. "CRM" is what the deals add up to: Commit = closed won + open Commit deals; Best case adds Best-case deals. Example data.</p>`;
-  const inp = $('#editIn'); if (inp){ inp.focus(); inp.select(); }
+    <p class="note">Open deals count when their expected close date falls in ${QTR.label} or is not set. Weighted = value × stage probability. Targets are saved in this browser only.</p>`;
+  const ti = $('#targetIn'); if (ti){ ti.focus(); ti.select(); }
 }
-function saveEdit(inp){
-  const v = parseMoney(inp.value), key = inp.dataset.key; S.editing = null;
-  if (v != null){ const [who, k] = key.split(':'); if (who === 'mgr') S.mgrCall[k] = v; else S.repCalls[who][k] = v; toast('Forecast call saved'); }
-  else toast('Enter an amount like 250K or 250000');
-  renderForecast();
-}
+function parseMoney(s){ const m = String(s).trim().toLowerCase().replace(/[$,\s]/g, '').match(/^(\d+(?:\.\d+)?)([km]?)$/); if (!m) return null; return Math.round(parseFloat(m[1]) * (m[2] === 'm' ? 1e6 : m[2] === 'k' ? 1e3 : 1)); }
+function saveTarget(inp){ const v = inp.value.trim() === '' ? 0 : parseMoney(inp.value); S.editTarget = null; if (v == null){ toast('Enter an amount like 250K'); } else { const t = lsGet('rr.targets', {}); t[inp.dataset.uid] = v; lsSet('rr.targets', t); } renderForecast(); }
 
 /* ---------- dashboards ---------- */
 function renderDashboards(){
-  const reps = S.rep === 'all' ? REPS : [REP[S.rep]], DS = repDeals();
-  const quota = reps.reduce((s, r) => s + r.quota, 0);
-  const won = DS.filter(d => d.stage === 'won').reduce((s, d) => s + d.amt, 0);
-  const open = DS.filter(isOpen), openAmt = open.reduce((s, d) => s + d.amt, 0);
-  const created = DS.filter(d => d.created >= QTR.start).reduce((s, d) => s + d.amt, 0), createGoal = round5k(quota * 1.1);
-  const teamCall = S.rep === 'all' ? S.mgrCall.commit : S.repCalls[S.rep].commit;
-  const gap = quota - won;
-  const commitOpen = open.filter(d => d.cat === 'commit').reduce((s, d) => s + d.amt, 0), bestOpen = open.filter(d => d.cat === 'best').reduce((s, d) => s + d.amt, 0);
-  const aiNow = won + open.reduce((s, d) => s + d.amt * d.score / 100, 0);
-  // weekly history (example)
-  const g = rng(7), W = 8, hist = [];
-  for (let i = 0; i < W; i++){ const f = (i + 1) / W, last = i === W - 1;
-    const w = last ? won : won * (.3 + .7 * Math.pow(f, 1.4)), c = last ? commitOpen : commitOpen * (1.35 - .35 * f) * (.92 + g() * .16), b = last ? bestOpen : bestOpen * (1.2 - .2 * f) * (.9 + g() * .2);
-    hist.push({w, c, b, ai: last ? aiNow : w + (aiNow - won) * (c + b) / Math.max(1, commitOpen + bestOpen), team: last ? teamCall : w + c * (.93 + g() * .1), label: fmtS(-7 * (W - 1 - i))}); }
-  // trend chart
-  const cw = 640, ch = 300, pl = 56, pr = 70, pt = 16, pb = 34, iw = cw - pl - pr, ih = ch - pt - pb;
-  const maxV = Math.max(quota, ...hist.map(h => h.w + h.c + h.b)) * 1.08;
-  const y = v => pt + ih - v / maxV * ih, bw = iw / W * .56, x = i => pl + iw / W * (i + .5);
-  const raw = maxV / 4, p10 = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].find(m => m * p10 >= raw) * p10;
-  const ticks = []; for (let v = 0; v <= maxV; v += step) ticks.push(v);
-  const se = S.series;
-  let svg = `<svg viewBox="0 0 ${cw} ${ch}" role="img" aria-label="Weekly forecast trend">`;
-  ticks.forEach(t => svg += `<line x1="${pl}" x2="${cw - pr}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${pl - 8}" y="${y(t) + 4}" text-anchor="end">${money(t)}</text>`);
-  hist.forEach((h, i) => { let base = 0; [['w','won','--c-won'],['c','commit','--c-commit'],['b','best','--c-best']].forEach(([k, s, col]) => { if (!se[s]) return; const v = h[k]; svg += `<rect x="${x(i) - bw / 2}" y="${y(base + v)}" width="${bw}" height="${Math.max(0, y(base) - y(base + v))}" fill="var(${col})" rx="2"><title>${h.label}: ${s} ${money(v)}</title></rect>`; base += v; });
-    svg += `<text x="${x(i)}" y="${ch - 12}" text-anchor="middle">${h.label}</text>`; });
-  svg += `<line x1="${pl}" x2="${cw - pr}" y1="${y(quota)}" y2="${y(quota)}" stroke="var(--fg)" stroke-dasharray="4 4" opacity=".55"/><text x="${cw - pr + 8}" y="${y(quota) - 3}" class="val">Target</text><text x="${cw - pr + 8}" y="${y(quota) + 12}">${money(quota)}</text>`;
-  [['ai','--c-ai'],['team','--c-team']].forEach(([k, col]) => { if (!se[k]) return;
-    svg += `<polyline fill="none" stroke="var(${col})" stroke-width="2.5" points="${hist.map((h, i) => `${x(i)},${y(h[k])}`).join(' ')}"/>`;
-    hist.forEach((h, i) => svg += `<circle cx="${x(i)}" cy="${y(h[k])}" r="${i === W - 1 ? 5 : 3.5}" fill="var(--surface)" stroke="var(${col})" stroke-width="2.5"><title>${h.label}: ${k === 'ai' ? 'AI projection' : 'Team forecast'} ${money(h[k])}</title></circle>`);
-  });
+  const scope = DB.deals.filter(inScope), open = scope.filter(d => d.status === 'open');
+  const won = scope.filter(d => d.status === 'won' && d.won != null && d.won >= QTR.start), lost = scope.filter(d => d.status === 'lost' && d.lost != null && d.lost >= QTR.start);
+  const created = scope.filter(d => d.add != null && d.add >= QTR.start);
+  const sum = a => a.reduce((s, d) => s + d.value, 0);
+  const weighted = open.reduce((s, d) => s + d.value * d.prob / 100, 0);
+  const winRate = won.length + lost.length ? Math.round(won.length / (won.length + lost.length) * 100) : null;
+  const pipe = DB.pipes.find(p => p.id === S.pipe) || {stages:[]};
+  const st = pipe.stages.map(s => { const ds = open.filter(d => d.stageId === s.id); return {s, n:ds.length, v:sum(ds)}; });
+  const maxN = Math.max(1, ...st.map(x => x.n));
+  // weekly completed activity by type, last 8 weeks
+  const W = 8, types = [['call','Calls','--c-commit'],['meeting','Meetings','--c-won'],['email','Emails','--c-ai'],['task','Tasks','--c-best']];
+  const acts = DB.acts.filter(a => a.done && a.doneAt != null && a.doneAt > -W * 7 && (S.owner === 'all' || String(a.owner) === String(S.owner)));
+  const wk = Array.from({length:W}, (_, i) => { const lo = -7 * (W - i) + 1, hi = -7 * (W - 1 - i); const c = {}; types.forEach(([t]) => c[t] = acts.filter(a => (a.type === t || (t === 'task' && !['call','meeting','email'].includes(a.type))) && a.doneAt >= lo && a.doneAt <= hi).length); return {lo, hi, c, tot:Object.values(c).reduce((s, x) => s + x, 0)}; });
+  const cw = 640, ch = 260, pl = 36, pr = 10, pt = 12, pb = 30, iw = cw - pl - pr, ih = ch - pt - pb;
+  const maxV = Math.max(4, ...wk.map(w => w.tot)); const raw = maxV / 4, p10 = 10 ** Math.floor(Math.log10(raw)), step = Math.max(1, [1,2,2.5,5,10].find(m => m * p10 >= raw) * p10);
+  const top = Math.ceil(maxV / step) * step, y = v => pt + ih - v / top * ih, bw = iw / W * .58, x = i => pl + iw / W * (i + .5);
+  let svg = `<svg viewBox="0 0 ${cw} ${ch}" role="img" aria-label="Completed activities per week">`;
+  for (let v = 0; v <= top; v += step) svg += `<line x1="${pl}" x2="${cw - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  wk.forEach((w, i) => { let base = 0; types.forEach(([t, l, col]) => { const v = w.c[t]; if (!v) return; svg += `<rect x="${x(i) - bw / 2}" y="${y(base + v)}" width="${bw}" height="${y(base) - y(base + v)}" fill="var(${col})" rx="2"><title>${fmtS(w.lo)}–${fmtS(w.hi)}: ${v} ${l.toLowerCase()}</title></rect>`; base += v; });
+    if (w.tot) svg += `<text x="${x(i)}" y="${y(w.tot) - 5}" text-anchor="middle" class="val">${w.tot}</text>`;
+    svg += `<text x="${x(i)}" y="${ch - 10}" text-anchor="middle">${fmtS(w.lo)}</text>`; });
   svg += `</svg>`;
-  // waterfall
-  const lost = DS.filter(d => d.stage === 'lost' && d.close >= -7).reduce((s, d) => s + d.amt, 0);
-  const pushed = DS.filter(d => d.pushed).reduce((s, d) => s + d.amt, 0);
-  const dec = DS.reduce((s, d) => s + (d.dec || 0), 0);
-  const nw = DS.filter(d => isOpen(d) && d.created >= -7).reduce((s, d) => s + d.amt, 0);
-  const post = openAmt, pre = post + lost + pushed + dec - nw;
-  const steps = [['Last week', pre, 'tot'], ['Closed lost', -lost], ['Pushed out', -pushed], ['Decreased', -dec], ['New deals', nw], ['This week', post, 'tot']];
-  const ww = 420, wh = 300, wl = 10, wr = 10, wt = 26, wb = 40, wi = ww - wl - wr, whh = wh - wt - wb;
-  const wmax = Math.max(pre, post) * 1.05, wmin = Math.max(0, Math.min(pre, post) - (lost + pushed + dec) * 1.6);
-  const wy = v => wt + whh - (v - wmin) / (wmax - wmin) * whh, sw = wi / steps.length, bw2 = sw * .58;
-  let run = 0, wsvg = `<svg viewBox="0 0 ${ww} ${wh}" role="img" aria-label="Pipeline changes in the last week">`;
-  steps.forEach(([l, v, t], i) => { const cx = wl + sw * (i + .5); let y0, y1, col;
-    if (t === 'tot'){ y0 = wy(wmin); y1 = wy(v); col = 'var(--c-won)'; run = v; }
-    else { const a = run, b2 = run + v; y0 = wy(Math.min(a, b2)); y1 = wy(Math.max(a, b2)); col = v < 0 ? 'var(--bad)' : 'var(--good)'; run = b2; }
-    const top = Math.min(y0, y1), h = Math.max(2, Math.abs(y0 - y1));
-    wsvg += `<rect x="${cx - bw2 / 2}" y="${top}" width="${bw2}" height="${h}" rx="2" fill="${col}"/>`;
-    wsvg += `<text x="${cx}" y="${top - 7}" text-anchor="middle" class="val">${t === 'tot' ? money(v) : (v < 0 ? '−' : '+') + money(Math.abs(v))}</text>`;
-    wsvg += `<text x="${cx}" y="${wh - 22}" text-anchor="middle">${l.split(' ')[0]}</text><text x="${cx}" y="${wh - 9}" text-anchor="middle">${l.split(' ')[1] || ''}</text>`;
-    if (i < steps.length - 1) wsvg += `<line x1="${cx + bw2 / 2}" x2="${cx + sw - bw2 / 2}" y1="${wy(run)}" y2="${wy(run)}" stroke="var(--faint)" stroke-dasharray="3 3"/>`; });
-  wsvg += `</svg>`;
-  const risky = open.filter(d => d.warn.length).sort((a, b) => b.amt - a.amt).slice(0, 5);
-  const lg = [['won','Closed won','--c-won'],['commit','Commit','--c-commit'],['best','Best case','--c-best'],['ai','AI projection','--c-ai'],['team','Team forecast','--c-team']];
-  $('#view').innerHTML = `${teamBar()}<div class="kpis">
-    <div class="card kpi"><span class="l">Booking attainment</span><span class="v">${money(won)}</span><div class="meter"><i style="width:${Math.min(100, won / quota * 100)}%"></i></div><span class="s">${Math.round(won / quota * 100)}% of ${money(quota)} target</span></div>
-    <div class="card kpi"><span class="l">Gap to target</span><span class="v">${money(gap)}</span><span class="s">${QTR.end} days left in ${QTR.label}</span></div>
-    <div class="card kpi"><span class="l">Coverage</span><div class="pair"><div><span class="v">${gap > 0 ? (openAmt / gap).toFixed(1) + 'x' : '—'}</span><div class="s">Coverage of gap</div></div><div><span class="v">${money(openAmt)}</span><div class="s">Open pipeline (${open.length})</div></div></div></div>
-    <div class="card kpi"><span class="l">Pipeline created</span><span class="v">${money(created)}</span><div class="meter"><i style="width:${Math.min(100, created / createGoal * 100)}%"></i></div><span class="s">of ${money(createGoal)} goal this quarter</span></div></div>
-    <div class="dash2"><div class="card chartcard"><h2>How is the forecast trending?</h2>
-      <div class="chk">${lg.map(([k, l, c]) => `<label><input type="checkbox" data-series="${k}" ${se[k] ? 'checked' : ''} hidden><span class="sw" style="background:${se[k] ? `var(${c})` : 'transparent'};box-shadow:inset 0 0 0 2px var(${c})"></span>${l}</label>`).join('')}</div>${svg}
-      <p class="note">Weekly snapshots. The last point is live from the deals; earlier weeks are example history.</p></div>
-      <div class="card chartcard"><h2>Pipeline changes in the last week</h2>${wsvg}</div></div>
-    <div class="card chartcard"><h2>Biggest deals at risk</h2><div class="risklist">${risky.map(d => `<button class="risk" data-open="${d.id}"><div><b>${esc(d.co)}</b><span>${esc(d.warn[0][0])}${d.warn.length > 1 ? ` · +${d.warn.length - 1} more` : ''}</span></div>${scoreBadge(d)}<b class="num">${money(d.amt)}</b></button>`).join('')}</div></div>`;
+  const reasons = {}; scope.filter(d => d.status === 'lost').forEach(d => { const r = d.lostReason || 'No reason given'; reasons[r] = (reasons[r] || 0) + 1; });
+  const rs = Object.entries(reasons).sort((a, b) => b[1] - a[1]), maxR = Math.max(1, ...rs.map(r => r[1]));
+  const risky = open.filter(d => d.warn.length).sort((a, b) => b.value - a.value || b.warn.length - a.warn.length).slice(0, 6);
+  $('#view').innerHTML = `<div class="toolbar">${pipeSelect()}${ownerSelect('ownerSel', S.owner)}<span class="pill neutral">${QTR.label}</span><div style="flex:1"></div>${statusLine()}</div>
+    <div class="kpis">
+      <div class="card kpi"><span class="l">Won this quarter</span><span class="v">${money(sum(won))}</span><span class="s">${won.length} deal${won.length === 1 ? '' : 's'}${winRate != null ? ` · ${winRate}% win rate` : ''}</span></div>
+      <div class="card kpi"><span class="l">Open pipeline</span><span class="v">${money(sum(open))}</span><span class="s">${open.length} open deal${open.length === 1 ? '' : 's'}${open.filter(d => !d.value).length ? ` · ${open.filter(d => !d.value).length} with no value` : ''}</span></div>
+      <div class="card kpi"><span class="l">Weighted pipeline</span><span class="v">${money(weighted)}</span><span class="s">Value × stage probability</span></div>
+      <div class="card kpi"><span class="l">Created this quarter</span><span class="v">${created.length}</span><span class="s">${money(sum(created))} in new deals</span></div></div>
+    <div class="dash2"><div class="card chartcard"><h2>Completed activities per week</h2>
+      <div class="chk">${types.map(([t, l, c]) => `<span><span class="sw" style="background:var(${c})"></span> ${l}</span>`).join('')}</div>${acts.length ? svg : '<div class="empty">No completed activities in the last 8 weeks.</div>'}</div>
+      <div class="card chartcard"><h2>Open deals by stage</h2><div class="funnel">${st.map(x => `<div class="frow"><span>${esc(x.s.name)}</span><div class="fb"><i style="width:${x.n / maxN * 100}%"></i></div><b>${x.n} · ${money(x.v)}</b></div>`).join('') || '<div class="empty">This pipeline has no stages.</div>'}</div></div></div>
+    <div class="dash2"><div class="card chartcard"><h2>Biggest open deals at risk</h2><div class="risklist">${risky.map(d => `<button class="risk" data-open="${d.id}"><div><b>${esc(d.title)}</b><span>${esc(d.warn[0][0])}${d.warn.length > 1 ? ` · +${d.warn.length - 1} more` : ''}</span></div>${scoreBadge(d)}<b class="num">${d.value ? money(d.value) : '—'}</b></button>`).join('') || '<div class="empty">No open deals with warnings.</div>'}</div></div>
+      <div class="card chartcard"><h2>Why deals were lost</h2><div class="funnel">${rs.map(([r, n]) => `<div class="frow"><span>${esc(r)}</span><div class="fb"><i style="width:${n / maxR * 100}%;background:var(--bad)"></i></div><b>${n}</b></div>`).join('') || '<div class="empty">No lost deals in this pipeline.</div>'}</div></div></div>`;
 }
 
-/* ---------- calls ---------- */
-function buildCalls(){
-  const out = [];
-  for (const d of DEALS){ const ms = d.acts.filter(a => a.type === 'meeting').slice(0, 2);
-    ms.forEach((a, i) => { const r = rng(hash(d.id + i)); out.push({id:`${d.id}-${i}`, deal:d, act:a, dur:(a.dur || 30) * 60 + Math.floor(r() * 59), talk:REP[d.rep].talk + (r() - .5) * .12, seed:hash(d.id + 'c' + i)}); }); }
-  return out.sort((a, b) => b.act.day - a.act.day);
-}
-const CALLS = buildCalls();
-const CALL = Object.fromEntries(CALLS.map(c => [c.id, c]));
-const QUESTIONS = [
-  ['Did the AE open with a PPO agenda (purpose, plan, outcome)?', 'ppo'],
-  ["Did the AE get the problem in the buyer's own words?", 'pain'],
-  ['Did the AE quantify the impact?', 'impact'],
-  ['Did the AE document a dated why-now?', 'why'],
-  ['Did the AE run the 5-Minute Drill (want to buy, when, how)?', 'drill'],
-  ['Did the AE identify the economic buyer?', 'eb'],
-];
-function transcript(c){
-  const d = c.deal, b = c.act.who, rep = REP[d.rep].name, eb = d.contacts.find(x => x[2] === 'eb');
-  const L = [
-    [0,'rep',`Thanks for making time, ${first(b)}. Quick agenda: the purpose is to understand how ${d.co} handles this today, the plan is about 25 minutes of questions and one short walkthrough, and the outcome is deciding together whether a deeper look makes sense. Does that work?`],
-    [20,'buyer',"Works for me. I'll need something I can take to leadership."],
-    [38,'rep','Walk me through what happens today. Where does it break?'],
-    [52,'buyer',`Honestly? ${d.pain}`],
-    [90,'rep','To what extent has that cost you something real? Even a rough number helps.'],
-    [104,'buyer', d.impact || "Hard to say. We haven't put a number on it."],
-    [140,'rep','Why solve this now instead of next year?'],
-    [152,'buyer', d.why || "There's no hard deadline yet, to be honest."],
-    [190,'rep','Who else weighs in on a decision like this?'],
-    [204,'buyer', eb ? `${eb[0]}, our ${eb[1]}, signs anything this size.` : "I'm not sure yet who would sign. Probably finance."],
-    [240,'rep',`Three direct questions. Do you want to fix this, when does it need to be live, and how does ${d.co} buy something like this?`],
-    [258,'buyer','Yes, we want to fix it. Timing follows the deadline I mentioned. Security review, then legal, then signature.'],
-    [300,'rep',"Then let's put that in a close plan. I'll send a draft today and we'll review it live on the next call."],
-    [330,'buyer','Sounds good. Send it over.'],
-  ];
-  const k = c.dur / 345;
-  return L.map(([t, s, txt]) => ({t:Math.round(t * k), s, who: s === 'rep' ? rep : b, txt}));
-}
-function callScores(c){
-  const r = rng(c.seed), d = c.deal, base = d.score == null ? 4 : d.score >= 70 ? 4 : d.score >= 40 ? 3 : 2;
-  const adj = {ppo:1, pain:0, impact: d.impact ? 0 : -2, why: d.why ? 0 : -2, drill:0, eb: d.contacts.some(x => x[2] === 'eb' && x[3] > 0) ? 0 : -2};
-  return QUESTIONS.map(([q, k]) => { const ov = S.scoreEdits[c.id + ':' + k]; return ov || Math.max(1, Math.min(5, base + adj[k] + (r() < .3 ? 1 : r() < .2 ? -1 : 0))); });
-}
-function aiAnswer(c, k){
-  const d = c.deal, b = c.act.who, rep = first(REP[d.rep].name), eb = d.contacts.find(x => x[2] === 'eb');
-  return {ppo:`${rep} stated purpose, plan and outcome in the first minute and asked ${first(b)} to confirm.`,
-    pain:`${first(b)} described it directly: "${d.pain}"`,
-    impact: d.impact ? `Impact was quantified: ${d.impact}` : `${rep} asked, but ${first(b)} could not put a number on it. Follow up with a cost-of-waiting question.`,
-    why: d.why ? `Why-now is dated: ${d.why}` : 'No dated event came up. The buyer said there is no hard deadline.',
-    drill:`${rep} asked all three questions together and got answers on intent, timing and the buying process.`,
-    eb: eb ? `${first(b)} named ${eb[0]} (${eb[1]}) as the signer.${eb[3] ? '' : ' They have not joined a call yet.'}` : 'The signer was not identified.'}[k];
-}
-const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-function stars(v, n = 5){ return `<span class="stars" aria-label="${v} of ${n}">${Array.from({length:n}, (_, i) => `<span class="${i < Math.round(v) ? '' : 'off'}">${I.star}</span>`).join('')}</span>`; }
-function renderCalls(){
-  if (S.call && CALL[S.call]) return renderCall(CALL[S.call]);
-  const list = CALLS.filter(c => (S.callsRep === 'all' || c.deal.rep === S.callsRep) && (!S.q || (c.deal.co + ' ' + c.act.who + ' ' + c.act.subj).toLowerCase().includes(S.q.toLowerCase())));
-  $('#view').innerHTML = `<div class="toolbar"><select class="sel" id="callsRep" aria-label="Rep">${['all', ...REPS.map(r => r.id)].map(id => `<option value="${id}" ${S.callsRep === id ? 'selected' : ''}>${id === 'all' ? 'All reps' : REP[id].name}</option>`).join('')}</select><span class="pill neutral">Last 30 days · ${list.length} recorded calls</span></div>
-    <div class="tbl-wrap"><table class="grid" style="min-width:900px"><thead><tr><th class="c-name">Call</th><th>Account</th><th>Rep</th><th>Date</th><th>Length</th><th>AI score</th><th>Talk ratio (rep / buyer)</th></tr></thead><tbody>
-    ${list.map(c => { const sc = callScores(c), avg = sc.reduce((a, b) => a + b, 0) / sc.length; return `<tr data-call="${c.id}" tabindex="0">
-      <td class="c-name"><div class="name"><b>${esc(c.act.subj)}</b><span>with ${esc(c.act.who)}</span></div></td><td>${esc(c.deal.co)}</td><td>${esc(REP[c.deal.rep].name)}</td>
-      <td class="num">${fmtS(c.act.day)}</td><td class="num">${mmss(c.dur)}</td><td>${stars(avg)} <span class="num muted">${avg.toFixed(1)}</span></td>
-      <td><div style="display:flex;align-items:center;gap:8px"><div class="ratio"><i style="width:${c.talk * 100}%"></i></div><span class="num ${c.talk > .6 ? 'past' : 'muted'}">${Math.round(c.talk * 100)}%</span></div></td></tr>`; }).join('')}
+/* ---------- activity log ---------- */
+function renderActivity(){
+  const list = DB.acts.filter(a => a.done && a.doneAt != null && a.doneAt >= -30 && (S.actType === 'all' || a.type === S.actType) && (S.actOwner === 'all' || String(a.owner) === String(S.actOwner)))
+    .filter(a => !S.q || [a.subject, a.note, a.deal && DB.deal[a.deal] ? DB.deal[a.deal].title : ''].join(' ').toLowerCase().includes(S.q.toLowerCase()))
+    .sort((a, b) => b.doneAt - a.doneAt);
+  const types = ['all','call','meeting','email','task'];
+  $('#view').innerHTML = `<div class="toolbar"><div class="seg" role="group" aria-label="Type">${types.map(t => `<button data-acttype="${t}" aria-pressed="${S.actType === t}">${t === 'all' ? 'All' : TYPEL[t] + 's'}</button>`).join('')}</div>${ownerSelect('actOwner', S.actOwner)}
+    <span class="pill neutral">Completed in the last 30 days · ${list.length}</span><div style="flex:1"></div>${statusLine()}</div>
+    <div class="tbl-wrap"><table class="grid" style="min-width:960px"><thead><tr><th class="c-name">Activity</th><th>Deal</th><th>With</th><th>Owner</th><th>Done</th><th>Outcome</th><th>Note</th></tr></thead><tbody>
+    ${list.slice(0, 300).map(a => { const d = a.deal && DB.deal[a.deal]; const who = a.people.map(p => DB.persons[p] ? DB.persons[p].name : '').filter(Boolean).join(', ');
+      return `<tr ${d ? `data-open="${d.id}" tabindex="0"` : ''}><td class="c-name"><div class="name"><b style="display:flex;gap:6px;align-items:center"><span style="width:16px;height:16px;display:inline-flex;color:var(--muted)">${TYPEI(a.type)}</span>${esc(a.subject)}</b><span>${esc(TYPEL[a.type] || 'Activity')}</span></div></td>
+      <td>${d ? esc(d.title) : '<span class="faint">—</span>'}</td><td>${esc(who) || '<span class="faint">—</span>'}</td><td>${esc(userName(a.owner))}</td><td class="num">${fmtS(a.doneAt)}</td>
+      <td>${a.outcome ? `<span class="pill ${a.outcome === 'Connected' || a.outcome === 'Completed' ? 'good' : a.outcome === 'No show' || a.outcome === 'Cancelled' ? 'bad' : 'neutral'}">${esc(a.outcome)}</span>` : '<span class="faint">—</span>'}</td>
+      <td style="white-space:normal;min-width:240px;max-width:420px;font-size:12.5px;color:var(--muted)">${esc(clip(a.note, 160))}</td></tr>`; }).join('') || `<tr><td colspan="7" class="empty">No completed activities match.</td></tr>`}
     </tbody></table></div>`;
 }
-let timer = null;
-function renderCall(c){
-  const tr = transcript(c), P = S.player, d = c.deal;
-  const sc = callScores(c), avg = sc.reduce((a, b) => a + b, 0) / sc.length;
-  const cur = tr.reduce((acc, l, i) => l.t <= P.t ? i : acc, 0);
-  const lanes = ['rep','buyer'].map(s => { const segs = tr.map((l, i) => l.s === s ? [l.t, (tr[i + 1] ? tr[i + 1].t : c.dur) * .97] : null).filter(Boolean);
-    return `<div class="spk"><b>${esc(s === 'rep' ? REP[d.rep].name : c.act.who)}</b><div class="lane">${segs.map(([a, b]) => `<i style="left:${a / c.dur * 100}%;width:${Math.max(.6, (b - a) / c.dur * 100)}%;background:var(${s === 'rep' ? '--rep' : '--buyer'})"></i>`).join('')}</div></div>`; }).join('');
-  const sp = tr[cur];
-  $('#view').innerHTML = `<button class="linkbtn" data-act="callsBack">${I.back} All calls</button>
-    <div class="toolbar"><div><h2 style="font-size:20px">${esc(c.act.subj)} · ${esc(d.co)}</h2><div class="muted" style="font-size:13px">${fmtW(c.act.day)} · ${mmss(c.dur)} · ${esc(REP[d.rep].name)} with ${esc(c.act.who)}, ${esc(c.act.whoTitle)}</div></div><div style="flex:1"></div><button class="btn" data-open="${d.id}">Open deal</button></div>
-    <div class="callgrid"><div class="card player">
-      <div class="video"><div class="bigav ${P.playing ? 'talk' : ''}" id="vav" style="background:var(${sp.s === 'rep' ? '--rep' : '--buyer'})">${initials(sp.who)}</div>
-        <span class="cap" id="vcap">${esc(sp.who)}</span><span class="rec"><i></i>Recorded</span></div>
-      <div class="ctrls"><button data-act="rate" id="rateBtn" aria-label="Playback speed">${P.rate}x</button><button data-act="back15" aria-label="Back 15 seconds">−15</button>
-        <button class="play" id="playBtn" data-act="play" aria-label="${P.playing ? 'Pause' : 'Play'}">${P.playing ? I.pause : I.play}</button><button data-act="fwd15" aria-label="Forward 15 seconds">+15</button></div>
-      <div><div class="scrub" id="scrub" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="${c.dur}" aria-valuenow="${Math.round(P.t)}" tabindex="0"><i id="scrubFill" style="width:${P.t / c.dur * 100}%"></i></div><div class="times"><span id="tNow">${mmss(P.t)}</span><span>${mmss(c.dur)}</span></div></div>
-      ${lanes}
-      <div class="transcript" id="trs">${tr.map((l, i) => `<button class="tl ${i === cur ? 'now' : ''}" data-seek="${l.t}" data-i="${i}"><span class="ts">${mmss(l.t)}</span><span><b style="color:var(${l.s === 'rep' ? '--rep' : '--buyer'})">${esc(l.who)}</b>${esc(l.txt)}</span></button>`).join('')}</div>
-    </div>
-    <div class="card scorecard"><div class="sum"><h2 style="font-size:19px">Discovery Call Scorecard</h2><span class="ai-tag">${I.spark} Scored by Ramped AI</span><div>${stars(avg)} <b class="num" style="font-size:18px;margin-left:6px">${avg.toFixed(1)}/5</b></div></div>
-      ${QUESTIONS.map(([q, k], i) => `<div class="qa"><div class="qq">${i + 1}. ${esc(q)}</div><div class="rate">${[1,2,3,4,5].map(n => `<button class="${n <= sc[i] ? 'on' : ''}" data-rate="${c.id}:${k}:${n}" aria-label="Score ${n}">${n}</button>`).join('')}${S.scoreEdits[c.id + ':' + k] ? '<span class="pill neutral" style="align-self:center">Edited by you</span>' : ''}</div>
-        <details class="aians"><summary>AI answer</summary><p>${esc(aiAnswer(c, k))}</p></details></div>`).join('')}
-    </div></div>`;
-  updatePlayer(c);
-}
-function updatePlayer(c){
-  const P = S.player, tr = transcript(c), cur = tr.reduce((acc, l, i) => l.t <= P.t ? i : acc, 0), sp = tr[cur];
-  const fill = $('#scrubFill'); if (!fill) return;
-  fill.style.width = (P.t / c.dur * 100) + '%'; $('#scrub').setAttribute('aria-valuenow', Math.round(P.t)); $('#tNow').textContent = mmss(P.t);
-  const av = $('#vav'); av.textContent = initials(sp.who); av.style.background = `var(${sp.s === 'rep' ? '--rep' : '--buyer'})`; av.classList.toggle('talk', P.playing); $('#vcap').textContent = sp.who;
-  const pb = $('#playBtn'); pb.innerHTML = P.playing ? I.pause : I.play; pb.setAttribute('aria-label', P.playing ? 'Pause' : 'Play');
-  $('#rateBtn').textContent = P.rate + 'x';
-  const trs = $('#trs'); let nowEl = null;
-  trs.querySelectorAll('.tl').forEach(el => { const on = +el.dataset.i === cur; el.classList.toggle('now', on); if (on) nowEl = el; });
-  if (nowEl && nowEl.dataset.i !== trs.dataset.cur){ trs.dataset.cur = nowEl.dataset.i; trs.scrollTop = nowEl.offsetTop - trs.offsetTop - 40; }
-}
-function seek(t){ const c = CALL[S.call]; S.player.t = Math.max(0, Math.min(c.dur, t)); updatePlayer(c); }
-function togglePlay(){ const P = S.player; P.playing = !P.playing; clearInterval(timer);
-  if (P.playing) timer = setInterval(() => { const c = CALL[S.call]; if (!c || S.view !== 'calls' || !$('#scrubFill')){ clearInterval(timer); P.playing = false; return; } P.t += .5 * P.rate; if (P.t >= c.dur){ P.t = c.dur; P.playing = false; clearInterval(timer); } updatePlayer(c); }, 500);
-  updatePlayer(CALL[S.call]); }
 
 /* ---------- to-dos ---------- */
-function buildTodos(repId){
-  const out = [];
-  for (const d of DEALS.filter(x => x.rep === repId && isOpen(x))){
-    const ch = d.contacts[0];
-    if (d.next == null) out.push({id:'nm-' + d.id, kind:'ai', title:'No next meeting', sub:`You have no upcoming meeting with ${ch[0]} at ${d.co}.`, due:0, deal:d.id});
-    const m = d.acts.find(a => a.type === 'meeting' && a.day >= -4);
-    if (m) out.push({id:'fu-' + d.id, kind:'ai', title:`Follow up with ${m.who}?`, who:m.who, sub:`You met ${m.day === 0 ? 'today' : `${-m.day} day${m.day === -1 ? '' : 's'} ago`}`, steps:[`Send the recap from ${m.subj.toLowerCase()}`, d.step, ...d.lr.filter(x => x[2] !== 'met').slice(0, 2).map(x => NEXT_ADVICE[x[0]])].filter(Boolean), due:1, deal:d.id});
-    if (d.acts.some(a => a.red && a.day >= -14)) out.push({id:'rf-' + d.id, kind:'ai', title:`Respond to the red flag from ${ch[0]}`, sub:`${d.co}: delay language in "${d.red.subj}"`, due:-1, deal:d.id});
-  }
-  const g = rng(hash(repId + 'seq'));
-  const seqs = ['Q1 Security Leaders Roundtable','Healthcare CISO outbound','Manufacturing OT outbound','Insurance renewal trigger','Inbound demo request follow-up'];
-  const people = ['Hershel Kramer, IT Director','Lena Ortiz, CISO','Ravi Shah, VP Infrastructure','Molly Cho, Head of IT','Ken Adams, COO','Tara Webb, Security Manager','Paul Rios, CTO','Jess Lowe, IT Manager','Omar Ali, Director of Compliance','Nina Park, VP Operations'];
-  const kinds = ['email','email','email','call','call','linkedin','linkedin','linkedin'];
-  for (let i = 0; i < 14; i++){ const k = kinds[Math.floor(g() * kinds.length)], p = people[Math.floor(g() * people.length)], st = 1 + Math.floor(g() * 6);
-    out.push({id:`sq-${repId}-${i}`, kind:k, title: k === 'email' ? `Send email to ${p.split(',')[0]}` : k === 'call' ? `Call ${p.split(',')[0]}` : `LinkedIn: connect with ${p.split(',')[0]}`, sub:`Step ${st} · ${seqs[Math.floor(g() * seqs.length)]} · ${p.split(', ')[1]}`, due:Math.floor(g() * 9) - 1}); }
-  return out.sort((a, b) => a.due - b.due);
+async function markDone(id, el){
+  const a = DB.acts.find(x => x.id === id); if (!a) return;
+  a.done = true; a.doneAt = 0; el.disabled = true; renderTodos();
+  try { await call('updateActivity', {id, done:true}, {write:true}); toast('Marked done in Pipedrive'); if (a.deal && DB.deal[a.deal]) derive(DB.deal[a.deal]); try { await mcp.invalidate(SERVER, 'getActivities'); } catch {} }
+  catch (e) { const amb = !e || ['server_unavailable','upstream_error','cancelled'].includes(e.code); if (!amb){ a.done = false; a.doneAt = null; } toast(amb ? "Pipedrive didn't confirm. Click Refresh to check." : errMsg(e)); }
+  renderTodos();
 }
 function renderTodos(){
-  const all = buildTodos(S.todoRep);
-  const tabs = [['all','All','todos'],['ai','Suggested','spark'],['email','Emails','email'],['call','Calls','phone'],['linkedin','LinkedIn','linkedin']];
-  const count = k => all.filter(t => (k === 'all' || t.kind === k) && !S.done.has(t.id)).length;
-  const list = all.filter(t => S.todoTab === 'all' || t.kind === S.todoTab);
-  const ic = {ai:I.spark, email:I.email, call:I.phone, linkedin:I.linkedin};
-  $('#view').innerHTML = `<div class="toolbar"><select class="sel" id="todoRep" aria-label="Whose to-dos">${REPS.map(r => `<option value="${r.id}" ${S.todoRep === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select><span class="pill neutral">${count('all')} open</span></div>
-    <div class="ttabs" role="tablist">${tabs.map(([k, l, i]) => `<button role="tab" data-todotab="${k}" aria-selected="${S.todoTab === k}">${k === 'ai' ? I.spark.replace('class="spark"', '') : I[i]}${l}<span class="c">${count(k)}</span></button>`).join('')}</div>
-    <div class="card">${list.map(t => { const done = S.done.has(t.id), open = S.stepsOpen.has(t.id); return `<div class="todo ${done ? 'done' : ''}">
-      <input type="checkbox" id="td-${t.id}" data-done="${t.id}" ${done ? 'checked' : ''} aria-label="Mark done: ${esc(t.title)}">
-      <div style="min-width:0"><div class="tt">${ic[t.kind]}<span>${esc(t.title)}</span></div>
-        <div class="ts">${esc(t.sub)}${t.steps ? ` · <button class="linkbtn" data-steps="${t.id}">${t.steps.length} next steps</button>` : ''}${t.deal ? ` · <button class="linkbtn" data-open="${t.deal}">Open deal</button>` : ''}</div>
-        ${t.steps && open ? `<ol class="steps">${t.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}</div>
-      <div class="due">Due<b class="${t.due < 0 && !done ? 'late' : ''}">${t.due < 0 ? 'Overdue · ' : ''}${fmtD(t.due)}</b></div></div>`; }).join('') || '<div class="empty">Nothing here.</div>'}</div>`;
+  const mine = DB.acts.filter(a => !a.done && String(a.owner) === String(S.todoOwner) && a.due != null);
+  const noNext = DB.deals.filter(d => d.status === 'open' && String(d.owner) === String(S.todoOwner) && !d.next && d.prob > 5);
+  const tabs = [['all','All','todos'],['call','Calls','call'],['meeting','Meetings','meeting'],['task','Tasks','task'],['email','Emails','email'],['suggest','No next step','spark']];
+  const count = k => k === 'suggest' ? noNext.length : mine.filter(a => k === 'all' || a.type === k || (k === 'task' && ['deadline','lunch'].includes(a.type))).length;
+  let body;
+  if (S.todoTab === 'suggest') body = noNext.sort((a, b) => b.value - a.value).map(d => `<div class="todo"><span class="avatar sm" style="background:var(--accent-soft)">${I.spark.replace('class="spark"', 'class="spark" style="color:var(--c-ai)"')}</span>
+      <div style="min-width:0"><div class="tt"><span>No next step on ${esc(d.title)}</span></div><div class="ts">${esc([orgName(d), d.stageName, d.value ? money(d.value) : ''].filter(Boolean).join(' · '))}${d.lastIn != null ? ` · last buyer email ${fmtS(d.lastIn)}` : ''}</div></div>
+      <div class="due"><button class="btn" data-schedule="${d.id}">Schedule</button></div></div>`).join('');
+  else body = mine.filter(a => S.todoTab === 'all' || a.type === S.todoTab || (S.todoTab === 'task' && ['deadline','lunch'].includes(a.type))).sort((a, b) => a.due - b.due).slice(0, 300).map(a => { const d = a.deal && DB.deal[a.deal];
+      return `<div class="todo"><input type="checkbox" id="td-${a.id}" data-done="${a.id}" aria-label="Mark done: ${esc(a.subject)}">
+      <div style="min-width:0"><div class="tt">${TYPEI(a.type)}<span>${esc(a.subject)}</span></div>
+        <div class="ts">${d ? `<button class="linkbtn" data-open="${d.id}">${esc(d.title)}</button>` : ''}${a.people.length ? ' · ' + esc(a.people.map(p => DB.persons[p] ? DB.persons[p].name : '').filter(Boolean).join(', ')) : ''}${a.note ? ' · ' + esc(clip(a.note, 120)) : ''}</div></div>
+      <div class="due">Due<b class="${a.due < 0 ? 'late' : ''}">${a.due < 0 ? 'Overdue · ' : ''}${fmtD(a.due)}${a.dueTime ? ' ' + esc(a.dueTime) : ''}</b></div></div>`; }).join('');
+  $('#view').innerHTML = `<div class="toolbar">${ownerSelect('todoOwner', S.todoOwner, '')}<span class="pill neutral">${count('all')} open</span><div style="flex:1"></div>${statusLine()}</div>
+    <div class="ttabs" role="tablist">${tabs.map(([k, l, i]) => `<button role="tab" data-todotab="${k}" aria-selected="${S.todoTab === k}">${k === 'suggest' ? I.spark.replace('class="spark"', '') : I[i]}${l}<span class="c">${count(k)}</span></button>`).join('')}</div>
+    <div class="card">${body || `<div class="empty">${S.todoTab === 'suggest' ? 'Every open deal has a next step.' : 'Nothing to do here.'}</div>`}</div>
+    <p class="note">Checking a box marks the activity done in Pipedrive.</p>`;
 }
 
-/* ---------- team analytics ---------- */
+/* ---------- team ---------- */
 function renderTeam(){
-  const rows = REPS.map(r => { const cs = CALLS.filter(c => c.deal.rep === r.id); const sc = cs.map(c => { const s = callScores(c); return s.reduce((a, b) => a + b, 0) / s.length; });
-    return {r, dials:r.dials, rate:r.connects / r.dials, pos:r.pos, mtgs:r.mtgs, talk:r.talk, score: sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : 0}; });
-  const k = S.teamSort; rows.sort((a, b) => b[k] - a[k]);
-  const h = (l, key) => `<th><button data-tsort="${key}" ${k === key ? 'data-dir="-1"' : ''}>${l}</button></th>`;
-  $('#view').innerHTML = `<div class="toolbar"><div class="team-chip"><div class="avatar">${initials(MANAGER.name)}</div><div><b>${MANAGER.name}'s team</b><span>${MANAGER.title}</span></div></div><span class="pill neutral">Last 30 days</span></div>
-    <div class="tbl-wrap"><table class="fc" style="min-width:1000px"><thead><tr><th>Rep</th>${h('Dialer calls','dials')}${h('Connect rate','rate')}${h('Connected call outcomes','pos')}${h('Meetings booked','mtgs')}${h('Talk ratio','talk')}${h('Avg call score','score')}</tr></thead><tbody>
-    ${rows.map(x => `<tr><td><div class="who2"><div class="avatar">${initials(x.r.name)}</div><div><b>${esc(x.r.name)}</b><span>${esc(x.r.title)}</span></div></div></td>
-      <td class="bigtxt">${x.dials}</td><td class="num">${Math.round(x.rate * 100)}%<div class="faint" style="font-size:12px">${x.r.connects} connected</div></td>
-      <td><div class="outc"><div class="row"><span>${Math.round(x.pos * 100)}% positive</span><span>${Math.round((1 - x.pos) * 100)}% negative</span></div><div class="bar"><i style="width:${x.pos * 100}%"></i></div></div></td>
-      <td class="bigtxt">${x.mtgs}</td><td class="num ${x.talk > .6 ? 'past' : ''}">${Math.round(x.talk * 100)}%</td><td>${x.score ? `${stars(x.score)} <span class="num muted">${x.score.toFixed(1)}</span>` : '—'}</td></tr>`).join('')}
+  const rows = Object.keys(DB.users).map(uid => { const a = DB.acts.filter(x => String(x.owner) === uid && x.done && x.doneAt != null && x.doneAt >= -30);
+    const calls = a.filter(x => x.type === 'call'), withOut = calls.filter(x => x.outcome), conn = withOut.filter(x => x.outcome === 'Connected').length;
+    const ds = DB.deals.filter(d => String(d.owner) === uid), open = ds.filter(d => d.status === 'open');
+    return {uid, name:DB.users[uid], calls:calls.length, withOut:withOut.length, conn, rate: withOut.length ? conn / withOut.length : null, mtgs:a.filter(x => x.type === 'meeting').length,
+      emails:a.filter(x => x.type === 'email').length, tasks:a.filter(x => !['call','meeting','email'].includes(x.type)).length, open:open.length, openV:open.reduce((s, d) => s + d.value, 0),
+      overdue:DB.acts.filter(x => String(x.owner) === uid && !x.done && x.due != null && x.due < 0).length,
+      won:ds.filter(d => d.status === 'won' && d.won != null && d.won >= QTR.start).reduce((s, d) => s + d.value, 0)}; })
+    .filter(r => r.calls || r.mtgs || r.emails || r.tasks || r.open || r.won).sort((a, b) => b.calls + b.mtgs - a.calls - a.mtgs);
+  $('#view').innerHTML = `<div class="toolbar"><span class="pill neutral">Activities completed in the last 30 days</span><div style="flex:1"></div>${statusLine()}</div>
+    <div class="tbl-wrap"><table class="fc" style="min-width:1040px"><thead><tr><th>Person</th><th>Calls</th><th>Call outcomes</th><th>Meetings</th><th>Emails</th><th>Tasks</th><th>Overdue</th><th>Open deals</th><th>Won this quarter</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td><div class="who2"><div class="avatar">${esc(initials(r.name))}</div><div><b>${esc(r.name)}</b><span>${String(r.uid) === String(DB.me.id) ? 'You' : 'Team member'}</span></div></div></td>
+      <td class="bigtxt">${r.calls}</td>
+      <td>${r.withOut ? `<div class="outc"><div class="row"><span>${Math.round(r.rate * 100)}% connected</span><span>${r.withOut - r.conn} not</span></div><div class="bar"><i style="width:${r.rate * 100}%"></i></div></div>` : '<span class="faint">No outcomes logged</span>'}</td>
+      <td class="bigtxt">${r.mtgs}</td><td class="bigtxt">${r.emails}</td><td class="bigtxt">${r.tasks}</td><td class="bigtxt ${r.overdue ? 'past' : ''}">${r.overdue}</td>
+      <td><div class="callv"><span style="font-weight:600">${r.open}</span><span class="sm">${money(r.openV)}</span></div></td><td class="bigtxt">${money(r.won)}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">No activity logged in the last 30 days.</td></tr>'}
     </tbody></table></div>
-    <p class="note">Talk ratio above 60% is highlighted: the rep is doing most of the talking. Positive outcomes are connected calls that ended in a meeting, referral or callback. Example data.</p>`;
+    <p class="note">Connect rate uses the Outcome field on call activities. Calls without an outcome aren't counted in it.</p>`;
 }
 
-/* ---------- router + render ---------- */
-function render(){
-  renderRail(); renderTop();
-  ({pipeline:renderPipeline, forecast:renderForecast, dashboards:renderDashboards, calls:renderCalls, todos:renderTodos, team:renderTeam})[S.view]();
-  renderDrawer();
+/* ---------- page states ---------- */
+function renderView(){
+  if (S.page === 'loading'){ $('#view').innerHTML = `<div class="progress"><b>${esc(S.pageMsg || 'Loading…')}</b><div class="bar"><i style="width:${Math.round(S.progress * 100)}%"></i></div><span class="mini">Reading deals, contacts and activities from Pipedrive.</span></div>`; return; }
+  if (S.page === 'nomcp'){ $('#view').innerHTML = `<div class="notice"><h2>Open this page in Claude to load your Pipedrive</h2><p>Ramped Revenue reads your deals, contacts, emails and activities live from Pipedrive through your Pipedrive connector. That only works when the page is open inside Claude.</p><p>If you are in Claude, connect Pipedrive in claude.ai Settings → Connectors, then reload.</p></div>`; return; }
+  if (S.page === 'error'){ $('#view').innerHTML = `<div class="notice err"><h2>Couldn't load Pipedrive</h2><p>${esc(S.pageMsg)}</p><div class="acts"><button class="btn primary" data-act="retry">${I.refresh}Retry</button></div></div>`; return; }
+  if (S.page !== 'ready') return;
+  ({pipeline:renderPipeline, forecast:renderForecast, dashboards:renderDashboards, activity:renderActivity, todos:renderTodos, team:renderTeam})[S.view]();
 }
+function render(){ renderRail(); renderTop(); renderView(); renderDrawer(); }
 function route(){
   const h = location.hash.slice(1);
-  if (h.startsWith('deal-') && DEAL[h.slice(5)]){ S.view = 'pipeline'; if (S.deal !== h.slice(5)){ S.deal = h.slice(5); S.tab = 'brief'; S.answer = null; } }
-  else if (h.startsWith('call-') && CALL[h.slice(5)]){ S.view = 'calls'; if (S.call !== h.slice(5)){ S.call = h.slice(5); S.player = {t:0, playing:false, rate:1}; clearInterval(timer); } S.deal = null; }
-  else if (TITLES[h]){ S.view = h; if (h === 'calls') S.call = null; S.deal = null; }
-  else { S.view = 'pipeline'; S.deal = null; }
+  S.view = TITLES[h] ? h : 'pipeline';
   hideTip(); render();
 }
-function go(h){ if (location.hash.slice(1) === h) route(); else location.hash = h; }
-function openDeal(id){ if (S.view === 'pipeline') return go('deal-' + id); S.deal = id; S.tab = 'brief'; S.answer = null; S.formErr = ''; renderDrawer(); }
-function closeDeal(){ S.answer?.ctl?.abort(); S.answer = null; S.formErr = ''; S.showSugg = false; if (location.hash.startsWith('#deal-')) go('pipeline'); else { S.deal = null; renderDrawer(); } }
+function openDeal(id){ id = +id; if (!DB.deal[id]) return; S.deal = id; S.tab = 'brief'; S.answer = null; S.showSugg = false; renderDrawer(); if (S.view === 'pipeline') renderView(); loadDealExtras(id); }
+function closeDeal(){ S.answer?.ctl?.abort(); S.answer = null; S.deal = null; S.showSugg = false; renderDrawer(); if (S.view === 'pipeline') renderView(); }
 
-/* ---------- tooltip ---------- */
+/* ---------- tooltip & toast ---------- */
 const tip = $('#tip');
-function showTip(el, build){
-  tip.className = 'tip'; tip.replaceChildren(); build(tip); tip.hidden = false;
-  const r = el.getBoundingClientRect(), tw = tip.offsetWidth, thh = tip.offsetHeight;
-  let x = r.left + r.width / 2 - tw / 2; x = Math.max(8, Math.min(innerWidth - tw - 8, x));
-  let y = r.top - thh - 8; if (y < 8) y = r.bottom + 8;
-  tip.style.left = x + 'px'; tip.style.top = y + 'px';
-}
+function showTip(el, build){ tip.className = 'tip'; tip.replaceChildren(); build(tip); tip.hidden = false;
+  const r = el.getBoundingClientRect(), tw = tip.offsetWidth, thh = tip.offsetHeight; let x = r.left + r.width / 2 - tw / 2; x = Math.max(8, Math.min(innerWidth - tw - 8, x)); let y = r.top - thh - 8; if (y < 8) y = r.bottom + 8; tip.style.left = x + 'px'; tip.style.top = y + 'px'; }
 function hideTip(){ tip.hidden = true; }
 document.addEventListener('mouseover', e => {
-  const w = e.target.closest('[data-warn]'), a = e.target.closest('[data-ev]'), t = e.target.closest('[data-tip]');
-  if (w){ const d = DEAL[w.dataset.warn]; showTip(w, el => { el.classList.add('pop'); const h = document.createElement('h4'); h.textContent = 'Deal warnings'; const ul = document.createElement('ul'); d.warn.forEach(x => { const li = document.createElement('li'); li.textContent = x[0]; ul.append(li); }); el.append(h, ul); }); }
-  else if (a){ const [id, i] = a.dataset.ev.split(':'); const x = DEAL[id].acts[+i];
-    showTip(a, el => { el.textContent = `${fmtW(x.day)} · ${TYPEL[x.type]} ${x.dir === 'in' ? 'from' : 'to'} ${x.who}\n${x.subj}${x.red ? '\nRed flag: delay language' : ''}`; }); }
-  else if (t){ showTip(t, el => { el.textContent = t.dataset.tip; }); }
+  const w = e.target.closest('[data-warn]'), t = e.target.closest('[data-tip]');
+  if (w){ const d = DB.deal[w.dataset.warn]; if (!d) return; showTip(w, el => { el.classList.add('pop'); const h = document.createElement('h4'); h.textContent = 'Deal warnings'; const ul = document.createElement('ul'); d.warn.forEach(x => { const li = document.createElement('li'); li.textContent = x[0]; ul.append(li); }); el.append(h, ul); }); }
+  else if (t) showTip(t, el => { el.textContent = t.dataset.tip; });
 });
-document.addEventListener('mouseout', e => { if (e.target.closest('[data-warn],[data-tip],.dot')) hideTip(); });
+document.addEventListener('mouseout', e => { if (e.target.closest('[data-warn],[data-tip]')) hideTip(); });
 addEventListener('scroll', hideTip, true);
-
-/* ---------- toast ---------- */
 let toastT;
-function toast(msg){ const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2200); }
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
 
 /* ---------- events ---------- */
+async function boot(fresh){
+  try { await loadAll(fresh); }
+  catch (e) { S.page = 'error'; S.pageMsg = errMsg(e); render(); }
+}
 document.addEventListener('click', e => {
-  const el = e.target.closest('button,[data-open],[data-call],[data-act],a,label');
-  if (!el) { if (S.showSugg && !e.target.closest('.ask')){ S.showSugg = false; renderSugg(); } return; }
+  const el = e.target.closest('button,[data-open],a,tr[data-open]');
+  if (S.showSugg && !e.target.closest('.ask')){ S.showSugg = false; renderSugg(); }
+  if (!el) return;
   const ds = el.dataset;
-  if (S.showSugg && !el.closest('.ask')){ S.showSugg = false; renderSugg(); }
-  if (ds.act === 'help'){ e.preventDefault(); toast('Prototype with example data. Click a deal row to see the full deal view.'); return; }
+  if (ds.act === 'retry' || ds.act === 'refresh'){ boot(true); return; }
   if (ds.cat){ S.cat = ds.cat; renderPipeline(); return; }
-  if (ds.sort){ S.sort = S.sort.k === ds.sort ? {k:ds.sort, dir:-S.sort.dir} : {k:ds.sort, dir: ds.sort === 'close' || ds.sort === 'next' || ds.sort === 'name' ? 1 : -1}; renderPipeline(); return; }
+  if (ds.sort){ S.sort = S.sort.k === ds.sort ? {k:ds.sort, dir:-S.sort.dir} : {k:ds.sort, dir: ['close','next','name','stage'].includes(ds.sort) ? 1 : -1}; renderPipeline(); return; }
   if (ds.act === 'closeDeal'){ closeDeal(); return; }
   if (ds.act === 'backDeal'){ S.answer?.ctl?.abort(); S.answer = null; renderDrawer(); return; }
   if (ds.act === 'stopAsk'){ S.answer?.ctl?.abort(); return; }
-  if (ds.tab){ S.tab = ds.tab; S.formErr = ''; renderDrawer(); return; }
+  if (ds.tab){ S.tab = ds.tab; S.answer = null; renderDrawer(); return; }
   if (ds.feed){ S.feed = ds.feed; renderDBody(); return; }
-  if (ds.ask){ $('#askIn').value = ds.ask; ask(ds.ask); return; }
-  if (ds.confirm){ const d = DEAL[S.deal]; d.cs[ds.confirm] = 'met'; d.acts.unshift({day:0, type:'crm', text:`Exit criterion confirmed: ${CRIT.find(c => c.id === ds.confirm).label}`}); derive(d); renderDrawer(); if (S.view === 'pipeline') renderPipeline(); toast('Exit criterion confirmed'); return; }
-  if (ds.edit){ S.editing = ds.edit; renderForecast(); return; }
-  if (ds.series !== undefined) return;
-  if (el.tagName === 'LABEL' && el.closest('.chk')){ e.preventDefault(); const k = el.querySelector('input').dataset.series; S.series[k] = !S.series[k]; renderDashboards(); return; }
-  if (ds.call){ go('call-' + ds.call); return; }
-  if (ds.act === 'callsBack'){ clearInterval(timer); S.player.playing = false; go('calls'); return; }
-  if (ds.act === 'play'){ togglePlay(); return; }
-  if (ds.act === 'back15'){ seek(S.player.t - 15); return; }
-  if (ds.act === 'fwd15'){ seek(S.player.t + 15); return; }
-  if (ds.act === 'rate'){ S.player.rate = S.player.rate === 1 ? 1.5 : S.player.rate === 1.5 ? 2 : 1; updatePlayer(CALL[S.call]); return; }
-  if (ds.seek){ seek(+ds.seek); return; }
-  if (ds.rate){ const [cid, k, n] = ds.rate.split(':'); S.scoreEdits[cid + ':' + k] = +n; renderCall(CALL[cid]); return; }
+  if (ds.ask){ const i = $('#askIn'); if (i) i.value = ds.ask; ask(ds.ask); return; }
+  if (ds.target){ S.editTarget = ds.target; renderForecast(); return; }
+  if (ds.acttype){ S.actType = ds.acttype; renderActivity(); return; }
   if (ds.todotab){ S.todoTab = ds.todotab; renderTodos(); return; }
-  if (ds.steps){ S.stepsOpen.has(ds.steps) ? S.stepsOpen.delete(ds.steps) : S.stepsOpen.add(ds.steps); renderTodos(); return; }
-  if (ds.tsort){ S.teamSort = ds.tsort; renderTeam(); return; }
+  if (ds.schedule){ openDeal(ds.schedule); S.tab = 'update'; renderDrawer(); return; }
   if (ds.open){ openDeal(ds.open); return; }
 });
-document.addEventListener('mousedown', e => { const s = e.target.closest('#scrub'); if (s){ const r = s.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * CALL[S.call].dur); } });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'repSel'){ S.rep = t.value; S.view === 'dashboards' ? renderDashboards() : renderPipeline(); }
-  else if (t.id === 'callsRep'){ S.callsRep = t.value; renderCalls(); }
-  else if (t.id === 'todoRep'){ S.todoRep = t.value; renderTodos(); }
-  else if (t.dataset.done){ S.done.has(t.dataset.done) ? S.done.delete(t.dataset.done) : S.done.add(t.dataset.done); if (S.done.has(t.dataset.done)) toast('Marked done'); renderTodos(); }
+  if (t.id === 'pipeSel'){ S.pipe = +t.value; S.cat = 'open'; renderView(); loadMail(S.pipe); }
+  else if (t.id === 'ownerSel'){ S.owner = t.value; renderView(); }
+  else if (t.id === 'actOwner'){ S.actOwner = t.value; renderActivity(); }
+  else if (t.id === 'todoOwner'){ S.todoOwner = t.value; renderTodos(); }
+  else if (t.dataset.done){ markDone(+t.dataset.done, t); }
 });
-document.addEventListener('input', e => {
-  if (e.target.id === 'q'){ S.q = e.target.value; if (S.view === 'pipeline') renderPipeline(); else if (S.view === 'calls' && !S.call) renderCalls(); }
-});
+document.addEventListener('input', e => { if (e.target.id === 'q'){ S.q = e.target.value; if (S.page === 'ready' && (S.view === 'pipeline' || S.view === 'activity')) renderView(); } });
 document.addEventListener('keydown', e => {
-  if (e.target.id === 'q' && e.key === 'Enter'){ if (S.view !== 'pipeline' && !(S.view === 'calls' && !S.call)){ go('pipeline'); } const ds = sortedDeals(); if (ds.length === 1) openDeal(ds[0].id); }
-  if (e.target.id === 'editIn'){ if (e.key === 'Enter') saveEdit(e.target); if (e.key === 'Escape'){ S.editing = null; renderForecast(); } }
-  if (e.key === 'Escape' && S.deal && !e.target.closest('#editIn')){ if (S.showSugg){ S.showSugg = false; renderSugg(); } else closeDeal(); }
-  if (e.target.id === 'scrub' && S.call){ if (e.key === 'ArrowRight') seek(S.player.t + 15); if (e.key === 'ArrowLeft') seek(S.player.t - 15); }
-  if (e.target.tagName === 'TR' && e.key === 'Enter'){ if (e.target.dataset.open) openDeal(e.target.dataset.open); if (e.target.dataset.call) go('call-' + e.target.dataset.call); }
+  if (e.target.id === 'q' && e.key === 'Enter' && S.view !== 'pipeline'){ location.hash = 'pipeline'; }
+  if (e.target.id === 'targetIn'){ if (e.key === 'Enter') saveTarget(e.target); if (e.key === 'Escape'){ S.editTarget = null; renderForecast(); } }
+  if (e.key === 'Escape' && S.deal){ if (S.showSugg){ S.showSugg = false; renderSugg(); } else closeDeal(); }
+  if (e.target.tagName === 'TR' && e.key === 'Enter' && e.target.dataset.open) openDeal(e.target.dataset.open);
 });
-document.addEventListener('focusout', e => { if (e.target.id === 'editIn' && S.editing) saveEdit(e.target); });
+document.addEventListener('focusout', e => { if (e.target.id === 'targetIn' && S.editTarget) saveTarget(e.target); });
 document.addEventListener('focusin', e => { if (e.target.id === 'askIn' && !S.showSugg){ S.showSugg = true; renderSugg(); } });
-document.addEventListener('submit', e => {
+document.addEventListener('submit', async e => {
   e.preventDefault();
-  if (e.target.id === 'askForm') ask($('#askIn').value);
-  if (e.target.id === 'crmForm'){
-    const d = DEAL[S.deal], st = $('#f-stage').value, stage = st === 'won' || st === 'lost' ? st : +st, cat = $('#f-cat').value;
-    const amt = parseMoney($('#f-amt').value), cl = $('#f-close').value, nx = $('#f-next').value;
-    S.formErr = '';
-    if (amt == null || amt <= 0) S.formErr = 'Enter the amount as a number, like 48000 or 48K.';
-    else if (!cl) S.formErr = 'Pick a close date.';
-    else if (cat === 'commit' && stage !== 'won' && stage !== 5) S.formErr = 'Commit needs S5 Commercial & Vendor Approval. Move the stage first, or forecast it as Best case.';
-    else if (cat === 'best' && typeof stage === 'number' && stage < 4) S.formErr = 'Best case needs S4 Value or later. Forecast earlier stages as Pipeline.';
-    if (S.formErr){ renderDBody(); return; }
-    const changes = [];
-    if (stage !== d.stage){ changes.push({day:0, type:'crm', text:'Stage changed', from:STAGE_SHORT[d.stage], to:STAGE_SHORT[stage]}); d.stage = stage; if (stage === 'won' || stage === 'lost'){ d.close = 0; initCrit(d); } }
-    if (cat !== d.cat){ changes.push({day:0, type:'crm', text:'Forecast category changed', from:CATS[d.cat], to:CATS[cat]}); d.cat = cat; }
-    if (amt !== d.amt){ changes.push({day:0, type:'crm', text:'Amount changed', from:moneyFull(d.amt), to:moneyFull(amt)}); d.amt = amt; }
-    const co = toOff(cl); if (isOpen(d) && co !== d.close){ changes.push({day:0, type:'crm', text:'Close date changed', from:fmtS(d.close), to:fmtS(co)}); d.close = co; }
-    const no = nx ? toOff(nx) : null; if (no !== d.next){ changes.push({day:0, type:'crm', text: no == null ? 'Next meeting removed' : `Next meeting set for ${fmtD(no)}`}); d.next = no; }
-    d.step = $('#f-step').value.trim();
-    d.acts.unshift(...changes); derive(d);
-    render(); toast(changes.length ? `Saved ${changes.length} change${changes.length > 1 ? 's' : ''} to CRM` : 'No changes to save');
+  if (S.saving) return;
+  const id = S.deal, d = DB.deal[id];
+  if (e.target.id === 'askForm'){ ask($('#askIn').value); return; }
+  if (!d) return;
+  const setMsg = (k, text) => { S.form[id] = {...(S.form[id] || {}), [k]:{ok:false, text}}; renderDBody(); };
+  if (e.target.id === 'dealForm'){
+    const stageId = +$('#f-stage').value, status = $('#f-status').value, vRaw = $('#f-value').value.trim(), close = $('#f-close').value, lostR = $('#f-lost').value;
+    const value = vRaw === '' ? 0 : parseMoney(vRaw);
+    if (value == null) return setMsg('deal', 'Enter the value as a number, like 48000 or 48K.');
+    const st = DB.stage[stageId] || {};
+    if (status === 'open' && (st.deal_probability ?? 0) >= 85 && !close) return setMsg('deal', `"${st.name}" is a Commit stage. Add an expected close date first.`);
+    const input = {id};
+    if (stageId !== d.stageId) input.stage_id = stageId;
+    if (value !== d.value) input.value = value;
+    if ((close || null) !== (d.raw.expected_close_date || null)) input.expected_close_date = close || null;
+    if (status !== d.status){ input.status = status; if (status === 'lost' && lostR) input.lost_reason = lostR; }
+    else if (status === 'lost' && lostR && lostR !== d.lostReason) input.lost_reason = lostR;
+    if (Object.keys(input).length === 1) return setMsg('deal', 'Nothing changed.');
+    await write(id, 'deal', 'updateDeal', input, 'Deal saved to Pipedrive');
+  }
+  if (e.target.id === 'actForm'){
+    const subject = $('#a-subj').value.trim(), date = $('#a-date').value, time = $('#a-time').value, type = $('#a-type').value, owner = +$('#a-owner').value;
+    if (!subject) return setMsg('act', 'Give the activity a subject.');
+    if (!date) return setMsg('act', 'Pick a date.');
+    const input = {deal_id:id, type, subject, due_date:date, owner_id:owner};
+    if (time) input.due_time = time;
+    if (d.person) input.participants = [{person_id:d.person, primary:true}];
+    if (d.org) input.org_id = d.org;
+    await write(id, 'act', 'addActivity', input, 'Next step added in Pipedrive');
+  }
+  if (e.target.id === 'noteForm'){
+    const text = $('#n-text').value.trim();
+    if (!text) return setMsg('note', 'Write the note first.');
+    await write(id, 'note', 'addNote', {deal_id:id, content:esc(text).replace(/\n/g, '<br>')}, 'Note added in Pipedrive');
   }
 });
 addEventListener('hashchange', route);
+
+/* ---------- start ---------- */
 route();
+(async () => {
+  if (!window.claude || !window.claude.use){ S.page = 'nomcp'; return render(); }
+  S.page = 'loading'; render();
+  mcp = await window.claude.use('mcp').catch(() => null);
+  if (!mcp){ S.page = 'nomcp'; return render(); }
+  boot(false);
+})();
 </script>

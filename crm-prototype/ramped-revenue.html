@@ -2122,9 +2122,11 @@ function companyGroups(){
   Object.entries(S.gmap || {}).forEach(([o, to]) => { const id = +String(o).replace(/^o/, ''); if (!(id in keyOfOrg)) return; keyOfOrg[id] = to === 'self' ? 'c-o' + id : to; });
   const members = new Map(); Object.entries(keyOfOrg).forEach(([i, k]) => { if (!members.has(k)) members.set(k, []); members.get(k).push(+i); });
   const domKey = new Map(); domOrgs.forEach((set, dm) => { const k = keyOfOrg[[...set][0]]; if (k) domKey.set(dm, k); });
+  const titlePhrases = [...byRoot.entries()].filter(([r]) => (r.includes(' ') || r.length >= 5) && !GENERIC.has(r)).map(([r, i]) => [r, keyOfOrg[i]]).sort((a, b) => b[0].length - a[0].length);
+  const phraseKey = t => { const r = ' ' + orgRoot(t) + ' '; const hit = titlePhrases.find(([ph]) => r.includes(' ' + ph + ' ')); return hit ? hit[1] : null; };
   const corp = new Map(), disp = new Map();
   members.forEach((m, k) => { const c = m.filter(i => !isBranchName(DB.orgs[i])); corp.set(k, c); const pick = c.slice().sort((a, b) => DB.orgs[a].length - DB.orgs[b].length)[0]; disp.set(k, pick ? DB.orgs[pick] : cleanOrgName(DB.orgs[m[0]])); });
-  return CGmemo = {sig, domKey:dm => domKey.get(dm) || null, autoKeyOf:o => autoKey[o], keyOf:o => keyOfOrg[o] || ('c-o' + o), members:k => members.get(k) || [], corp:k => corp.get(k) || [], display:k => disp.get(k) || (DB.orgs[+String(k).replace(/^c-o/, '')] ? cleanOrgName(DB.orgs[+String(k).replace(/^c-o/, '')]) : 'Unnamed company')};
+  return CGmemo = {sig, phraseKey, domKey:dm => domKey.get(dm) || null, autoKeyOf:o => autoKey[o], keyOf:o => keyOfOrg[o] || ('c-o' + o), members:k => members.get(k) || [], corp:k => corp.get(k) || [], display:k => disp.get(k) || (DB.orgs[+String(k).replace(/^c-o/, '')] ? cleanOrgName(DB.orgs[+String(k).replace(/^c-o/, '')]) : 'Unnamed company')};
 }
 async function loadDirectory(fresh){
   if (DB.dir === 'loading' || DB.dir === 'ok') return;
@@ -2183,7 +2185,7 @@ function sparkRows(){
     // the deal's organization, or (if it was deleted / never set) the organization of the deal's contact, or their company email domain
     const pr = d.person && DB.persons[d.person];
     const org = d.org && DB.orgs[d.org] ? d.org : pr && pr.org_id && DB.orgs[pr.org_id] ? pr.org_id : null;
-    const dk = !org && pr ? CG.domKey(domOf(pEmail(pr))) : null;
+    const dk = org ? null : (pr ? CG.domKey(domOf(pEmail(pr))) : null) || CG.phraseKey(d.title);
     const key = org ? CG.keyOf(org) : dk || 'd' + d.id;
     if (!groups.has(key)){ const ms = org || dk ? CG.members(key) : [];
       groups.set(key, {key, org:org || ms[0] || null, orgSet:new Set(ms.length ? ms : org ? [org] : []), corp:org || dk ? CG.corp(key) : [], name:org || dk ? CG.display(key) : (d.title || 'Untitled deal'), deals:[]}); }
@@ -2236,7 +2238,8 @@ function sparkRows(){
     cardScans.forEach(sc => addC({pid:sc.pid, name:sc.name, email:sc.emails[0] || '', phone:'', src:'Card scan'}));
     th.forEach(t => t.ext.forEach(e => { if ((g.org && e.org === g.org) || emails.has(e.email) || doms.has(domOf(e.email))) addC({pid:e.person || null, name:e.name, email:e.email, phone:'', src:'Outlook email'}); }));
     const oc = ov.champ;
-    const corpP = ppl.find(p => g.corp.includes(p.org_id) && g.orgSet.size > 1);
+    const corpDealP = g.deals.filter(d => d.org && g.corp.includes(d.org) && d.person).sort((a, b) => b.prob - a.prob || b.value - a.value).map(d => DB.persons[d.person]).find(Boolean);
+    const corpP = g.orgSet.size > 1 ? (corpDealP || ppl.find(p => g.corp.includes(p.org_id))) : null;
     const autoP = corpP || person;
     const autoChamp = autoP ? {pid:autoP.id, name:autoP.name, email:pEmail(autoP), phone:personPhone(autoP), title: corpP ? 'Corporate' : ''} : null;
     const champ = oc && oc.name ? {...oc, edited:true} : autoChamp;
@@ -2331,7 +2334,7 @@ function openSparkEdit(kind, key){
 }
 function champEditBody(){
   const E = S.se, selC = E.sel.startsWith('c') ? E.cands[+E.sel.slice(1)] : null;
-  return `<div class="sh-b"><div class="form sect"><p class="full muted" style="margin:0;font-size:13px">Automatic: ${esc(E.autoName || 'no contact on the deal')} (${E.multi ? 'a contact at the corporate record when there is one, otherwise the' : 'the'} primary contact on the company's lead deal). Pick the person who decides for the whole company, not a single location.</p>
+  return `<div class="sh-b"><div class="form sect"><p class="full muted" style="margin:0;font-size:13px">Automatic: ${esc(E.autoName || 'no contact on the deal')} (${E.multi ? 'the contact on the corporate deal, or a person at the corporate record, otherwise the' : 'the'} primary contact on the company's lead deal). Pick the person who decides for the whole company, not a single location.</p>
     ${E.cands.length > 8 ? `<input class="full" id="se-filter" placeholder="Filter ${E.cands.length} people by name, email or location" autocomplete="off">` : ''}
     <div class="full radios" id="champList">${E.cands.map((c, i) => `<label class="chk2" data-ftext="${esc([c.name, c.email, c.loc, c.src].join(' ').toLowerCase())}"><input type="radio" name="seC" value="c${i}" ${E.sel === 'c' + i ? 'checked' : ''}> <span><b>${esc(c.name)}</b><span class="faint sm1"> · ${esc([c.src, c.loc, c.email].filter(Boolean).join(' · '))}</span></span></label>`).join('')}
       <label class="chk2"><input type="radio" name="seC" value="other" ${E.sel === 'other' ? 'checked' : ''}> <b>Someone else</b></label></div>

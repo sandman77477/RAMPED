@@ -76,12 +76,13 @@ ABC Supply 50 locations, SRS 25, Heritage Landscape Supply 19, Texas First Renta
 6. People at different records sharing a company email domain.
 7. A name that contains a multi-location company's name ("Stafford ABC Supply Co" → ABC Supply).
 8. Deals whose organization was deleted or never set use the organization of the deal's contact, then the contact's
-   company email domain (any @abcsupply.com contact lands on ABC Supply).
+   company email domain (any @abcsupply.com contact lands on ABC Supply), then the deal title ("ABC Supply Co
+   (Stafford)" with no organization or contact still lands on ABC Supply).
 9. Manual: the "N locations" link on a row lists every location, lets you separate one (and put it back), add another
    company to this one, or return to automatic grouping. These choices are shared through the page's database.
 
-**Main contact** defaults to a person at the company's corporate record (the one without a location in its name) when
-the company has several locations, otherwise the primary contact on the lead deal. Example: all ABC locations show
+**Main contact** defaults to the contact on the company's corporate deal, then any person at the corporate record
+(the one without a location in its name), when the company has several locations, otherwise the primary contact on the lead deal. Example: all ABC locations show
 Jacob Calteux (ABC Supply Co. Inc.), not the Stafford branch manager.
 
 The champion / main contact (see below) and the four channels: Pipedrive's own logged calls, emails and tasks are

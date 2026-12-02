@@ -60,20 +60,25 @@ wide tables, full-screen deal and form views, and a "+" button for **Add new** (
 ## Spark
 
 One row per company with an open deal (filter by pipeline and owner), showing the champion / main contact (the
-primary person on the company's leading deal) and whether each channel has been used:
+primary person on the company's leading deal) and four channels. Pipedrive's own logged calls, emails and tasks are
+not used; each column comes only from the sources below.
 
-| Column | Counts as done when |
-|---|---|
-| In-Person | A completed meeting at a physical address (not Teams/Zoom/Meet/a link), a lunch, or an activity whose subject says site walk, site visit, on-site, walk-through, visit or tour. If only an email subject mentions a site walk, it shows "Mentioned in email" with a Confirm button. |
-| Email | "Chain started" when there are emails both ways (Outlook mail synced to Pipedrive, plus completed email activities). Otherwise "Sent, no reply", "They wrote, no reply sent" or "No email". |
-| Phone | Number of completed call activities, last call date, and how many connected (from the call Outcome field, once outcomes are set). |
-| LinkedIn | Read from LinkedIn tasks: "Connected" (accepted/connected), "Request sent" (connect/request/invite), "Following" (follow), "Planned" (not done yet). Pipedrive can't see LinkedIn itself. |
+| Column | Source | Counts as done when |
+|---|---|---|
+| In-Person | Business card scans; Outlook calendar | Someone at the company had a business card scanned (Pipedrive's mobile scanner note "Mobile scan <date>", or this app's scanner), or an Outlook calendar meeting at a physical address (not Teams/Zoom/Meet/a link) has happened. An Outlook email subject that mentions a site walk or visit shows "Maybe · confirm". |
+| Email | Outlook (synced to Pipedrive) | "Chain started" when mail has gone both ways; otherwise "Sent, no reply", "They wrote, no reply sent" or "No email". |
+| Phone | Teams; Outlook calendar | Count of Teams meetings and calls the prospect booked (an outside attendee is the organizer), from calendar events synced to Pipedrive with their attendee lists. Upcoming ones show as "Call booked". Events whose subject starts with CANCELLED are ignored. |
+| LinkedIn | LinkedIn connections export; LinkedIn emails in Outlook | The contact is in the viewer's LinkedIn connections (matched by email, then first + last name), or an "…accepted your invitation" email from LinkedIn arrived in Outlook. "Unknown" until an export is added. |
 
-- Activities whose subject starts with CANCELLED are ignored.
-- Tiles at the top show coverage per channel; tap one to list the companies missing it. Sorting defaults to biggest gaps first.
-- Every empty cell has a Log button (Log visit, Log email, Log call, Mark connected) that records a completed activity
-  in Pipedrive against that company, its deal and its main contact. Calls can carry an outcome.
-- Spark loads the full completed-activity history (up to 6,000 activities) the first time it opens.
+- LinkedIn has no API or connector that lets other apps read a member's connections, so the viewer uploads LinkedIn's
+  official export once (Settings & Privacy → Data privacy → Get a copy of your data → Connections → Connections.csv).
+  It is stored privately under the viewer's own account in the page's database (`data/users/<id>/`); teammates see
+  only the resulting status. Re-upload to refresh.
+- **Editing:** every cell has a pencil. Choose a value (or a call count for Phone), add an optional note, and save.
+  Edits are stored in the page's shared database (`spark/<company>`), marked "Edited", show who changed them and
+  when, and override the automatic value until someone picks "Use automatic value". If the database is unavailable,
+  edits are saved on that device only.
+- Tiles at the top show coverage per channel (using edited values); tap one to list the companies missing it.
 
 ## Brand
 

@@ -547,6 +547,15 @@ input.round:checked{background:var(--lime);border-color:var(--fg)}
 .sgrid > div{display:flex;flex-direction:column;gap:4px;min-width:0}
 .sgrid .sc{min-width:0}
 @media (max-width:760px){.spark-kpis{grid-template-columns:1fr 1fr;gap:8px}.spark-kpis .kpi{padding:10px 12px;gap:4px}.spark-kpis .kpi .v{font-size:22px}.spark-kpis .kpi .s{display:none}}
+
+.sc{position:relative;padding-right:26px}
+.editbtn{position:absolute;right:0;top:0;width:26px;height:26px;border-radius:6px;display:grid;place-items:center;color:var(--faint);opacity:.75}
+.editbtn:hover,.editbtn:focus-visible{background:var(--surface-2);color:var(--fg);opacity:1}
+.editbtn svg{width:15px;height:15px}
+.edtag{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;background:var(--accent-soft);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:1px}
+.sc .src{font-size:11px;color:var(--faint)}
+.radios{display:flex;flex-direction:column;gap:10px}
+.radios label{font-size:15px}
 </style>
 
 <div class="app">
@@ -629,6 +638,7 @@ const I = {
   dash2:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 12h10"/></svg>',
   clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   linkedin:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm2.5 7v8h2.6v-8H6.5Zm1.3-4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM11 10v8h2.6v-4.3c0-1.2.6-1.9 1.6-1.9s1.4.7 1.4 1.9V18h2.6v-4.8c0-2.4-1.3-3.4-3.1-3.4-1.2 0-2 .5-2.5 1.2V10H11Z"/></svg>',
+  pencil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
   refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
 };
 const TYPEI = t => I[t] || I.task;
@@ -718,12 +728,12 @@ async function loadAll(fresh){
   DB.persons = {}; pers.forEach(p => DB.persons[p.id] = p);
   progress(.65, 'Loading activities…');
   const [openActs, recentActs] = await Promise.all([
-    pageAll('getActivities', {limit:500, done:false}, 4, {fresh}),
-    pageAll('getActivities', {limit:500, updated_since:isoDaysAgo(120)}, 6, {fresh}),
+    pageAll('getActivities', {limit:500, done:false, include_fields:['attendees']}, 4, {fresh}),
+    pageAll('getActivities', {limit:500, updated_since:isoDaysAgo(120), include_fields:['attendees']}, 6, {fresh}),
   ]);
   const byId = {}; [...recentActs, ...openActs].forEach(a => { if (!a.is_deleted) byId[a.id] = a; });
   DB.acts = Object.values(byId).map(mapAct);
-  DB.allActs = null;
+  DB.allActs = null; if (fresh) DB.scans = null;
   DB.deals = raw.filter(d => !d.is_deleted).map(mapDeal);
   DB.deal = {}; DB.deals.forEach(d => DB.deal[d.id] = d);
   if (fresh){ DB.mail = {}; DB.mailState = {}; DB.notes = {}; DB.dealPersons = {}; }
@@ -755,7 +765,10 @@ function mapDeal(d){
 function mapAct(a){
   return { id:a.id, subject:a.subject || TYPEL[a.type] || 'Activity', type:a.type || 'task', owner:a.owner_id, deal:a.deal_id, person:a.person_id, org:a.org_id,
     due:offOf(a.due_date), dueDate:a.due_date || null, dueTime:a.due_time || '', done:!!a.done, doneAt: a.done ? (offOf(a.marked_as_done_time) ?? offOf(a.due_date)) : null,
-    note:clip(stripHTML(a.note), 600), loc:(a.location && a.location.value) || '', conf:!!a.conference_meeting_url, outcome: a.outcome != null ? (DB.outcomes[a.outcome] || null) : null,
+    note:clip(stripHTML(a.note), 600), loc:(a.location && a.location.value) || '', conf:!!a.conference_meeting_url,
+    teams:/teams/i.test((a.location && a.location.value) || '') || /teams\.microsoft\.com/i.test(String(a.public_description || '') + ' ' + (a.conference_meeting_url || '')) || /teams/i.test(a.conference_meeting_client || ''),
+    att:(a.attendees || []).map(x => ({email:String(x.email || '').toLowerCase(), person:x.person_id || null, org:!!x.is_organizer, internal:isInternal(x.email)})),
+    extOrg:(a.attendees || []).some(x => x.is_organizer && x.email && !isInternal(x.email)), outcome: a.outcome != null ? (DB.outcomes[a.outcome] || null) : null,
     people:(a.participants || []).map(p => p.person_id).filter(Boolean) };
 }
 const isInternal = email => { const dom = String(email || '').split('@')[1] || ''; return !!DB.domain && dom.toLowerCase().split('.')[0] === DB.domain; };
@@ -1679,7 +1692,7 @@ function closeSheet(force){
   if (!force && S.sheet === 'contact' && C && C.result && C.result.personId && !C.result.noteOk){ C.confirmClose = true; renderSheet(); return; }
   if (DICT && DICT.active && DICT.active()) DICT.stop().catch(() => {});
   if (C && C.img) { try { URL.revokeObjectURL(C.img); } catch {} }
-  S.sheet = null; S.contact = null; S.qa = null; renderSheet(); renderFab();
+  S.sheet = null; S.contact = null; S.qa = null; S.se = null; renderSheet(); renderFab();
 }
 function renderFab(){
   let f = $('#fab');
@@ -1700,6 +1713,8 @@ function renderSheet(){
       <div class="sh-f"><button class="btn wide" data-act="closeSheet">Cancel</button></div>`, 'menu-sheet');
   else if (S.sheet === 'more') w.innerHTML = sheetShell('More', `<div class="menu">${NAV.filter(n => !MOBILE_NAV.includes(n[0])).map(([id, l, ic]) => `<a href="#${id}" data-act="closeSheet">${I[ic]}<span><b>${l}</b></span></a>`).join('')}</div>`, 'menu-sheet');
   else if (S.sheet === 'contact') w.innerHTML = sheetShell(S.contact.step === 'scan' ? 'Contact scanner' : 'New contact', contactBody(), 'full');
+  else if (S.sheet === 'sparkEdit') w.innerHTML = sheetShell(`${CH[S.se.kind].label} · ${S.se.name}`, sparkEditBody(), 'menu-sheet');
+  else if (S.sheet === 'liUpload') w.innerHTML = sheetShell('LinkedIn connections', liUploadBody(), 'menu-sheet');
   else if (S.sheet === 'activity') w.innerHTML = sheetShell(S.qa.done ? 'Log activity' : 'New activity', activityBody(), 'full');
   updateGate();
 }
@@ -1914,22 +1929,26 @@ function initDictation(){
   }).catch(() => {});
 }
 
-/* ---------- Spark: channel coverage per company (in-person, email, phone, LinkedIn) ---------- */
-const VIRTUAL_RX = /teams|zoom|meet\.google|google meet|webex|gotomeeting|demodesk|https?:\/\/|video|virtual|phone|call/i;
-const VISIT_RX = /site[- ]?walk|site visit|walk[- ]?through|on[- ]?site|in[- ]person|drop[- ]?in|visit|tour|lunch|dinner|coffee/i;
-const LI_RX = /linked\s?in/i;
+/* ---------- Spark: channel coverage per company ----------
+   Sources: Outlook mail (synced through Pipedrive), Teams / prospect-booked meetings from the
+   Outlook calendar (synced activities with attendees), business-card scans, and the viewer's
+   LinkedIn connections export. Any cell can be edited; edits are shared through the page's db. */
+const VIRTUAL_RX = /teams|zoom|meet\.google|google meet|webex|gotomeeting|demodesk|https?:\/\/|video|virtual|phone|call|skype/i;
+const VISIT_RX = /site[- ]?walk|site visit|walk[- ]?through|on[- ]?site|in[- ]person|visit|tour/i;
+const SCAN_RX = /(?:Mobile scan|scanned business card,?)\s*([A-Z][a-z]{2,8}\.? \d{1,2},? \d{4})/i;
 const skipAct = a => /^\s*cancel+ed\b/i.test(a.subject || '');
-function isInPerson(a){
-  if (skipAct(a)) return false;
-  if (a.type === 'lunch') return true;
-  if (VISIT_RX.test(a.subject || '') && !/^\s*(\[.*?\]\s*)*(email|call)\b/i.test(a.subject || '')) return true;
-  return a.type === 'meeting' && !!a.loc && !VIRTUAL_RX.test(a.loc) && !a.conf;
-}
+const normName = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z\s'-]/g, ' ').split(/\s+/).filter(w => w && !/^(jr|sr|ii|iii|iv|mr|mrs|ms|dr)$/.test(w));
+const nameKey = s => { const w = normName(s); return w.length >= 2 ? w[0] + ' ' + w[w.length - 1] : ''; };
+const domOf = e => String(e || '').toLowerCase().split('@')[1] || '';
+let SDB = null, SUSER = null, SUID = null, SPARK_INIT = false;
+const NAMES = {};
+
+/* --- data loading --- */
 async function loadAllActs(fresh){
   if (DB.allActs === 'loading') return;
   DB.allActs = 'loading'; if (S.view === 'spark') renderView();
   try {
-    const done = await pageAll('getActivities', {limit:500, done:true}, 12, {fresh});
+    const done = await pageAll('getActivities', {limit:500, done:true, include_fields:['attendees']}, 12, {fresh});
     const byId = {}; DB.acts.forEach(a => byId[a.id] = a);
     done.forEach(a => { if (!a.is_deleted) byId[a.id] = mapAct(a); });
     DB.acts = Object.values(byId); DB.deals.forEach(derive);
@@ -1937,112 +1956,276 @@ async function loadAllActs(fresh){
   } catch (e) { DB.allActs = {err:errMsg(e)}; }
   if (S.view === 'spark') renderView();
 }
+async function loadScans(fresh){
+  if (DB.scans === 'loading') return;
+  DB.scans = 'loading';
+  try {
+    const out = {};
+    for (const term of ['Mobile scan', 'scanned business card']){
+      let cursor;
+      for (let i = 0; i < 6; i++){
+        const p = await call('searchPersons', {term, fields:['notes'], limit:100, ...(cursor ? {cursor} : {})}, {fresh});
+        for (const it of ((p.data && p.data.items) || [])){
+          const x = it.item; if (!x) continue;
+          const m = (x.notes || []).map(n => String(n).match(SCAN_RX)).find(Boolean);
+          if (!m && !(x.notes || []).some(n => /mobile scan|scanned business card/i.test(n))) continue;
+          const day = m ? liDate(m[1].replace('.', '')) : null;
+          out[x.id] = {pid:x.id, name:x.name, org:x.organization && x.organization.id || null, orgName:x.organization && x.organization.name || '', emails:(x.emails || []).map(e => String(e).toLowerCase()), day};
+          if (!DB.persons[x.id]) DB.persons[x.id] = {id:x.id, name:x.name, org_id:out[x.id].org, emails:(x.emails || []).map(v => ({value:v})), phones:(x.phones || []).map(v => ({value:v}))};
+        }
+        cursor = p.additional_data && p.additional_data.next_cursor; if (!cursor) break;
+      }
+    }
+    DB.scans = Object.values(out);
+  } catch (e) { DB.scans = {err:errMsg(e)}; }
+  if (S.view === 'spark') renderView();
+}
+async function initSparkStore(){
+  if (SPARK_INIT) return; SPARK_INIT = true;
+  S.ovr = lsGet('rr.spark.ovr', {}); S.ovrShared = false;
+  const li = lsGet('rr.li', null); if (li) DB.li = li;
+  if (!window.claude || !window.claude.use) return;
+  SDB = await window.claude.use('db').catch(() => null);
+  SUSER = await window.claude.use('user').catch(() => null);
+  try { SUID = SUSER ? await SUSER.id() : null; } catch { SUID = null; }
+  if (SDB){
+    let timer = setTimeout(() => { if (!S.ovrShared){ S.ovrNote = 'Shared edits are taking a while to load. Showing edits saved on this device.'; renderSpark(); } }, 10000);
+    SDB.collection('spark').onSnapshot(snap => {
+      clearTimeout(timer); const o = {}; snap.docs.forEach(d => { if (d.exists) o[d.id] = d.data(); }); S.ovr = o; S.ovrShared = true; S.ovrNote = '';
+      resolveNames(); if (S.view === 'spark') renderView();
+    }, err => { clearTimeout(timer); S.ovrNote = 'Shared edits could not load, so edits are saved on this device only.'; SDB = null; if (S.view === 'spark') renderView(); });
+    if (SUID){
+      try {
+        const meta = await SDB.doc(`data/users/${SUID}/limeta`).get();
+        if (meta.exists){ const m = meta.data(); const rows = [];
+          for (let i = 0; i < (m.chunks || 0); i++){ const c = await SDB.doc(`data/users/${SUID}/li${i}`).get(); if (c.exists) rows.push(...(c.data().rows || [])); }
+          DB.li = {rows, at:m.at, file:m.file}; }
+      } catch {}
+    }
+    if (S.view === 'spark') renderView();
+  }
+}
+async function resolveNames(){
+  if (!SUSER || !SUSER.profiles) return;
+  const ids = [...new Set(Object.values(S.ovr || {}).flatMap(o => Object.values(o || {}).map(c => c && c.by).filter(Boolean)))].filter(id => !(id in NAMES));
+  if (!ids.length) return;
+  try { const ps = await SUSER.profiles(ids); ids.forEach(id => NAMES[id] = (ps[id] && ps[id].name) || ''); if (S.view === 'spark') renderView(); } catch {}
+}
+
+/* --- LinkedIn connections export --- */
+function parseCSV(text){
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){ if (c === '"'){ if (text[i + 1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ','){ row.push(f); f = ''; } else if (c === '\n' || c === '\r'){ if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; } else f += c;
+  }
+  if (f || row.length){ row.push(f); rows.push(row); }
+  return rows;
+}
+async function importLinkedIn(file){
+  const st = S.liUp = {busy:true, msg:'Reading the file…'}; renderSheet();
+  try {
+    if (!/\.csv$/i.test(file.name)) throw new Error('Choose the Connections.csv file. If LinkedIn sent a .zip, open it first and pick Connections.csv inside.');
+    const rows = parseCSV(await file.text());
+    const h = rows.findIndex(r => r.some(c => /^first name$/i.test(c.trim())) && r.some(c => /^last name$/i.test(c.trim())));
+    if (h < 0) throw new Error("This file doesn't look like LinkedIn's Connections.csv (no First Name / Last Name columns).");
+    const H = rows[h].map(c => c.trim().toLowerCase()), ix = n => H.indexOf(n);
+    const iF = ix('first name'), iL = ix('last name'), iC = ix('company'), iE = ix('email address'), iD = ix('connected on'), iP = ix('position'), iU = ix('url');
+    const out = rows.slice(h + 1).filter(r => (r[iF] || r[iL])).map(r => [r[iF] || '', r[iL] || '', iC >= 0 ? r[iC] || '' : '', iE >= 0 ? (r[iE] || '').toLowerCase() : '', iD >= 0 ? r[iD] || '' : '', iP >= 0 ? r[iP] || '' : '', iU >= 0 ? r[iU] || '' : ''].map(v => clip(String(v).trim(), 160)));
+    if (!out.length) throw new Error('No connections found in the file.');
+    const data = {rows:out, at:Date.now(), file:file.name};
+    let saved = 'device';
+    if (SDB && SUID){
+      st.msg = 'Saving privately to your account…'; renderSheet();
+      const size = 1200, n = Math.ceil(out.length / size);
+      for (let i = 0; i < n; i++) await SDB.doc(`data/users/${SUID}/li${i}`).set({rows:out.slice(i * size, (i + 1) * size)});
+      await SDB.doc(`data/users/${SUID}/limeta`).set({chunks:n, at:data.at, file:file.name, count:out.length});
+      saved = 'account';
+    } else { try { localStorage.setItem('rr.li', JSON.stringify(data)); } catch { saved = 'session'; } }
+    DB.li = data; liIndex = null;
+    S.liUp = {busy:false, ok:`Imported ${out.length.toLocaleString()} connections. ${saved === 'account' ? 'Saved privately to your account; only you can see them.' : saved === 'device' ? 'Saved on this device only.' : 'Kept for this visit only.'}`};
+  } catch (e) { S.liUp = {busy:false, err:(e && e.message) || "Couldn't read the file."}; }
+  renderSheet(); if (S.view === 'spark') renderView();
+}
+let liIndex = null;
+function liLookup(){
+  if (liIndex || !DB.li) return liIndex;
+  const byEmail = new Map(), byName = new Map();
+  (DB.li.rows || []).forEach(r => { if (r[3]) byEmail.set(r[3], r); const k = nameKey(r[0] + ' ' + r[1]); if (k){ if (!byName.has(k)) byName.set(k, []); byName.get(k).push(r); } });
+  return liIndex = {byEmail, byName};
+}
+function liDate(s){ const d = new Date(s); return isNaN(d) ? null : Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - T0) / DAY); }
+function liMailSignals(){
+  const out = new Map();
+  (DB.threads || []).forEach(t => {
+    const m = t.subject.match(/^(.+?) (?:has )?accepted your invitation/i) || t.subject.match(/new connection,? (.+)$/i);
+    if (m && /linkedin/i.test(t.ext.map(e => e.email).join(' ') + ' ' + t.subject)) out.set(nameKey(m[1]), t.day);
+  });
+  return out;
+}
+
+/* --- per-company rows --- */
 function sparkRows(){
   const pipe = S.sparkPipe || 'all';
   const deals = DB.deals.filter(d => d.status === 'open' && (pipe === 'all' || d.pipe === +pipe) && (S.owner === 'all' || String(d.owner) === String(S.owner)));
   const groups = new Map();
-  for (const d of deals){
-    const key = d.org ? 'o' + d.org : 'd' + d.id;
-    if (!groups.has(key)) groups.set(key, {key, org:d.org || null, name: (d.org && DB.orgs[d.org]) || d.title, deals:[]});
-    groups.get(key).deals.push(d);
-  }
-  const threads = DB.threads || [];
+  for (const d of deals){ const key = d.org ? 'o' + d.org : 'd' + d.id; if (!groups.has(key)) groups.set(key, {key, org:d.org || null, name:(d.org && DB.orgs[d.org]) || d.title, deals:[]}); groups.get(key).deals.push(d); }
+  const threads = DB.threads || [], scans = Array.isArray(DB.scans) ? DB.scans : [], li = liLookup(), liMail = liMailSignals();
   const rows = [];
   for (const g of groups.values()){
     const main = g.deals.slice().sort((a, b) => b.prob - a.prob || b.value - a.value)[0];
     const pid = main.person || (g.deals.find(d => d.person) || {}).person || null;
     const person = pid ? DB.persons[pid] : null;
     const pids = new Set(g.deals.map(d => d.person).filter(Boolean));
+    Object.values(DB.persons).forEach(p => { if (g.org && p.org_id === g.org) pids.add(p.id); });
     const dealIds = new Set(g.deals.map(d => d.id));
-    const acts = DB.acts.filter(a => !skipAct(a) && ((g.org && a.org === g.org) || (a.deal && dealIds.has(a.deal)) || (a.person && pids.has(a.person)) || a.people.some(p => pids.has(p))));
-    // in-person
-    const visits = acts.filter(a => a.done && isInPerson(a)).sort((a, b) => (b.doneAt ?? -9e9) - (a.doneAt ?? -9e9));
-    const planned = acts.filter(a => !a.done && a.due != null && a.due >= 0 && isInPerson(a)).sort((a, b) => a.due - b.due);
-    const th = threads.filter(t => (g.org && t.ext.some(e => e.org === g.org)) || (t.match && dealIds.has(t.match.deal)));
+    const emails = new Set(), names = new Map();
+    pids.forEach(id => { const p = DB.persons[id]; if (!p) return; (p.emails || []).forEach(e => emails.add(String(e.value ?? e).toLowerCase())); names.set(nameKey(p.name), p.name); });
+    const th = threads.filter(t => (g.org && t.ext.some(e => e.org === g.org)) || (t.match && dealIds.has(t.match.deal)) || t.ext.some(e => emails.has(e.email)));
+    th.forEach(t => t.ext.forEach(e => { if ((g.org && e.org === g.org) || emails.has(e.email)) names.set(nameKey(e.name), e.name); }));
+    const doms = new Set([...emails].map(domOf).filter(dm => dm && !FREE_MAIL.has(dm)));
+    const acts = DB.acts.filter(a => !skipAct(a) && ((g.org && a.org === g.org) || (a.deal && dealIds.has(a.deal)) || (a.person && pids.has(a.person)) || a.people.some(p => pids.has(p)) || (a.att || []).some(x => !x.internal && (pids.has(x.person) || emails.has(x.email) || doms.has(domOf(x.email))))));
+    // In-person: card scans + Outlook calendar meetings at a physical address
+    const cardScans = scans.filter(s => (g.org && s.org === g.org) || pids.has(s.pid) || s.emails.some(e => emails.has(e) || doms.has(domOf(e)))).sort((a, b) => (b.day ?? -9e9) - (a.day ?? -9e9));
+    cardScans.forEach(s => names.set(nameKey(s.name), s.name));
+    const visits = acts.filter(a => a.type === 'meeting' && a.loc && !VIRTUAL_RX.test(a.loc) && !a.teams && (a.done || (a.due != null && a.due < 0))).sort((a, b) => (b.doneAt ?? b.due ?? -9e9) - (a.doneAt ?? a.due ?? -9e9));
     const visitMail = th.find(t => VISIT_RX.test(t.subject));
-    // email
+    const auto = {};
+    auto.visit = cardScans.length ? {v:'yes', why:`Card scanned${cardScans[0].day != null ? ' ' + fmtS(cardScans[0].day) : ''}${cardScans.length > 1 ? ` · ${cardScans.length} cards` : ''}`, src:'Business card scan'}
+      : visits.length ? {v:'yes', why:`Met ${fmtS(visits[0].doneAt ?? visits[0].due)} · ${clip(visits[0].loc, 30)}`, src:'Outlook calendar'}
+      : visitMail ? {v:'hint', why:`Email mentions it: “${clip(visitMail.subject, 40)}”`, src:'Outlook email'} : {v:'no', why:'', src:''};
+    // Email: Outlook only
     let lastIn = null, lastOut = null, mails = 0;
     g.deals.forEach(d => { if (d.lastIn != null) lastIn = Math.max(lastIn ?? -9e9, d.lastIn); if (d.lastOut != null) lastOut = Math.max(lastOut ?? -9e9, d.lastOut); mails += d.emails || 0;
       (Array.isArray(DB.mail[d.id]) ? DB.mail[d.id] : []).forEach(m => { if (m.day == null) return; if (m.internal) lastOut = Math.max(lastOut ?? -9e9, m.day); else lastIn = Math.max(lastIn ?? -9e9, m.day); }); });
     th.forEach(t => { if (t.lastIn) lastIn = Math.max(lastIn ?? -9e9, offOf(new Date(t.lastIn).toISOString())); if (t.sent) lastOut = Math.max(lastOut ?? -9e9, t.day); });
-    const emailActs = acts.filter(a => a.type === 'email' && a.done);
-    const sentLogged = emailActs.length;
-    const eStatus = lastIn != null && (lastOut != null || sentLogged) ? 'chain' : (lastOut != null || sentLogged) ? 'sent' : lastIn != null ? 'inbound' : 'none';
-    // phone
-    const calls = acts.filter(a => a.type === 'call' && a.done).sort((a, b) => (b.doneAt ?? -9e9) - (a.doneAt ?? -9e9));
-    const withOutcome = calls.filter(a => a.outcome);
-    const connected = calls.filter(a => a.outcome === 'Connected').length;
-    const plannedCall = acts.filter(a => a.type === 'call' && !a.done && a.due != null).sort((a, b) => a.due - b.due)[0] || null;
-    // linkedin
-    const li = acts.filter(a => LI_RX.test((a.subject || '') + ' ' + (a.note || '')));
-    const liDone = li.filter(a => a.done).sort((a, b) => (b.doneAt ?? -9e9) - (a.doneAt ?? -9e9));
-    const liText = x => (x.subject || '') + ' ' + (x.note || '');
-    const liStatus = liDone.some(a => /accept|connected|added/i.test(liText(a))) ? 'connected' : liDone.some(a => /connect|request|invit/i.test(liText(a))) ? 'requested' : liDone.some(a => /follow/i.test(liText(a))) ? 'followed' : liDone.length ? 'touched' : li.some(a => !a.done) ? 'planned' : 'none';
-    const score = (visits.length ? 1 : 0) + (eStatus === 'chain' ? 1 : eStatus === 'none' ? 0 : .5) + (calls.length ? 1 : 0) + (liStatus === 'connected' ? 1 : ['requested','followed','touched'].includes(liStatus) ? .5 : 0);
-    rows.push({g, main, pid, person, visits, planned, visitMail, eStatus, lastIn, lastOut, mails, sentLogged, calls, withOutcome, connected, plannedCall, liStatus, liDone, liPlanned:li.find(a => !a.done), value:g.deals.reduce((s, d) => s + d.value, 0), score});
+    const det = [lastOut != null ? `sent ${fmtS(lastOut)}` : '', lastIn != null ? `reply ${fmtS(lastIn)}` : ''].filter(Boolean).join(' · ');
+    auto.email = {v: lastIn != null && lastOut != null ? 'chain' : lastOut != null ? 'sent' : lastIn != null ? 'inbound' : 'none', why:det + (mails ? `${det ? ' · ' : ''}${mails} emails` : ''), src:'Outlook email'};
+    // Phone: Teams calls and prospect-booked calls from the Outlook calendar
+    const calls = acts.filter(a => (a.type === 'meeting' || a.type === 'call') && (a.teams || a.extOrg));
+    const past = calls.filter(a => a.done || (a.due != null && a.due < 0)).sort((a, b) => (b.doneAt ?? b.due) - (a.doneAt ?? a.due));
+    const next = calls.filter(a => !a.done && a.due != null && a.due >= 0).sort((a, b) => a.due - b.due)[0];
+    const teamsN = past.filter(a => a.teams).length, bookedN = past.filter(a => a.extOrg).length;
+    auto.phone = {v:past.length, why:[teamsN ? `${teamsN} Teams` : '', bookedN ? `${bookedN} booked by prospect` : '', past.length ? `last ${fmtS(past[0].doneAt ?? past[0].due)}` : '', next ? `next ${fmtS(next.due)}` : ''].filter(Boolean).join(' · '), src:'Teams / Outlook calendar', next};
+    // LinkedIn: connections export + LinkedIn emails in Outlook
+    let liHit = null;
+    if (li){ for (const e of emails){ if (li.byEmail.has(e)){ liHit = li.byEmail.get(e); break; } }
+      if (!liHit) for (const [k] of names){ const c = k && li.byName.get(k); if (c){ liHit = c.length === 1 ? c[0] : c.find(r => g.name && r[2] && normName(r[2])[0] === normName(g.name)[0]) || c[0]; break; } } }
+    const liMailHit = [...names.keys()].find(k => k && liMail.has(k));
+    auto.li = liHit ? {v:'connected', why:`${liHit[0]} ${liHit[1]}${liHit[4] ? ' · since ' + liHit[4] : ''}`, src:'LinkedIn connections', url:liHit[6]}
+      : liMailHit ? {v:'connected', why:`Accepted ${fmtS(liMail.get(liMailHit))}`, src:'LinkedIn email in Outlook'}
+      : DB.li ? {v:'none', why:names.size ? `Not among your ${DB.li.rows.length.toLocaleString()} connections` : '', src:'LinkedIn connections'} : {v:'unknown', why:'', src:''};
+    const ov = (S.ovr || {})[g.key] || {};
+    const eff = {}; for (const k of ['visit','email','phone','li']) eff[k] = ov[k] && ov[k].v != null ? {...ov[k], edited:true, auto:auto[k]} : auto[k];
+    const has = {visit:eff.visit.v === 'yes', email:eff.email.v === 'chain', phone:+eff.phone.v > 0, li:eff.li.v === 'connected'};
+    const score = (has.visit ? 1 : eff.visit.v === 'hint' ? .5 : 0) + (has.email ? 1 : eff.email.v === 'none' ? 0 : .5) + (has.phone ? 1 : 0) + (has.li ? 1 : eff.li.v === 'requested' ? .5 : 0);
+    rows.push({g, main, pid, person, eff, has, value:g.deals.reduce((s, d) => s + d.value, 0), score});
   }
   return rows;
 }
-const SPARK_FILTERS = [['all','All companies'],['visit','No in-person'],['email','No email chain'],['phone','No calls'],['li','Not on LinkedIn']];
+const CH = {
+  visit:{label:'In-Person', opts:[['yes','Met in person'],['no','Not yet']]},
+  email:{label:'Email', opts:[['chain','Chain started'],['sent','Sent, no reply'],['inbound','They wrote, no reply sent'],['none','No email']]},
+  phone:{label:'Phone', opts:null},
+  li:{label:'LinkedIn', opts:[['connected','Connected'],['requested','Request sent'],['none','Not connected']]},
+};
 function sparkCell(kind, r){
-  const name = r.person ? r.person.name : '';
-  const log = (type, subject, label) => `<button class="linkbtn sm1" data-sparklog="${kind}" data-key="${r.g.key}">${label}</button>`;
-  if (kind === 'visit'){
-    if (r.visits.length) return `<div class="sc ok">${I.check2}<div><b>${r.visits.length} visit${r.visits.length > 1 ? 's' : ''}</b><span>Last ${fmtS(r.visits[0].doneAt)}</span></div></div>`;
-    if (r.planned.length) return `<div class="sc mid">${I.clock}<div><b>Scheduled</b><span>${fmtS(r.planned[0].due)}</span></div></div>`;
-    if (r.visitMail) return `<div class="sc mid">${I.email}<div><b>Mentioned in email</b><span>“${esc(clip(r.visitMail.subject, 40))}”</span>${log('meeting', '', 'Confirm visit')}</div></div>`;
-    return `<div class="sc no">${I.dash2}<div><b>No visit</b>${log('meeting', '', 'Log visit')}</div></div>`;
-  }
-  if (kind === 'email'){
-    const det = [r.lastOut != null ? `sent ${fmtS(r.lastOut)}` : r.sentLogged ? `${r.sentLogged} logged` : '', r.lastIn != null ? `reply ${fmtS(r.lastIn)}` : ''].filter(Boolean).join(' · ');
-    if (r.eStatus === 'chain') return `<div class="sc ok">${I.check2}<div><b>Chain started</b><span>${esc(det)}${r.mails ? ` · ${r.mails} emails` : ''}</span></div></div>`;
-    if (r.eStatus === 'sent') return `<div class="sc mid">${I.email}<div><b>Sent, no reply</b><span>${esc(det)}</span></div></div>`;
-    if (r.eStatus === 'inbound') return `<div class="sc mid">${I.email}<div><b>They wrote, no reply sent</b><span>${esc(det)}</span></div></div>`;
-    return `<div class="sc no">${I.dash2}<div><b>No email</b>${log('email', '', 'Log email')}</div></div>`;
-  }
-  if (kind === 'phone'){
-    if (r.calls.length) return `<div class="sc ok">${I.check2}<div><b>${r.calls.length} call${r.calls.length > 1 ? 's' : ''}</b><span>${r.withOutcome.length ? `${r.connected} connected · ` : ''}last ${fmtS(r.calls[0].doneAt)}</span>${log('call', '', 'Log call')}</div></div>`;
-    if (r.plannedCall) return `<div class="sc mid">${I.clock}<div><b>No calls yet</b><span>Planned ${fmtS(r.plannedCall.due)}</span>${log('call', '', 'Log call')}</div></div>`;
-    return `<div class="sc no">${I.dash2}<div><b>No calls</b>${log('call', '', 'Log call')}</div></div>`;
-  }
-  const L = {connected:['ok','Connected'], requested:['mid','Request sent'], followed:['mid','Following'], touched:['mid','LinkedIn touch'], planned:['mid','Planned'], none:['no','Not added']}[r.liStatus];
-  return `<div class="sc ${L[0]}">${L[0] === 'ok' ? I.check2 : L[0] === 'no' ? I.dash2 : I.linkedin}<div><b>${L[1]}</b>${r.liDone.length ? `<span>${fmtS(r.liDone[0].doneAt)}</span>` : r.liStatus === 'planned' && r.liPlanned ? `<span>${fmtS(r.liPlanned.due)}</span>` : ''}${r.liStatus !== 'connected' ? log('task', '', 'Mark connected') : ''}</div></div>`;
+  const e = r.eff[kind], edit = `<button class="editbtn" data-sparkedit="${kind}" data-key="${r.g.key}" aria-label="Edit ${CH[kind].label} for ${esc(r.g.name)}">${I.pencil}</button>`;
+  const tag = e.edited ? `<span class="edtag" data-tip="${esc(`Edited${e.by && NAMES[e.by] ? ' by ' + NAMES[e.by] : ''}${e.at ? ' ' + new Date(e.at).toLocaleDateString('en-US', {month:'short', day:'numeric'}) : ''}. Automatic: ${autoText(kind, e.auto)}`)}">Edited</span>` : '';
+  const sub = esc(e.edited ? (e.n || '') : (e.why || ''));
+  const wrap = (cls, icon, title, extra = '') => `<div class="sc ${cls}">${icon}<div><b>${title}${tag}</b>${sub ? `<span>${sub}</span>` : ''}${!e.edited && e.src && cls !== 'no' ? `<span class="src">${esc(e.src)}</span>` : ''}${extra}</div>${edit}</div>`;
+  if (kind === 'visit') return e.v === 'yes' ? wrap('ok', I.check2, 'Met in person') : e.v === 'hint' ? wrap('mid', I.email, 'Maybe · confirm') : wrap('no', I.dash2, 'No visit');
+  if (kind === 'email') return e.v === 'chain' ? wrap('ok', I.check2, 'Chain started') : e.v === 'sent' ? wrap('mid', I.email, 'Sent, no reply') : e.v === 'inbound' ? wrap('mid', I.email, 'They wrote, no reply sent') : wrap('no', I.dash2, 'No email');
+  if (kind === 'phone'){ const n = +e.v || 0; return n ? wrap('ok', I.check2, `${n} call${n > 1 ? 's' : ''}`) : wrap(e.next ? 'mid' : 'no', e.next ? I.clock : I.dash2, e.next ? 'Call booked' : 'No calls'); }
+  if (e.v === 'unknown') return wrap('no', I.linkedin, 'Unknown', `<button class="linkbtn sm1" data-act="liUpload">Add your LinkedIn connections</button>`);
+  return e.v === 'connected' ? wrap('ok', I.check2, 'Connected', e.url && /^https:\/\//.test(e.url) ? `<a class="linkbtn sm1" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">Profile ${I.ext}</a>` : '') : e.v === 'requested' ? wrap('mid', I.linkedin, 'Request sent') : wrap('no', I.dash2, 'Not connected');
 }
+function autoText(kind, a){ if (!a) return 'none'; if (kind === 'phone') return `${+a.v || 0} calls`; const o = (CH[kind].opts || []).find(x => x[0] === a.v); return (o ? o[1] : a.v === 'hint' ? 'mentioned in email' : a.v === 'unknown' ? 'unknown' : a.v) + (a.why ? ` (${a.why})` : ''); }
+function scoreRing(s){ const n = Math.round(s * 2) / 2; return `<span class="ring" data-tip="${n} of 4 channels" style="--p:${n / 4 * 100}"><b>${n % 1 ? n.toFixed(1) : n}</b></span>`; }
 function renderSpark(){
+  initSparkStore();
   if (!DB.allActs) loadAllActs(false);
-  const st = DB.allActs;
+  if (!DB.scans) loadScans(false);
+  const loading = [DB.allActs === 'loading' && 'calendar history', DB.scans === 'loading' && 'card scans', DB.inboxState === 'loading' && 'Outlook threads'].filter(Boolean);
+  const errs = [DB.allActs && DB.allActs.err, DB.scans && DB.scans.err].filter(Boolean);
   let rows = sparkRows();
   const q = S.q.toLowerCase();
   if (q) rows = rows.filter(r => [r.g.name, r.person && r.person.name, ...r.g.deals.map(d => d.title)].join(' ').toLowerCase().includes(q));
-  const all = rows.length;
-  const pct = f => all ? Math.round(rows.filter(f).length / all * 100) : 0;
-  const cov = [['In-person', pct(r => r.visits.length), 'visit'], ['Email chain', pct(r => r.eStatus === 'chain'), 'email'], ['Phone', pct(r => r.calls.length), 'phone'], ['LinkedIn', pct(r => r.liStatus === 'connected' || r.liStatus === 'requested' || r.liStatus === 'followed'), 'li']];
+  const all = rows.length, pct = f => all ? Math.round(rows.filter(f).length / all * 100) : 0;
+  const cov = [['In-person', pct(r => r.has.visit), 'visit'], ['Email chain', pct(r => r.has.email), 'email'], ['Phone', pct(r => r.has.phone), 'phone'], ['LinkedIn', pct(r => r.has.li), 'li']];
   const f = S.sparkFilter || 'all';
-  rows = rows.filter(r => f === 'all' || (f === 'visit' && !r.visits.length) || (f === 'email' && r.eStatus !== 'chain') || (f === 'phone' && !r.calls.length) || (f === 'li' && !['connected','requested','followed'].includes(r.liStatus)));
+  if (f !== 'all') rows = rows.filter(r => !r.has[f]);
   const so = S.sparkSort || 'gaps';
   rows.sort((a, b) => so === 'name' ? a.g.name.localeCompare(b.g.name) : so === 'value' ? b.value - a.value : (a.score - b.score) || (b.value - a.value));
-  const contact = r => r.person ? `<div class="name"><b>${esc(r.person.name)}</b><span>${esc([(r.person.emails || [])[0] && ((r.person.emails[0].value) || r.person.emails[0]), personPhone(r.person)].filter(Boolean).join(' · ')) || 'Main contact'}</span></div>` : `<span class="past sm1">No contact on the deal</span>`;
+  const contact = r => r.person ? `<div class="name"><b>${esc(r.person.name)}</b><span>${esc([(r.person.emails || [])[0] && (r.person.emails[0].value ?? r.person.emails[0]), personPhone(r.person)].filter(Boolean).join(' · ')) || 'Main contact'}</span></div>` : `<span class="past sm1">No contact on the deal</span>`;
   const company = r => `<div class="name"><b>${esc(r.g.name)}</b><span>${esc(r.main.stageName)}${r.value ? ' · ' + money(r.value) : ''}${r.g.deals.length > 1 ? ` · ${r.g.deals.length} deals` : ''}</span></div>`;
   const head = `<div class="toolbar"><select class="sel" id="sparkPipe" aria-label="Pipeline"><option value="all">All open deals</option>${DB.pipes.map(p => `<option value="${p.id}" ${String(S.sparkPipe) === String(p.id) ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>${ownerSelect('ownerSel', S.owner)}
       <select class="sel" id="sparkSort" aria-label="Sort"><option value="gaps" ${so === 'gaps' ? 'selected' : ''}>Biggest gaps first</option><option value="value" ${so === 'value' ? 'selected' : ''}>Deal value</option><option value="name" ${so === 'name' ? 'selected' : ''}>Company A–Z</option></select>
+      <button class="btn" data-act="liUpload">${I.linkedin}${DB.li ? `LinkedIn: ${DB.li.rows.length.toLocaleString()} connections` : 'Add LinkedIn connections'}</button>
       <div style="flex:1"></div>${isMobile() ? '' : statusLine()}</div>
     <div class="kpis spark-kpis">${cov.map(([l, v, k]) => `<button class="card kpi" data-sparkfilter="${f === k ? 'all' : k}" aria-pressed="${f === k}"><span class="l">${l}</span><span class="v">${v}%</span><div class="meter"><i style="width:${v}%"></i></div><span class="s">of ${all} compan${all === 1 ? 'y' : 'ies'} · ${f === k ? 'showing gaps · tap to clear' : 'tap to show gaps'}</span></button>`).join('')}</div>
-    ${st === 'loading' ? `<div>${loadingLine('full activity history')}</div>` : st && st.err ? `<div class="secterr">${esc(st.err)} <button class="btn" data-act="sparkRetry">Retry</button></div>` : ''}`;
+    ${loading.length ? `<div>${loadingLine(loading.join(', '))}</div>` : ''}
+    ${errs.map(m => `<div class="secterr">${esc(m)} <button class="btn" data-act="sparkRetry">Retry</button></div>`).join('')}
+    ${S.ovrNote ? `<div class="secterr">${esc(S.ovrNote)}</div>` : ''}`;
   const body = isMobile()
     ? `<div class="cardlist">${rows.map(r => `<div class="scard"><div class="dc1" data-open="${r.main.id}" role="button" tabindex="0">${company(r)}${scoreRing(r.score)}</div>${contact(r)}
-        <div class="sgrid"><div><span class="eyebrow">In-person</span>${sparkCell('visit', r)}</div><div><span class="eyebrow">Email</span>${sparkCell('email', r)}</div><div><span class="eyebrow">Phone</span>${sparkCell('phone', r)}</div><div><span class="eyebrow">LinkedIn</span>${sparkCell('li', r)}</div></div></div>`).join('') || '<div class="empty">No companies match.</div>'}</div>`
-    : `<div class="tbl-wrap"><table class="grid spark" style="min-width:1180px"><thead><tr><th class="c-name">Company</th><th>Champion / main contact</th><th>In-Person</th><th>Email</th><th>Phone</th><th>LinkedIn</th><th>Touch</th></tr></thead><tbody>
+        <div class="sgrid">${['visit','email','phone','li'].map(k => `<div><span class="eyebrow">${CH[k].label}</span>${sparkCell(k, r)}</div>`).join('')}</div></div>`).join('') || '<div class="empty">No companies match.</div>'}</div>`
+    : `<div class="tbl-wrap"><table class="grid spark" style="min-width:1240px"><thead><tr><th class="c-name">Company</th><th>Champion / main contact</th><th>In-Person</th><th>Email</th><th>Phone</th><th>LinkedIn</th><th>Touch</th></tr></thead><tbody>
         ${rows.slice(0, 400).map(r => `<tr><td class="c-name" data-open="${r.main.id}" style="cursor:pointer">${company(r)}</td><td>${contact(r)}</td><td>${sparkCell('visit', r)}</td><td>${sparkCell('email', r)}</td><td>${sparkCell('phone', r)}</td><td>${sparkCell('li', r)}</td><td>${scoreRing(r.score)}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No companies match.</td></tr>'}
       </tbody></table></div>`;
-  $('#view').innerHTML = head + body + `<p class="note">One row per company with an open deal. In-person counts done meetings at a physical location or with a visit in the subject (site walk, on-site, lunch). Email uses Pipedrive's synced Outlook mail plus logged email activities. Phone counts completed call activities; "connected" needs the call Outcome field. LinkedIn is read from LinkedIn tasks, since Pipedrive can't see LinkedIn itself. CANCELLED activities are ignored. "Log" buttons record a completed activity in Pipedrive.</p>${isMobile() ? statusLine() : ''}`;
+  $('#view').innerHTML = head + body + `<p class="note">Sources: In-Person = a scanned business card for someone at the company, or an Outlook calendar meeting at a physical address. Email = your Outlook mail synced to Pipedrive. Phone = Teams calls and calls the prospect booked, from your Outlook calendar. LinkedIn = your LinkedIn connections export, plus LinkedIn acceptance emails in Outlook. Tap the pencil on any cell to correct it; ${S.ovrShared ? 'edits are shared with everyone who uses this page' : 'edits are saved on this device'}.</p>${isMobile() ? statusLine() : ''}`;
 }
-function scoreRing(s){ const n = Math.round(s * 2) / 2; return `<span class="ring" data-tip="${n} of 4 channels" style="--p:${n / 4 * 100}"><b>${n % 1 ? n.toFixed(1) : n}</b><small>/4</small></span>`; }
-function sparkLog(kind, key){
+
+/* --- editing a cell --- */
+function openSparkEdit(kind, key){
   const r = sparkRows().find(x => x.g.key === key); if (!r) return;
-  const nm = r.person ? r.person.name : r.g.name;
-  kind = {visit:'meeting', phone:'call', li:'task', email:'email'}[kind] || kind;
-  const pre = {meeting:{type:'meeting', subject:`In-person visit: ${r.g.name}`}, email:{type:'email', subject:`Email to ${nm}`}, call:{type:'call', subject:`Call with ${nm}`}, task:{type:'task', subject:`LinkedIn: connected with ${nm}`}}[kind];
-  openSheet('activity', {...pre, dealId:r.main.id, done:true, personId:r.pid, orgId:r.g.org});
+  const cur = r.eff[kind];
+  S.se = {kind, key, name:r.g.name, v: cur.edited ? cur.v : null, n: cur.edited ? (cur.n || '') : '', count: kind === 'phone' ? (+cur.v || 0) : 0, auto: cur.edited ? cur.auto : cur, edited: !!cur.edited};
+  if (S.se.v == null) S.se.v = kind === 'phone' ? (+cur.v || 0) : (cur.v === 'hint' ? 'yes' : cur.v === 'unknown' ? 'none' : cur.v);
+  S.sheet = 'sparkEdit'; renderSheet(); renderFab();
+}
+function sparkEditBody(){
+  const E = S.se, ch = CH[E.kind];
+  return `<div class="sh-b"><div class="form sect"><p class="full muted" style="margin:0;font-size:13px">Automatic value: ${esc(autoText(E.kind, E.auto))}</p>
+    ${ch.opts ? `<div class="full radios">${ch.opts.map(([v, l]) => `<label class="chk2"><input type="radio" name="seV" value="${v}" ${E.v === v ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>`
+      : `<label class="full">Number of calls<input id="se-count" type="number" min="0" step="1" inputmode="numeric" value="${E.count}"></label>`}
+    <label class="full">Note (optional)<input id="se-note" value="${esc(E.n)}" placeholder="e.g. Met at the yard on Nov 18"></label>
+    ${E.err ? `<div class="err">${esc(E.err)}</div>` : ''}</div></div>
+    <div class="sh-f">${E.edited ? `<button class="btn wide" data-act="seReset">Use automatic value</button>` : ''}<button class="btn primary wide" data-act="seSave" ${E.saving ? 'disabled' : ''}>${E.saving ? 'Saving…' : 'Save'}</button></div>`;
+}
+async function saveSparkEdit(reset){
+  const E = S.se; if (!E || E.saving) return;
+  if (!reset){
+    if (CH[E.kind].opts){ const r = document.querySelector('input[name="seV"]:checked'); E.v = r ? r.value : E.v; }
+    else { const n = parseInt(($('#se-count') || {}).value, 10); if (!(n >= 0)){ E.err = 'Enter a number of calls (0 or more).'; return renderSheet(); } E.v = n; }
+    E.n = clip((($('#se-note') || {}).value || '').trim(), 200);
+  }
+  E.saving = true; E.err = null; renderSheet();
+  const doc = {...((S.ovr || {})[E.key] || {})};
+  if (reset) delete doc[E.kind]; else doc[E.kind] = {v:E.v, n:E.n, at:Date.now(), ...(SUID ? {by:SUID} : {})};
+  try {
+    if (SDB && S.ovrShared){ const ref = SDB.collection('spark').doc(E.key); if (Object.keys(doc).length) await ref.set(doc); else await ref.delete(); }
+    else { S.ovr = {...(S.ovr || {}), [E.key]:doc}; if (!Object.keys(doc).length) delete S.ovr[E.key]; lsSet('rr.spark.ovr', S.ovr); }
+    if (!SDB || !S.ovrShared){ /* local */ } else { S.ovr = {...(S.ovr || {}), [E.key]:doc}; if (!Object.keys(doc).length) delete S.ovr[E.key]; }
+    toast(reset ? 'Back to the automatic value' : `${CH[E.kind].label} updated for ${E.name}`);
+    S.sheet = null; S.se = null; renderSheet(); renderFab(); renderView();
+  } catch (e) {
+    E.saving = false;
+    E.err = e && e.code === 'permission_denied' ? "You don't have permission to edit Spark on this page. Ask the owner for edit access." : e && e.code === 'quota_exceeded' ? 'The page has run out of storage for edits.' : "Couldn't save the edit. Try again.";
+    renderSheet();
+  }
+}
+function liUploadBody(){
+  const U = S.liUp || {};
+  return `<div class="sh-b"><div class="sect"><h3>Your LinkedIn connections</h3>
+    <p style="margin:0">LinkedIn doesn't let other apps read your connections, so Spark uses LinkedIn's own export:</p>
+    <ol class="bul" style="padding-left:20px"><li>On LinkedIn, open <b>Settings &amp; Privacy → Data privacy → Get a copy of your data</b>.</li><li>Choose <b>Connections</b> and request the archive. LinkedIn emails it to you, usually within minutes.</li><li>Open the download and pick <b>Connections.csv</b> here.</li></ol>
+    <p class="muted" style="margin:0;font-size:13px">Spark matches connections to your contacts by email, then by first and last name. ${SDB && SUID ? 'The list is stored privately to your account; teammates can see only the resulting Connected / Not connected status.' : 'The list is stored on this device.'} Re-upload any time to refresh it.</p>
+    ${DB.li ? `<p style="margin:0"><b>${DB.li.rows.length.toLocaleString()}</b> connections loaded${DB.li.file ? ` from ${esc(DB.li.file)}` : ''}${DB.li.at ? `, ${new Date(DB.li.at).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})}` : ''}.</p>` : ''}
+    ${U.busy ? `<span class="thinking"><i></i><i></i><i></i> ${esc(U.msg)}</span>` : ''}${U.err ? `<div class="secterr">${esc(U.err)}</div>` : ''}${U.ok ? `<div class="okline" style="font-size:13px">${esc(U.ok)}</div>` : ''}
+  </div></div>
+  <div class="sh-f"><label class="btn primary wide" for="liFile">${DB.li ? 'Replace with a newer export' : 'Choose Connections.csv'}</label><input id="liFile" type="file" accept=".csv,text/csv" hidden></div>`;
 }
 
 /* ---------- page states ---------- */
@@ -2115,9 +2298,12 @@ document.addEventListener('click', e => {
   if (ds.act === 'dictate'){ if (!DICT) return; if (DICT.active()) DICT.stop().catch(() => {}); else DICT.start().catch(err => { if (err && (err.code === 'not_granted' || err.code === 'unavailable')){ DICT_OFF = true; if (S.contact) S.contact.note = ($('#c-note') || {}).value || S.contact.note; renderSheet(); } else if (err && err.code !== 'stopped' && err.code !== 'dismissed') toast('Dictation could not start. Use the keyboard microphone instead.'); }); return; }
   if (ds.notechip){ const ta = $('#c-note'); if (ta){ ta.value = (ta.value && !ta.value.endsWith('\n') ? ta.value + '\n' : ta.value) + ds.notechip; S.contact.note = ta.value; ta.focus(); updateGate(); } return; }
   if (ds.gotodo){ S.todoTab = ds.gotodo; if (location.hash === '#todos') renderView(); return; }
-  if (ds.sparklog){ sparkLog(ds.sparklog, ds.key); return; }
+  if (ds.sparkedit){ openSparkEdit(ds.sparkedit, ds.key); return; }
+  if (ds.act === 'liUpload'){ S.liUp = {}; S.sheet = 'liUpload'; renderSheet(); renderFab(); return; }
+  if (ds.act === 'seSave'){ saveSparkEdit(false); return; }
+  if (ds.act === 'seReset'){ saveSparkEdit(true); return; }
   if (ds.sparkfilter){ S.sparkFilter = ds.sparkfilter; renderSpark(); return; }
-  if (ds.act === 'sparkRetry'){ DB.allActs = null; loadAllActs(true); return; }
+  if (ds.act === 'sparkRetry'){ DB.allActs = null; DB.scans = null; loadAllActs(true); loadScans(true); return; }
   if (ds.act === 'inboxRefresh'){ loadInbox(true); return; }
   if (ds.suggest){ suggestFor(+ds.suggest); return; }
   if (ds.suggestall){ suggestFor(+ds.suggestall, {all:true}); return; }
@@ -2138,6 +2324,7 @@ document.addEventListener('change', e => {
   else if (t.id === 'actOwner'){ S.actOwner = t.value; renderActivity(); }
   else if (t.id === 'todoOwner'){ S.todoOwner = t.value; renderTodos(); }
   else if (t.dataset.done){ markDone(+t.dataset.done, t); }
+  else if (t.id === 'liFile'){ if (t.files && t.files[0]) importLinkedIn(t.files[0]); }
   else if (t.id === 'sparkPipe'){ S.sparkPipe = t.value; renderSpark(); }
   else if (t.id === 'sparkSort'){ S.sparkSort = t.value; renderSpark(); }
   else if ((t.id === 'q-type' || t.id === 'q-done') && S.qa){ readQA(); renderSheet(); }

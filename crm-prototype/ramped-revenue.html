@@ -555,6 +555,10 @@ input.round:checked{background:var(--lime);border-color:var(--fg)}
 .edtag{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;background:var(--accent-soft);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:1px}
 .sc .src{font-size:11px;color:var(--faint)}
 .sc.champ{min-width:180px}
+.brlist{display:flex;flex-direction:column}
+.brow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line-2)}
+#se-filter{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;color:var(--fg)}
+#champList{max-height:46vh;overflow:auto}
 .sc.champ .name{min-width:0}
 .radios .chk2 span{min-width:0;overflow-wrap:anywhere}
 .radios{display:flex;flex-direction:column;gap:10px}
@@ -736,7 +740,7 @@ async function loadAll(fresh){
   ]);
   const byId = {}; [...recentActs, ...openActs].forEach(a => { if (!a.is_deleted) byId[a.id] = a; });
   DB.acts = Object.values(byId).map(mapAct);
-  DB.allActs = null; if (fresh) DB.scans = null;
+  DB.allActs = null; if (fresh){ DB.scans = null; DB.dir = null; CGmemo = null; }
   DB.deals = raw.filter(d => !d.is_deleted).map(mapDeal);
   DB.deal = {}; DB.deals.forEach(d => DB.deal[d.id] = d);
   if (fresh){ DB.mail = {}; DB.mailState = {}; DB.notes = {}; DB.dealPersons = {}; }
@@ -1695,7 +1699,7 @@ function closeSheet(force){
   if (!force && S.sheet === 'contact' && C && C.result && C.result.personId && !C.result.noteOk){ C.confirmClose = true; renderSheet(); return; }
   if (DICT && DICT.active && DICT.active()) DICT.stop().catch(() => {});
   if (C && C.img) { try { URL.revokeObjectURL(C.img); } catch {} }
-  S.sheet = null; S.contact = null; S.qa = null; S.se = null; renderSheet(); renderFab();
+  S.sheet = null; S.contact = null; S.qa = null; S.se = null; S.br = null; renderSheet(); renderFab();
 }
 function renderFab(){
   let f = $('#fab');
@@ -1717,6 +1721,7 @@ function renderSheet(){
   else if (S.sheet === 'more') w.innerHTML = sheetShell('More', `<div class="menu">${NAV.filter(n => !MOBILE_NAV.includes(n[0])).map(([id, l, ic]) => `<a href="#${id}" data-act="closeSheet">${I[ic]}<span><b>${l}</b></span></a>`).join('')}</div>`, 'menu-sheet');
   else if (S.sheet === 'contact') w.innerHTML = sheetShell(S.contact.step === 'scan' ? 'Contact scanner' : 'New contact', contactBody(), 'full');
   else if (S.sheet === 'sparkEdit') w.innerHTML = sheetShell(`${CH[S.se.kind].label} · ${S.se.name}`, sparkEditBody(), 'menu-sheet');
+  else if (S.sheet === 'sparkBranches') w.innerHTML = sheetShell(companyGroups().display(S.br.key), branchesBody(), 'menu-sheet');
   else if (S.sheet === 'liUpload') w.innerHTML = sheetShell('LinkedIn connections', liUploadBody(), 'menu-sheet');
   else if (S.sheet === 'activity') w.innerHTML = sheetShell(S.qa.done ? 'Log activity' : 'New activity', activityBody(), 'full');
   updateGate();
@@ -1985,7 +1990,7 @@ async function loadScans(fresh){
 }
 async function initSparkStore(){
   if (SPARK_INIT) return; SPARK_INIT = true;
-  S.ovr = lsGet('rr.spark.ovr', {}); S.ovrShared = false;
+  S.ovr = lsGet('rr.spark.ovr', {}); S.ovrShared = false; S.gmap = lsGet('rr.spark.gmap', {}); S.gmapVer = 1;
   const li = lsGet('rr.li', null); if (li) DB.li = li;
   if (!window.claude || !window.claude.use) return;
   SDB = await window.claude.use('db').catch(() => null);
@@ -1993,6 +1998,7 @@ async function initSparkStore(){
   try { SUID = SUSER ? await SUSER.id() : null; } catch { SUID = null; }
   if (SDB){
     let timer = setTimeout(() => { if (!S.ovrShared){ S.ovrNote = 'Shared edits are taking a while to load. Showing edits saved on this device.'; renderSpark(); } }, 10000);
+    SDB.collection('sparkcfg').onSnapshot(snap => { const g = snap.docs.find(d => d.id === 'groups' && d.exists); S.gmap = g ? ((g.data() || {}).map || {}) : {}; S.gmapVer = (S.gmapVer || 0) + 1; CGmemo = null; if (S.view === 'spark') renderView(); if (S.sheet === 'sparkBranches') renderSheet(); }, () => {});
     SDB.collection('spark').onSnapshot(snap => {
       clearTimeout(timer); const o = {}; snap.docs.forEach(d => { if (d.exists) o[d.id] = d.data(); }); S.ovr = o; S.ovrShared = true; S.ovrNote = '';
       resolveNames(); if (S.view === 'spark') renderView();
@@ -2068,30 +2074,126 @@ function liMailSignals(){
   return out;
 }
 
+
+/* --- company grouping: one Spark row per company, across branches --- */
+const orgRoot = n => { let x = String(n || '').toLowerCase().replace(/\[.*?\]/g, ''); let prev; do { prev = x; x = x.replace(/\([^()]*\)/g, ''); } while (prev !== x);
+  x = x.split(/\s+[-–—|:]\s+|\s#\d/)[0].replace(/&/g, ' and ').replace(/[^a-z0-9 ]/g, ' ').replace(/\b(inc|incorporated|llc|ltd|limited|co|company|corp|corporation|lp|llp|plc|the|holdings?|group)\b/g, ' ');
+  return x.split(/\s+/).filter(Boolean).join(' '); };
+const orgCode = n => { const m = String(n || '').match(/\[([A-Za-z]{2,6})-[^\]]*\]/); return m ? m[1].toUpperCase() : null; };
+const isBranchName = n => /[(\[#]|\s[-–—]\s/.test(String(n || ''));
+const cleanOrgName = n => { let x = String(n || '').replace(/\[.*?\]/g, ''); let prev; do { prev = x; x = x.replace(/\([^()]*\)/g, ''); } while (prev !== x); return x.split(/\s+[-–—|]\s+/)[0].trim() || String(n || ''); };
+const branchLabel = n => { const x = String(n || '').replace(/\[.*?\]/g, ''); const m = x.match(/\((.*)\)/); return m ? m[1].trim() : (x.split(/\s+[-–—]\s+/)[1] || '').trim(); };
+const slug = x => String(x).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'x';
+const pEmail = p => String(((p && p.emails) || []).map(e => e && (e.value ?? e)).find(Boolean) || '').toLowerCase();
+let CGmemo = null;
+function companyGroups(){
+  const sig = Object.keys(DB.orgs).length + ':' + Object.keys(DB.persons).length + ':' + (S.gmapVer || 0);
+  if (CGmemo && CGmemo.sig === sig) return CGmemo;
+  const ids = Object.keys(DB.orgs).map(Number);
+  const parent = {}; ids.forEach(i => parent[i] = i);
+  const find = x => parent[x] === x ? x : (parent[x] = find(parent[x]));
+  const union = (a, b) => { a = find(a); b = find(b); if (a !== b) parent[b] = a; };
+  const by = fn => { const m = new Map(); ids.forEach(i => { const k = fn(i); if (!k) return; if (m.has(k)) union(m.get(k), i); else m.set(k, i); }); };
+  by(i => orgRoot(DB.orgs[i]) || null);
+  // branch codes like [ABC-177] join records only when the company name also starts the same way (WC = White Cap vs Warren Cat)
+  by(i => { const c = orgCode(DB.orgs[i]); return c ? 'code:' + c + ':' + (orgRoot(DB.orgs[i]).split(' ')[0] || '') : null; });
+  // one company name is the start of another: "QXO" + "QXO Building Products", "Sunbelt Rentals" + "Sunbelt Rentals Power & HVAC"
+  const GENERIC = new Set('texas houston dallas austin american national southern northern united first big gulf south north west east central city best quality premier pro general international global advanced superior allied total one'.split(' '));
+  const byRoot = new Map(); ids.forEach(i => { const r = orgRoot(DB.orgs[i]); if (r && !byRoot.has(r)) byRoot.set(r, i); });
+  ids.forEach(i => { const w = orgRoot(DB.orgs[i]).split(' ').filter(Boolean); for (let n = w.length - 1; n >= 1; n--){ const pre = w.slice(0, n).join(' '); if (byRoot.has(pre) && !(n === 1 && (GENERIC.has(pre) || pre.length < 3))){ union(byRoot.get(pre), i); break; } } });
+  // shared leading acronym: SRS Distribution + SRS Building Products
+  const ACR_SKIP = new Set(['DFW','USA','US','TX','HOU','ATX','LLC','INC','THE','A']);
+  by(i => { const m = String(DB.orgs[i] || '').trim().match(/^([A-Z]{2,5})\b/); return m && !ACR_SKIP.has(m[1]) ? 'acr:' + m[1] : null; });
+  // known parent companies (brand -> parent)
+  const PARENTS = [[/^(beacon|qxo)\b/, 'qxo']];
+  by(i => { const r = orgRoot(DB.orgs[i]); const hit = PARENTS.find(([rx]) => rx.test(r)); return hit ? 'parent:' + hit[1] : null; });
+  const domOrgs = new Map();
+  Object.values(DB.persons).forEach(p => { if (!p || !p.org_id || !(p.org_id in parent)) return; ((p.emails) || []).forEach(e => { const dm = domOf(e && (e.value ?? e)); if (!dm || FREE_MAIL.has(dm) || isInternal('x@' + dm)) return; if (!domOrgs.has(dm)) domOrgs.set(dm, new Set()); domOrgs.get(dm).add(p.org_id); }); });
+  domOrgs.forEach(set => { const a = [...set]; for (let k = 1; k < a.length; k++) union(a[0], a[k]); });
+  const comp = new Map(); ids.forEach(i => { const r = find(i); if (!comp.has(r)) comp.set(r, []); comp.get(r).push(i); });
+  const keyOfOrg = {};
+  comp.forEach(ms => { const roots = ms.map(i => orgRoot(DB.orgs[i])).filter(Boolean).sort(); const k = 'c-' + slug(roots[0] || 'o' + ms[0]); ms.forEach(i => keyOfOrg[i] = k); });
+  const autoKey = {...keyOfOrg};
+  Object.entries(S.gmap || {}).forEach(([o, to]) => { const id = +String(o).replace(/^o/, ''); if (!(id in keyOfOrg)) return; keyOfOrg[id] = to === 'self' ? 'c-o' + id : to; });
+  const members = new Map(); Object.entries(keyOfOrg).forEach(([i, k]) => { if (!members.has(k)) members.set(k, []); members.get(k).push(+i); });
+  const corp = new Map(), disp = new Map();
+  members.forEach((m, k) => { const c = m.filter(i => !isBranchName(DB.orgs[i])); corp.set(k, c); const pick = c.slice().sort((a, b) => DB.orgs[a].length - DB.orgs[b].length)[0]; disp.set(k, pick ? DB.orgs[pick] : cleanOrgName(DB.orgs[m[0]])); });
+  return CGmemo = {sig, autoKeyOf:o => autoKey[o], keyOf:o => keyOfOrg[o] || ('c-o' + o), members:k => members.get(k) || [], corp:k => corp.get(k) || [], display:k => disp.get(k) || k};
+}
+async function loadDirectory(fresh){
+  if (DB.dir === 'loading' || DB.dir === 'ok') return;
+  DB.dir = 'loading';
+  try {
+    const [orgs, pers] = await Promise.all([pageAll('getOrganizations', {limit:500}, 4, {fresh}), pageAll('getPersons', {limit:500}, 8, {fresh})]);
+    orgs.forEach(o => { if (o && !o.is_deleted) DB.orgs[o.id] = o.name; });
+    pers.forEach(p => { if (p && !p.is_deleted) DB.persons[p.id] = p; });
+    DB.dir = 'ok';
+  } catch (e) { DB.dir = {err:errMsg(e)}; }
+  if (S.view === 'spark') renderView();
+}
+async function saveGroups(changes){
+  const gm = {...(S.gmap || {})};
+  Object.entries(changes).forEach(([o, to]) => { if (to == null) delete gm[o]; else gm[o] = to; });
+  if (SDB && S.ovrShared) await SDB.doc('sparkcfg/groups').set({map:gm, at:Date.now(), ...(SUID ? {by:SUID} : {})});
+  else lsSet('rr.spark.gmap', gm);
+  S.gmap = gm; S.gmapVer = (S.gmapVer || 0) + 1; CGmemo = null;
+}
+function branchesBody(){
+  const CG = companyGroups(), k = S.br.key, ms = CG.members(k), corp = CG.corp(k);
+  const rowsNow = sparkRows().filter(r => r.g.key !== k).sort((a, b) => a.g.name.localeCompare(b.g.name));
+  const gm = S.gmap || {};
+  const separated = Object.entries(gm).filter(([o, to]) => to === 'self' && CG.autoKeyOf(+o.replace(/^o/, '')) === k).map(([o]) => +o.replace(/^o/, ''));
+  const manual = ms.some(o => gm['o' + o]) || Object.values(gm).includes(k) || separated.length > 0;
+  const line = o => { const ds = DB.deals.filter(d => d.org === o && d.status === 'open'); const ppl = Object.values(DB.persons).filter(p => p && p.org_id === o).length;
+    return `<div class="brow"><div class="name" style="min-width:0"><b>${esc(DB.orgs[o] || 'Organization ' + o)}</b><span>${corp.includes(o) ? 'Corporate · ' : ''}${ds.length ? `${ds.length} open deal${ds.length > 1 ? 's' : ''} · ${esc(ds[0].stageName)}` : 'No open deal'}${ppl ? ` · ${ppl} contact${ppl > 1 ? 's' : ''}` : ''}</span></div>${ms.length > 1 ? `<button class="btn" data-brsplit="${o}">Separate</button>` : ''}</div>`; };
+  const sorted = ms.slice().sort((a, b) => (corp.includes(b) ? 1 : 0) - (corp.includes(a) ? 1 : 0) || String(DB.orgs[a]).localeCompare(String(DB.orgs[b])));
+  return `<div class="sh-b"><div class="sect"><h3>${ms.length} location${ms.length === 1 ? '' : 's'} in this company</h3><p class="muted" style="margin:0;font-size:13px">Spark shows one line per company. Activity at every location counts toward it, and the main contact is chosen once for all of them.</p>
+      <div class="brlist">${sorted.map(line).join('')}</div></div>
+    ${separated.length ? `<div class="sect"><h3>Separated from this company</h3><div class="brlist">${separated.map(o => `<div class="brow"><div class="name" style="min-width:0"><b>${esc(DB.orgs[o] || 'Organization ' + o)}</b><span>Shown as its own line</span></div><button class="btn" data-brjoin="${o}">Put back</button></div>`).join('')}</div></div>` : ''}
+    <div class="sect"><h3>Add a company to this one</h3><p class="muted" style="margin:0;font-size:13px">Use this when the same company appears under a different name.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><select class="sel" id="brMerge" style="flex:1;min-width:0"><option value="">Choose a company…</option>${rowsNow.map(r => `<option value="${esc(r.g.key)}">${esc(r.g.name)}${r.g.orgSet.size > 1 ? ` (${r.g.orgSet.size} locations)` : ''}</option>`).join('')}</select><button class="btn" data-act="brMerge">Add</button></div></div>
+    ${S.br.err ? `<div class="secterr">${esc(S.br.err)}</div>` : ''}</div>
+    <div class="sh-f">${manual ? `<button class="btn wide" data-act="brReset">Use automatic grouping</button>` : ''}<button class="btn primary wide" data-act="closeSheet">Done</button></div>`;
+}
+async function branchAction(kind, val){
+  const k = S.br.key, CG = companyGroups();
+  try {
+    if (kind === 'split') await saveGroups({['o' + val]:'self'});
+    else if (kind === 'merge'){ if (!val) { S.br.err = 'Choose a company to add.'; return renderSheet(); } const ch = {}; CG.members(val).forEach(o => ch['o' + o] = k); const r = sparkRows().find(x => x.g.key === val); if (r && !r.g.orgSet.size) { S.br.err = 'That row has no organization in Pipedrive, so it cannot be merged.'; return renderSheet(); } await saveGroups(ch); }
+    else if (kind === 'join') await saveGroups({['o' + val]:null});
+    else if (kind === 'reset'){ const ch = {}; CG.members(k).forEach(o => ch['o' + o] = null); Object.entries(S.gmap || {}).forEach(([o, to]) => { if (to === k || (to === 'self' && CG.autoKeyOf(+o.replace(/^o/, '')) === k)) ch[o] = null; }); await saveGroups(ch); }
+    S.br.err = null; toast(kind === 'split' ? 'Location separated' : kind === 'merge' ? 'Companies combined' : kind === 'join' ? 'Location put back' : 'Back to automatic grouping');
+  } catch (e) { S.br.err = "Couldn't save the grouping. Try again."; }
+  if (!companyGroups().members(k).length) { S.sheet = null; S.br = null; renderSheet(); renderFab(); } else renderSheet();
+  renderView();
+}
+
 /* --- per-company rows --- */
 function sparkRows(){
   const pipe = S.sparkPipe || 'all';
   const deals = DB.deals.filter(d => d.status === 'open' && (pipe === 'all' || d.pipe === +pipe) && (S.owner === 'all' || String(d.owner) === String(S.owner)));
-  const groups = new Map();
-  for (const d of deals){ const key = d.org ? 'o' + d.org : 'd' + d.id; if (!groups.has(key)) groups.set(key, {key, org:d.org || null, name:(d.org && DB.orgs[d.org]) || d.title, deals:[]}); groups.get(key).deals.push(d); }
+  const CG = companyGroups(), groups = new Map();
+  for (const d of deals){ const key = d.org ? CG.keyOf(d.org) : 'd' + d.id;
+    if (!groups.has(key)) groups.set(key, {key, org:d.org || null, orgSet:new Set(d.org ? (CG.members(key).length ? CG.members(key) : [d.org]) : []), corp:d.org ? CG.corp(key) : [], name:d.org ? CG.display(key) : d.title, deals:[]});
+    groups.get(key).deals.push(d); }
   const threads = DB.threads || [], scans = Array.isArray(DB.scans) ? DB.scans : [], li = liLookup(), liMail = liMailSignals();
   const rows = [];
   for (const g of groups.values()){
     const main = g.deals.slice().sort((a, b) => b.prob - a.prob || b.value - a.value)[0];
     const pid = main.person || (g.deals.find(d => d.person) || {}).person || null;
     const person = pid ? DB.persons[pid] : null;
-    const ov = (S.ovr || {})[g.key] || {};
+    const ov = Object.assign({}, ...[...g.orgSet].map(o => (S.ovr || {})['o' + o] || {}), (S.ovr || {})[g.key] || {});
     const pids = new Set(g.deals.map(d => d.person).filter(Boolean));
-    Object.values(DB.persons).forEach(p => { if (g.org && p.org_id === g.org) pids.add(p.id); });
+    Object.values(DB.persons).forEach(p => { if (p && g.orgSet.has(p.org_id)) pids.add(p.id); });
     const dealIds = new Set(g.deals.map(d => d.id));
     const emails = new Set(), names = new Map();
     pids.forEach(id => { const p = DB.persons[id]; if (!p) return; (p.emails || []).forEach(e => emails.add(String(e.value ?? e).toLowerCase())); names.set(nameKey(p.name), p.name); });
-    const th = threads.filter(t => (g.org && t.ext.some(e => e.org === g.org)) || (t.match && dealIds.has(t.match.deal)) || t.ext.some(e => emails.has(e.email)));
-    th.forEach(t => t.ext.forEach(e => { if ((g.org && e.org === g.org) || emails.has(e.email)) names.set(nameKey(e.name), e.name); }));
+    const th = threads.filter(t => t.ext.some(e => g.orgSet.has(e.org)) || (t.match && dealIds.has(t.match.deal)) || t.ext.some(e => emails.has(e.email)));
+    th.forEach(t => t.ext.forEach(e => { if (g.orgSet.has(e.org) || emails.has(e.email)) names.set(nameKey(e.name), e.name); }));
     const doms = new Set([...emails].map(domOf).filter(dm => dm && !FREE_MAIL.has(dm)));
-    const acts = DB.acts.filter(a => !skipAct(a) && ((g.org && a.org === g.org) || (a.deal && dealIds.has(a.deal)) || (a.person && pids.has(a.person)) || a.people.some(p => pids.has(p)) || (a.att || []).some(x => !x.internal && (pids.has(x.person) || emails.has(x.email) || doms.has(domOf(x.email))))));
+    const acts = DB.acts.filter(a => !skipAct(a) && (g.orgSet.has(a.org) || (a.deal && dealIds.has(a.deal)) || (a.person && pids.has(a.person)) || a.people.some(p => pids.has(p)) || (a.att || []).some(x => !x.internal && (pids.has(x.person) || emails.has(x.email) || doms.has(domOf(x.email))))));
     // In-person: card scans + Outlook calendar meetings at a physical address
-    const cardScans = scans.filter(s => (g.org && s.org === g.org) || pids.has(s.pid) || s.emails.some(e => emails.has(e) || doms.has(domOf(e)))).sort((a, b) => (b.day ?? -9e9) - (a.day ?? -9e9));
+    const cardScans = scans.filter(s => g.orgSet.has(s.org) || pids.has(s.pid) || s.emails.some(e => emails.has(e) || doms.has(domOf(e)))).sort((a, b) => (b.day ?? -9e9) - (a.day ?? -9e9));
     cardScans.forEach(s => names.set(nameKey(s.name), s.name));
     const visits = acts.filter(a => a.type === 'meeting' && a.loc && !VIRTUAL_RX.test(a.loc) && !a.teams && (a.done || (a.due != null && a.due < 0))).sort((a, b) => (b.doneAt ?? b.due ?? -9e9) - (a.doneAt ?? a.due ?? -9e9));
     const visitMail = th.find(t => VISIT_RX.test(t.subject));
@@ -2115,14 +2217,18 @@ function sparkRows(){
     // Champion / main contact: candidates from Pipedrive people, card scans and Outlook threads; editable
     const cands = [], seenC = new Set();
     const addC = c => { if (!c.name) return; const ks = [c.pid ? 'p' + c.pid : '', (c.email || '').toLowerCase(), nameKey(c.name) || String(c.name).toLowerCase()].filter(Boolean); if (ks.some(k => seenC.has(k))) return; ks.forEach(k => seenC.add(k)); cands.push(c); };
-    const pEmail = p => String(((p.emails || [])[0] || {}).value ?? (p.emails || [])[0] ?? '').toLowerCase();
-    if (person) addC({pid:person.id, name:person.name, email:pEmail(person), phone:personPhone(person), src:'Deal contact'});
-    pids.forEach(id => { const p = DB.persons[id]; if (p) addC({pid:p.id, name:p.name, email:pEmail(p), phone:personPhone(p), src:g.deals.some(d => d.person === p.id) ? 'Deal contact' : 'In Pipedrive'}); });
+    const srcOf = p => g.corp.includes(p.org_id) ? 'Corporate' : g.deals.some(d => d.person === p.id) ? 'Deal contact' : 'Location contact';
+    const locOf = p => p.org_id && g.orgSet.size > 1 ? (g.corp.includes(p.org_id) ? '' : branchLabel(DB.orgs[p.org_id]) || cleanOrgName(DB.orgs[p.org_id])) : '';
+    const ppl = [...pids].map(id => DB.persons[id]).filter(Boolean).sort((a, b) => (g.corp.includes(b.org_id) ? 2 : 0) + (pEmail(b) ? 1 : 0) - (g.corp.includes(a.org_id) ? 2 : 0) - (pEmail(a) ? 1 : 0));
+    ppl.forEach(p => addC({pid:p.id, name:p.name, email:pEmail(p), phone:personPhone(p), src:srcOf(p), loc:locOf(p)}));
     cardScans.forEach(sc => addC({pid:sc.pid, name:sc.name, email:sc.emails[0] || '', phone:'', src:'Card scan'}));
     th.forEach(t => t.ext.forEach(e => { if ((g.org && e.org === g.org) || emails.has(e.email) || doms.has(domOf(e.email))) addC({pid:e.person || null, name:e.name, email:e.email, phone:'', src:'Outlook email'}); }));
     const oc = ov.champ;
-    const champ = oc && oc.name ? {...oc, edited:true} : person ? {pid:person.id, name:person.name, email:pEmail(person), phone:personPhone(person)} : null;
-    if (oc && oc.name){ if (oc.email) emails.add(String(oc.email).toLowerCase()); names.set(nameKey(oc.name), oc.name); }
+    const corpP = ppl.find(p => g.corp.includes(p.org_id) && g.orgSet.size > 1);
+    const autoP = corpP || person;
+    const autoChamp = autoP ? {pid:autoP.id, name:autoP.name, email:pEmail(autoP), phone:personPhone(autoP), title: corpP ? 'Corporate' : ''} : null;
+    const champ = oc && oc.name ? {...oc, edited:true} : autoChamp;
+    [champ, champ && champ.second].forEach(c => { if (c && c.name){ if (c.email) emails.add(String(c.email).toLowerCase()); names.set(nameKey(c.name), c.name); } });
     // LinkedIn: connections export + LinkedIn emails in Outlook
     let liHit = null;
     if (li){ for (const e of emails){ if (li.byEmail.has(e)){ liHit = li.byEmail.get(e); break; } }
@@ -2134,7 +2240,7 @@ function sparkRows(){
     const eff = {}; for (const k of ['visit','email','phone','li']) eff[k] = ov[k] && ov[k].v != null ? {...ov[k], edited:true, auto:auto[k]} : auto[k];
     const has = {visit:eff.visit.v === 'yes', email:eff.email.v === 'chain', phone:+eff.phone.v > 0, li:eff.li.v === 'connected'};
     const score = (has.visit ? 1 : eff.visit.v === 'hint' ? .5 : 0) + (has.email ? 1 : eff.email.v === 'none' ? 0 : .5) + (has.phone ? 1 : 0) + (has.li ? 1 : eff.li.v === 'requested' ? .5 : 0);
-    rows.push({g, main, pid, person, champ, cands, eff, has, value:g.deals.reduce((s, d) => s + d.value, 0), score});
+    rows.push({g, main, pid, person, autoChamp, champ, cands, eff, has, value:g.deals.reduce((s, d) => s + d.value, 0), score});
   }
   return rows;
 }
@@ -2162,8 +2268,9 @@ function renderSpark(){
   initSparkStore();
   if (!DB.allActs) loadAllActs(false);
   if (!DB.scans) loadScans(false);
-  const loading = [DB.allActs === 'loading' && 'calendar history', DB.scans === 'loading' && 'card scans', DB.inboxState === 'loading' && 'Outlook threads'].filter(Boolean);
-  const errs = [DB.allActs && DB.allActs.err, DB.scans && DB.scans.err].filter(Boolean);
+  if (!DB.dir) loadDirectory(false);
+  const loading = [DB.dir === 'loading' && 'companies and contacts', DB.allActs === 'loading' && 'calendar history', DB.scans === 'loading' && 'card scans', DB.inboxState === 'loading' && 'Outlook threads'].filter(Boolean);
+  const errs = [DB.dir && DB.dir.err, DB.allActs && DB.allActs.err, DB.scans && DB.scans.err].filter(Boolean);
   let rows = sparkRows();
   const q = S.q.toLowerCase();
   if (q) rows = rows.filter(r => [r.g.name, r.person && r.person.name, ...r.g.deals.map(d => d.title)].join(' ').toLowerCase().includes(q));
@@ -2174,9 +2281,9 @@ function renderSpark(){
   const so = S.sparkSort || 'gaps';
   rows.sort((a, b) => so === 'name' ? a.g.name.localeCompare(b.g.name) : so === 'value' ? b.value - a.value : (a.score - b.score) || (b.value - a.value));
   const contact = r => { const c = r.champ;
-    const tag = c && c.edited ? `<span class="edtag" data-tip="${esc(`Edited${c.by && NAMES[c.by] ? ' by ' + NAMES[c.by] : ''}${c.at ? ' ' + new Date(c.at).toLocaleDateString('en-US', {month:'short', day:'numeric'}) : ''}. Automatic: ${r.person ? r.person.name : 'no contact on the deal'}`)}">Edited</span>` : '';
-    return `<div class="sc champ">${c ? `<div class="name"><b>${esc(c.name)}${tag}</b><span>${esc([c.title, c.email, c.phone].filter(Boolean).join(' · ')) || 'Main contact'}</span>${c.edited && c.n ? `<span class="faint sm1">${esc(c.n)}</span>` : ''}</div>` : `<span class="past sm1">No contact on the deal</span>`}<button class="editbtn" data-sparkedit="champ" data-key="${r.g.key}" aria-label="Edit champion for ${esc(r.g.name)}">${I.pencil}</button></div>`; };
-  const company = r => `<div class="name"><b>${esc(r.g.name)}</b><span>${esc(r.main.stageName)}${r.value ? ' · ' + money(r.value) : ''}${r.g.deals.length > 1 ? ` · ${r.g.deals.length} deals` : ''}</span></div>`;
+    const tag = c && c.edited ? `<span class="edtag" data-tip="${esc(`Edited${c.by && NAMES[c.by] ? ' by ' + NAMES[c.by] : ''}${c.at ? ' ' + new Date(c.at).toLocaleDateString('en-US', {month:'short', day:'numeric'}) : ''}. Automatic: ${r.autoChamp ? r.autoChamp.name : 'no contact on the deal'}`)}">Edited</span>` : '';
+    return `<div class="sc champ">${c ? `<div class="name"><b>${esc(c.name)}${tag}</b><span>${esc([c.title, c.email, c.phone].filter(Boolean).join(' · ')) || 'Main contact'}</span>${c.second && c.second.name ? `<span class="sm1">Also: <b>${esc(c.second.name)}</b>${c.second.title ? ' · ' + esc(c.second.title) : ''}</span>` : ''}${c.edited && c.n ? `<span class="faint sm1">${esc(c.n)}</span>` : ''}</div>` : `<span class="past sm1">No contact on the deal</span>`}<button class="editbtn" data-sparkedit="champ" data-key="${r.g.key}" aria-label="Edit champion for ${esc(r.g.name)}">${I.pencil}</button></div>`; };
+  const company = r => `<div class="name"><b>${esc(r.g.name)}</b><span>${esc(r.main.stageName)}${r.value ? ' · ' + money(r.value) : ''}${r.g.deals.length > 1 ? ` · ${r.g.deals.length} deals` : ''}</span>${r.g.orgSet.size ? `<button class="linkbtn sm1" data-branches="${esc(r.g.key)}" style="align-self:flex-start">${r.g.orgSet.size > 1 ? `${r.g.orgSet.size} locations` : 'Locations'}</button>` : ''}</div>`;
   const head = `<div class="toolbar"><select class="sel" id="sparkPipe" aria-label="Pipeline"><option value="all">All open deals</option>${DB.pipes.map(p => `<option value="${p.id}" ${String(S.sparkPipe) === String(p.id) ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>${ownerSelect('ownerSel', S.owner)}
       <select class="sel" id="sparkSort" aria-label="Sort"><option value="gaps" ${so === 'gaps' ? 'selected' : ''}>Biggest gaps first</option><option value="value" ${so === 'value' ? 'selected' : ''}>Deal value</option><option value="name" ${so === 'name' ? 'selected' : ''}>Company A–Z</option></select>
       <button class="btn" data-act="liUpload">${I.linkedin}${DB.li ? `LinkedIn: ${DB.li.rows.length.toLocaleString()} connections` : 'Add LinkedIn connections'}</button>
@@ -2202,7 +2309,7 @@ function openSparkEdit(kind, key){
     let sel = 'other';
     if (c){ const i = cands.findIndex(x => (c.pid && x.pid === c.pid) || (c.email && x.email === String(c.email).toLowerCase()) || nameKey(x.name) === nameKey(c.name)); if (i >= 0) sel = 'c' + i; }
     else if (cands.length) sel = 'c0';
-    S.se = {kind, key, name:r.g.name, cands, sel, other:{name: sel === 'other' && c ? c.name : '', email: sel === 'other' && c ? (c.email || '') : ''}, title: c && c.edited ? (c.title || '') : '', n: c && c.edited ? (c.n || '') : '', edited: !!(c && c.edited), primary:false, dealId:r.main.id, dealTitle:r.main.title, mainPerson:r.main.person || null, autoName: r.person ? r.person.name : ''};
+    S.se = {kind, key, name:r.g.name, cands, sel, other:{name: sel === 'other' && c ? c.name : '', email: sel === 'other' && c ? (c.email || '') : ''}, title: c && c.edited ? (c.title || '') : '', n: c && c.edited ? (c.n || '') : '', edited: !!(c && c.edited), primary:false, dealId:r.main.id, dealTitle:r.main.title, mainPerson:r.main.person || null, autoName: r.autoChamp ? r.autoChamp.name : '', multi: r.g.orgSet.size > 1, second: c && c.second ? (c.second.pid ? 'p' + c.second.pid : 'e:' + (c.second.email || c.second.name)) : '', secondTitle: c && c.second ? (c.second.title || '') : ''};
     S.sheet = 'sparkEdit'; renderSheet(); renderFab(); return;
   }
   const cur = r.eff[kind];
@@ -2212,18 +2319,21 @@ function openSparkEdit(kind, key){
 }
 function champEditBody(){
   const E = S.se, selC = E.sel.startsWith('c') ? E.cands[+E.sel.slice(1)] : null;
-  return `<div class="sh-b"><div class="form sect"><p class="full muted" style="margin:0;font-size:13px">Automatic: ${esc(E.autoName || 'no contact on the deal')} (the primary contact on the company's lead deal).</p>
-    <div class="full radios">${E.cands.map((c, i) => `<label class="chk2"><input type="radio" name="seC" value="c${i}" ${E.sel === 'c' + i ? 'checked' : ''}> <span><b>${esc(c.name)}</b><span class="faint sm1"> · ${esc([c.email, c.src].filter(Boolean).join(' · '))}</span></span></label>`).join('')}
+  return `<div class="sh-b"><div class="form sect"><p class="full muted" style="margin:0;font-size:13px">Automatic: ${esc(E.autoName || 'no contact on the deal')} (${E.multi ? 'a contact at the corporate record when there is one, otherwise the' : 'the'} primary contact on the company's lead deal). Pick the person who decides for the whole company, not a single location.</p>
+    ${E.cands.length > 8 ? `<input class="full" id="se-filter" placeholder="Filter ${E.cands.length} people by name, email or location" autocomplete="off">` : ''}
+    <div class="full radios" id="champList">${E.cands.map((c, i) => `<label class="chk2" data-ftext="${esc([c.name, c.email, c.loc, c.src].join(' ').toLowerCase())}"><input type="radio" name="seC" value="c${i}" ${E.sel === 'c' + i ? 'checked' : ''}> <span><b>${esc(c.name)}</b><span class="faint sm1"> · ${esc([c.src, c.loc, c.email].filter(Boolean).join(' · '))}</span></span></label>`).join('')}
       <label class="chk2"><input type="radio" name="seC" value="other" ${E.sel === 'other' ? 'checked' : ''}> <b>Someone else</b></label></div>
     ${E.sel === 'other' ? `<label>Name *<input id="se-oname" value="${esc(E.other.name)}" autocomplete="off"></label><label>Email<input id="se-oemail" type="email" value="${esc(E.other.email)}" autocomplete="off"></label>` : ''}
-    <label class="full">Role / title (optional)<input id="se-title" value="${esc(E.title)}" placeholder="e.g. Yard Manager, decision maker"></label>
-    ${selC && selC.pid && selC.pid !== E.mainPerson ? `<label class="full chk2"><input type="checkbox" id="se-primary" ${E.primary ? 'checked' : ''}> Also make ${esc(selC.name)} the primary contact on “${esc(E.dealTitle)}” in Pipedrive</label>` : ''}
+    <label class="full">Role / title (optional)<input id="se-title" value="${esc(E.title)}" placeholder="e.g. VP Procurement, decision maker"></label>
+    <label class="full">Second contact (optional)<select id="se-second"><option value="">None</option>${E.cands.map(c => { const v = c.pid ? 'p' + c.pid : 'e:' + (c.email || c.name); return `<option value="${esc(v)}" ${E.second === v ? 'selected' : ''}>${esc(c.name)}${c.loc ? ' · ' + esc(c.loc) : ''}${c.src === 'Corporate' ? ' · Corporate' : ''}</option>`; }).join('')}</select></label>
+    <label class="full">Second contact's role (optional)<input id="se-stitle" value="${esc(E.secondTitle)}" placeholder="e.g. District manager"></label>
+    ${!E.multi && selC && selC.pid && selC.pid !== E.mainPerson ? `<label class="full chk2"><input type="checkbox" id="se-primary" ${E.primary ? 'checked' : ''}> Also make ${esc(selC.name)} the primary contact on “${esc(E.dealTitle)}” in Pipedrive</label>` : ''}
     <label class="full">Note (optional)<input id="se-note" value="${esc(E.n)}" placeholder="e.g. Owns the security budget"></label>
     ${E.err ? `<div class="err">${esc(E.err)}</div>` : ''}</div></div>
     <div class="sh-f">${E.edited ? `<button class="btn wide" data-act="seReset">Use automatic contact</button>` : ''}<button class="btn primary wide" data-act="seSave" ${E.saving ? 'disabled' : ''}>${E.saving ? 'Saving…' : 'Save'}</button></div>`;
 }
 function readChampInputs(){ const E = S.se; if (!E || E.kind !== 'champ') return; const v = id => ($('#' + id) || {}).value;
-  if (v('se-oname') != null) E.other.name = v('se-oname'); if (v('se-oemail') != null) E.other.email = v('se-oemail'); if (v('se-title') != null) E.title = v('se-title'); if (v('se-note') != null) E.n = v('se-note');
+  if (v('se-oname') != null) E.other.name = v('se-oname'); if (v('se-oemail') != null) E.other.email = v('se-oemail'); if (v('se-title') != null) E.title = v('se-title'); if (v('se-note') != null) E.n = v('se-note'); if (v('se-second') != null) E.second = v('se-second'); if (v('se-stitle') != null) E.secondTitle = v('se-stitle');
   const pr = $('#se-primary'); E.primary = !!(pr && pr.checked); const r = document.querySelector('input[name="seC"]:checked'); if (r) E.sel = r.value; }
 function sparkEditBody(){
   const E = S.se, ch = CH[E.kind];
@@ -2247,6 +2357,8 @@ async function saveSparkEdit(reset){
       champVal = {name:clip(nm, 120), email:em, pid:null};
     } else { const c = E.cands[+E.sel.slice(1)]; if (!c){ E.err = 'Pick a contact.'; return renderSheet(); } champVal = {name:c.name, email:c.email || '', phone:c.phone || '', pid:c.pid || null}; }
     champVal.title = clip(E.title.trim(), 120); champVal.n = clip(E.n.trim(), 200);
+    const sc = E.second ? E.cands.find(c => (c.pid ? 'p' + c.pid : 'e:' + (c.email || c.name)) === E.second) : null;
+    if (sc && !(sc.pid && sc.pid === champVal.pid) && !(sc.email && sc.email === champVal.email)) champVal.second = {name:sc.name, email:sc.email || '', pid:sc.pid || null, title:clip(E.secondTitle.trim(), 120)};
   }
   if (!reset && E.kind !== 'champ'){
     if (CH[E.kind].opts){ const r = document.querySelector('input[name="seV"]:checked'); E.v = r ? r.value : E.v; }
@@ -2356,11 +2468,16 @@ document.addEventListener('click', e => {
   if (ds.notechip){ const ta = $('#c-note'); if (ta){ ta.value = (ta.value && !ta.value.endsWith('\n') ? ta.value + '\n' : ta.value) + ds.notechip; S.contact.note = ta.value; ta.focus(); updateGate(); } return; }
   if (ds.gotodo){ S.todoTab = ds.gotodo; if (location.hash === '#todos') renderView(); return; }
   if (ds.sparkedit){ openSparkEdit(ds.sparkedit, ds.key); return; }
+  if (ds.branches){ S.br = {key:ds.branches}; S.sheet = 'sparkBranches'; renderSheet(); renderFab(); return; }
+  if (ds.brsplit){ branchAction('split', +ds.brsplit); return; }
+  if (ds.brjoin){ branchAction('join', +ds.brjoin); return; }
+  if (ds.act === 'brMerge'){ branchAction('merge', ($('#brMerge') || {}).value); return; }
+  if (ds.act === 'brReset'){ branchAction('reset'); return; }
   if (ds.act === 'liUpload'){ S.liUp = {}; S.sheet = 'liUpload'; renderSheet(); renderFab(); return; }
   if (ds.act === 'seSave'){ saveSparkEdit(false); return; }
   if (ds.act === 'seReset'){ saveSparkEdit(true); return; }
   if (ds.sparkfilter){ S.sparkFilter = ds.sparkfilter; renderSpark(); return; }
-  if (ds.act === 'sparkRetry'){ DB.allActs = null; DB.scans = null; loadAllActs(true); loadScans(true); return; }
+  if (ds.act === 'sparkRetry'){ DB.allActs = null; DB.scans = null; DB.dir = null; loadDirectory(true); loadAllActs(true); loadScans(true); return; }
   if (ds.act === 'inboxRefresh'){ loadInbox(true); return; }
   if (ds.suggest){ suggestFor(+ds.suggest); return; }
   if (ds.suggestall){ suggestFor(+ds.suggestall, {all:true}); return; }
@@ -2398,6 +2515,7 @@ document.addEventListener('change', e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset && t.dataset.cf && S.contact){ S.contact.f[t.dataset.cf] = t.value; if (['email','phone','company'].includes(t.dataset.cf)) scheduleChecks(); updateGate(); return; }
+  if (t.id === 'se-filter'){ const q = t.value.trim().toLowerCase(); document.querySelectorAll('#champList [data-ftext]').forEach(l => { l.hidden = !!q && !l.dataset.ftext.includes(q) && !l.querySelector('input').checked; }); return; }
   if (t.id === 'c-note' && S.contact){ S.contact.note = t.value; updateGate(); return; }
   if (e.target.id === 'q'){ S.q = e.target.value; if (S.page === 'ready' && (S.view === 'pipeline' || S.view === 'activity' || S.view === 'spark')) renderView(); } });
 document.addEventListener('keydown', e => {

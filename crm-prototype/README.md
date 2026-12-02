@@ -59,8 +59,29 @@ wide tables, full-screen deal and form views, and a "+" button for **Add new** (
 
 ## Spark
 
-One row per company with an open deal (filter by pipeline and owner), showing the champion / main contact (the
-primary person on the company's leading deal) and four channels. Pipedrive's own logged calls, emails and tasks are
+One row per **company**, not per branch, for every company with an open deal (filter by pipeline and owner). Branch
+decisions are almost never made locally for RAMPED's product, so all locations roll up into one line, and activity at
+any location counts for the company.
+
+**How locations are grouped** (checked against all 409 organizations in Pipedrive: 409 records → 241 companies, e.g.
+ABC Supply 50 locations, SRS 25, Heritage Landscape Supply 19, Texas First Rentals 12, Mustang Cat 9, United Rentals 5):
+
+1. Same name once the location is removed: text in parentheses, `[CODE-123]` tags, ` - Location` suffixes, `#123`
+   store numbers and Inc/LLC/Co/Corp are ignored ("ABC Supply Co. (Stafford) [ABC-177]" = "ABC Supply Co. Inc.").
+2. Same branch code prefix *and* same first word (`[MC-…]` Mustang Cat; White Cap and Warren Cat both use WC and stay apart).
+3. One name is the start of another ("QXO Inc" + "QXO Building Products", "Sunbelt Rentals" + "Sunbelt Rentals Power & HVAC").
+   Generic first words (Texas, Houston, United, First…) don't trigger this.
+4. Same leading acronym (SRS Distribution + SRS Building Products).
+5. Known parent companies: Beacon → QXO.
+6. People at different records sharing a company email domain.
+7. Manual: the "N locations" link on a row lists every location, lets you separate one (and put it back), add another
+   company to this one, or return to automatic grouping. These choices are shared through the page's database.
+
+**Main contact** defaults to a person at the company's corporate record (the one without a location in its name) when
+the company has several locations, otherwise the primary contact on the lead deal. Example: all ABC locations show
+Jacob Calteux (ABC Supply Co. Inc.), not the Stafford branch manager.
+
+The champion / main contact (see below) and the four channels: Pipedrive's own logged calls, emails and tasks are
 not used; each column comes only from the sources below.
 
 | Column | Source | Counts as done when |
@@ -79,11 +100,12 @@ not used; each column comes only from the sources below.
   when, and override the automatic value until someone picks "Use automatic value". If the database is unavailable,
   edits are saved on that device only.
 - Tiles at the top show coverage per channel (using edited values); tap one to list the companies missing it.
-- **Champion / main contact** is editable too. It defaults to the primary contact on the company's lead deal. The
+- **Champion / main contact** is editable too, once per company. A **second contact** (e.g. a district manager) can be added. The list labels each person Corporate or with their location and can be filtered. The
   pencil lists everyone already tied to the company (deal contacts, other Pipedrive people at the organization,
   business-card scans, people on its Outlook threads) or takes "Someone else" with a name and email. A role/title and
   note can be added. The choice is shared like other Spark edits and also feeds LinkedIn matching. When the chosen
-  person is a Pipedrive contact, an optional checkbox also makes them the primary contact on the lead deal in Pipedrive.
+  person is a Pipedrive contact and the company has a single location, an optional checkbox also makes them the primary
+  contact on the lead deal in Pipedrive.
 
 ## Brand
 

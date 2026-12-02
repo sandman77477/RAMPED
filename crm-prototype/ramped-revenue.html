@@ -586,6 +586,78 @@ input.round:checked{background:var(--lime);border-color:var(--fg)}
 @media (max-width:1440px){.grid.pipe .c-act{min-width:220px;width:220px}.grid.spark .sc{min-width:120px}.grid.spark .sc.champ{min-width:160px}}
 @media (max-width:1500px){.grid .hx1{display:none}}
 @media (max-width:1240px){.grid .hx2{display:none}.grid .c-name{min-width:170px}.grid.pipe td.c-name{min-width:170px}.grid.pipe .c-act{min-width:180px;width:180px}.grid.spark .sc{min-width:96px}.grid.spark .sc.champ{min-width:140px}}
+
+/* Calendar */
+.cal-bar .cal-range{font:700 18px/1.2 var(--f-display);margin:0;min-width:0}
+.cal{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.cal-hd,.cal-ad,.cal-cols{display:grid;grid-template-columns:52px repeat(var(--n),minmax(0,1fr))}
+.cal-hd{border-bottom:1px solid var(--line);background:var(--surface-2)}
+.cal-hd > div{padding:6px 4px;text-align:center}
+.cal-hd .linkbtn{color:var(--muted);font-weight:500;font-size:12px;display:inline-flex;align-items:center;gap:5px}
+.cal-hd b{font:700 17px var(--f-display);color:var(--fg);display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:999px}
+.cal-hd .today b{background:var(--lime);color:#0B0B0B}
+.cal-ad{border-bottom:1px solid var(--line)}
+.cal-ad .lbl{font-size:11px;color:var(--faint);padding:6px 6px 0 0;text-align:right}
+.cal-ad > div:not(.lbl){border-left:1px solid var(--line-2);padding:4px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.cal-body{position:relative;overflow-y:auto;max-height:max(380px,calc(100vh - 300px))}
+.cal-gut > div{height:var(--ph);font-size:11px;color:var(--faint);text-align:right;padding-right:6px;transform:translateY(-7px);white-space:nowrap}
+.cal-col{position:relative;height:calc(var(--ph) * 24);border-left:1px solid var(--line-2);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--ph) - 1px),var(--line-2) calc(var(--ph) - 1px),var(--line-2) var(--ph));cursor:cell;min-width:0}
+.cal-col.today{background-color:color-mix(in srgb,var(--lime) 7%,transparent)}
+.cal-ev{position:absolute;border-radius:6px;padding:3px 6px;font-size:12px;line-height:1.25;overflow:hidden;text-align:left;border-left:3px solid var(--evc);background:color-mix(in srgb,var(--evc) 20%,var(--surface));color:var(--fg);cursor:pointer;display:flex;flex-direction:column;gap:1px;box-shadow:0 0 0 1px var(--surface)}
+.cal-ev:hover,.cal-ev:focus-visible{background:color-mix(in srgb,var(--evc) 32%,var(--surface));z-index:3}
+.cal-ev b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-ev span{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-ev.short{flex-direction:row;align-items:center;gap:6px;padding-block:0}
+.cal-ev.done,.cal-chip.done,.lrow.done{opacity:.55}
+.cal-now{position:absolute;left:0;right:0;border-top:2px solid var(--bad);z-index:2;pointer-events:none}
+.cal-now::before{content:"";position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--bad)}
+.cal-chip{display:flex;gap:4px;align-items:center;width:100%;min-width:0;text-align:left;font-size:11.5px;line-height:1.3;padding:2px 6px;border-radius:5px;background:color-mix(in srgb,var(--evc) 18%,var(--surface));border-left:3px solid var(--evc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg)}
+.cal-chip span{color:var(--muted);flex:none}
+.cal-month .mrow,.cal-month .mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal-month .mh{padding:8px 4px;font-size:12px;font-weight:600;color:var(--muted);text-align:center;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.cal-month .md{min-height:112px;border-top:1px solid var(--line-2);border-left:1px solid var(--line-2);padding:4px;display:flex;flex-direction:column;gap:2px;cursor:pointer;min-width:0}
+.cal-month .md:nth-child(7n+1){border-left:0}
+.cal-month .md.out{background:var(--surface-2)}
+.cal-month .md.out .dn{color:var(--faint)}
+.cal-month .dn{font-size:12px;font-weight:600;align-self:flex-start;min-width:22px;height:22px;display:inline-grid;place-items:center;border-radius:999px}
+.cal-month .md.today .dn{background:var(--lime);color:#0B0B0B}
+.cal-month .dots{display:flex;gap:3px;flex-wrap:wrap}
+.cal-month .dots i{width:6px;height:6px;border-radius:50%}
+.cal-list{display:flex;flex-direction:column;gap:12px}
+.lrow{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:10px 12px;border-top:1px solid var(--line-2);border-left:3px solid var(--evc)}
+.lrow:hover{background:var(--surface-2)}
+.lrow .lt{flex:none;width:72px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.lrow .lb{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lrow .lb span{font-size:12px;color:var(--muted)}
+.cal-foot{display:flex;flex-direction:column;gap:6px}
+.cal-foot .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted)}
+.cal-foot .legend span{display:inline-flex;align-items:center;gap:6px}
+.cal-foot .legend i{width:10px;height:10px;border-radius:3px}
+.cal-when{display:flex;gap:6px;flex-wrap:wrap}
+.attrow{display:flex;gap:10px;align-items:center;padding:6px 0}
+.attrow > div:last-child{display:flex;flex-direction:column;min-width:0}
+.attrow span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.row2{display:flex;gap:8px}.row2 .btn{flex:1;justify-content:center}
+.flabel{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.attchips{display:flex;flex-wrap:wrap;gap:6px}
+.attchip{display:inline-flex;align-items:center;gap:4px;background:var(--accent-soft);color:var(--fg);border-radius:999px;padding:3px 4px 3px 10px;font-size:12.5px;font-weight:600}
+.attchip small{font-weight:500;color:var(--muted)}
+.attchip button{width:20px;height:20px;display:grid;place-items:center;border-radius:50%;color:var(--muted)}
+.attchip button svg{width:12px;height:12px}
+.attchip button:hover{background:var(--surface)}
+#ce-q{width:100%}
+.sugglist{display:flex;flex-direction:column;margin-top:4px}
+.srow{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:7px 8px;border-radius:8px}
+.srow:hover,.srow:focus-visible{background:var(--surface-2)}
+.srow span{font-size:12px;color:var(--muted)}
+@media (max-width:760px){
+  .cal-bar .cal-range{order:-1;width:100%;font-size:17px}
+  .cal-bar .btn.primary{display:none}
+  .cal-bar .sel{flex:1 1 140px;min-width:0}
+  .cal-hd,.cal-ad,.cal-cols{grid-template-columns:44px repeat(var(--n),minmax(0,1fr))}
+  .cal-month .md{min-height:58px;align-items:center}
+  .cal-body{max-height:calc(100vh - 330px)}
+}
 </style>
 
 <div class="app">
@@ -650,6 +722,8 @@ const I = {
   email:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>',
   call:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2"/></svg>',
   meeting:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="m15.5 10 6-3.5v11l-6-3.5"/></svg>',
+  calendar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><rect x="7" y="13" width="3" height="3" rx=".5" fill="currentColor" stroke="none"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-2px;margin-right:4px"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
   task:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg>',
   deadline:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 21V4h11l-2 4 2 4H6"/></svg>',
   lunch:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 3-3 7h3v11"/></svg>',
@@ -797,7 +871,8 @@ function mapAct(a){
     due:offOf(a.due_date), dueDate:a.due_date || null, dueTime:a.due_time || '', done:!!a.done, doneAt: a.done ? (offOf(a.marked_as_done_time) ?? offOf(a.due_date)) : null,
     note:clip(stripHTML(a.note), 600), loc:(a.location && a.location.value) || '', conf:!!a.conference_meeting_url,
     teams:/teams/i.test((a.location && a.location.value) || '') || /teams\.microsoft\.com/i.test(String(a.public_description || '') + ' ' + (a.conference_meeting_url || '')) || /teams/i.test(a.conference_meeting_client || ''),
-    att:(a.attendees || []).map(x => ({email:String(x.email || '').toLowerCase(), person:x.person_id || null, org:!!x.is_organizer, internal:isInternal(x.email)})),
+    att:(a.attendees || []).map(x => { if (x.user_id && x.email) USER_EMAIL[x.user_id] = x.email; return {email:String(x.email || '').toLowerCase(), name:x.name || '', person:x.person_id || null, user:x.user_id || null, status:x.status || '', org:!!x.is_organizer, internal:!!x.user_id || isInternal(x.email)}; }),
+    dur:parseDur(a.duration), pub:clip(stripHTML(a.public_description || ''), 2000), confUrl:a.conference_meeting_url || '', busy:a.busy !== false,
     extOrg:(a.attendees || []).some(x => x.is_organizer && x.email && !isInternal(x.email)), outcome: a.outcome != null ? (DB.outcomes[a.outcome] || null) : null,
     people:(a.participants || []).map(p => p.person_id).filter(Boolean) };
 }
@@ -928,9 +1003,9 @@ const pipeName = id => (DB.pipes.find(p => p.id === id) || {}).name || 'Pipeline
 const dealLink = id => DB.domain ? `https://${DB.domain}.pipedrive.com/deal/${encodeURIComponent(id)}` : null;
 
 /* ---------- shell ---------- */
-const NAV = [['today','Today','home'],['pipeline','Deals','pipeline'],['spark','Spark','bolt'],['inbox','Inbox','email'],['todos','To-dos','todos'],['forecast','Forecast','forecast'],['dashboards','Dashboards','dash'],['activity','Activity','calls'],['team','Team','team']];
-const MOBILE_NAV = ['today','pipeline','spark','inbox','todos'];
-const TITLES = {today:['Focus','Today'], spark:['Engage','Spark'], pipeline:['Deals','Pipeline'], forecast:['Deals','Forecast'], dashboards:['Deals','Dashboards'], inbox:['Engage','Inbox'], activity:['Engage','Activity'], todos:['Engage','To-dos'], team:['Engage','Team']};
+const NAV = [['today','Today','home'],['calendar','Calendar','calendar'],['pipeline','Deals','pipeline'],['spark','Spark','bolt'],['inbox','Inbox','email'],['todos','To-dos','todos'],['forecast','Forecast','forecast'],['dashboards','Dashboards','dash'],['activity','Activity','calls'],['team','Team','team']];
+const MOBILE_NAV = ['today','calendar','pipeline','spark','inbox'];
+const TITLES = {today:['Focus','Today'], calendar:['Focus','Calendar'], spark:['Engage','Spark'], pipeline:['Deals','Pipeline'], forecast:['Deals','Forecast'], dashboards:['Deals','Dashboards'], inbox:['Engage','Inbox'], activity:['Engage','Activity'], todos:['Engage','To-dos'], team:['Engage','Team']};
 function renderRail(){ const m = isMobile(); $('#rail').innerHTML = `<div class="logo">${I.logo}</div>` + NAV.filter(n => !m || MOBILE_NAV.includes(n[0])).map(([id, l, ic]) => `<a href="#${id}" ${S.view === id ? 'aria-current="page"' : ''}>${I[ic]}<span>${l}</span></a>`).join('') + (m ? `<a href="#more" data-act="more" ${MOBILE_NAV.includes(S.view) ? '' : 'aria-current="page"'}>${I.more}<span>More</span></a>` : ''); }
 function renderTop(){
   const [eb, t] = TITLES[S.view];
@@ -1069,7 +1144,7 @@ function briefHTML(d){
   return `<div class="sect"><h3>Deal facts <span class="sub">From Pipedrive</span></h3><dl class="facts" style="margin:0">${facts}</dl></div>
     <div class="sect"><h3>Latest from the buyer</h3>${lastBuyer ? `<div class="ev"><div class="h">${I.email}<span>${esc(lastBuyer.subject)}</span><span class="t">${fmtW(lastBuyer.day)}</span></div><div class="who">${esc(lastBuyer.fromName)}</div><p>${esc(lastBuyer.snippet)}</p></div>`
       : DB.mailState[d.id] === 'loading' || (d.emails > 0 && !DB.mailState[d.id]) ? loadingLine('emails') : DB.mailState[d.id] && DB.mailState[d.id].err ? `<div class="secterr">${esc(DB.mailState[d.id].err)}</div>` : '<p class="muted" style="margin:0">No emails from the buyer are linked to this deal.</p>'}</div>
-    <div class="sect"><h3>Next step</h3>${d.next ? `<p style="margin:0"><b>${esc(TYPEL[d.next.type] || 'Activity')}:</b> ${esc(d.next.subject)} · ${fmtW(d.next.due)}${d.next.dueTime ? ' ' + esc(fmtDue(d.next)) : ''} · ${esc(userName(d.next.owner))}</p>` : `<p class="muted" style="margin:0">Nothing scheduled. <button class="linkbtn" data-tab="update">Schedule one</button></p>`}
+    <div class="sect"><h3>Next step</h3>${d.next ? `<p style="margin:0"><b>${esc(TYPEL[d.next.type] || 'Activity')}:</b> ${esc(d.next.subject)} · ${fmtW(d.next.due)}${d.next.dueTime ? ' ' + esc(fmtDue(d.next)) : ''} · ${esc(userName(d.next.owner))}</p>` : `<p class="muted" style="margin:0">Nothing scheduled. <button class="linkbtn" data-tab="update">Schedule one</button> or <button class="linkbtn" data-caldeal="${d.id}">book a meeting</button></p>`}
       ${d.overdue.length ? `<div class="warnrow">${I.warn}<div><b>${d.overdue.length} overdue</b><p>${d.overdue.slice(0, 3).map(a => esc(a.subject) + ' (' + fmtS(a.due) + ')').join(' · ')}</p></div></div>` : ''}</div>
     ${d.status === 'open' ? `<div class="sect"><h3>Deal checks <span class="sub">Every "no" needs an owner and a date</span></h3>${checksHTML(d, true)}
       ${miss.length ? `<ul class="bul">${miss.slice(0, 4).map(c => `<li><b>${esc(c[1])}.</b> ${esc(ADVICE[c[0]])}</li>`).join('')}</ul>` : '<p class="muted" style="margin:0">All eight checks pass.</p>'}</div>` : ''}`;
@@ -1745,7 +1820,7 @@ function closeSheet(force){
   if (!force && S.sheet === 'contact' && C && C.result && C.result.personId && !C.result.noteOk){ C.confirmClose = true; renderSheet(); return; }
   if (DICT && DICT.active && DICT.active()) DICT.stop().catch(() => {});
   if (C && C.img) { try { URL.revokeObjectURL(C.img); } catch {} }
-  S.sheet = null; S.contact = null; S.qa = null; S.se = null; S.br = null; renderSheet(); renderFab();
+  S.sheet = null; S.contact = null; S.qa = null; S.se = null; S.br = null; S.ce = null; S.cv = null; renderSheet(); renderFab();
 }
 function renderFab(){
   let f = $('#fab');
@@ -1762,6 +1837,7 @@ function renderSheet(){
   if (S.sheet === 'add') w.innerHTML = sheetShell('Add new', `<div class="menu">
       <button data-act="scan">${I.camera}<span><b>Contact scanner</b><small>Photograph a business card</small></span></button>
       <button data-act="newContact">${I.person}<span><b>Contact</b><small>Type in a new prospect</small></span></button>
+      <button data-caladd="">${I.calendar}<span><b>Meeting or call</b><small>On your Outlook calendar, with invites</small></span></button>
       <button data-act="newActivity">${I.task}<span><b>Activity</b><small>Call, meeting, task or email</small></span></button></div>
       <div class="sh-f"><button class="btn wide" data-act="closeSheet">Cancel</button></div>`, 'menu-sheet');
   else if (S.sheet === 'more') w.innerHTML = sheetShell('More', `<div class="menu">${NAV.filter(n => !MOBILE_NAV.includes(n[0])).map(([id, l, ic]) => `<a href="#${id}" data-act="closeSheet">${I[ic]}<span><b>${l}</b></span></a>`).join('')}</div>`, 'menu-sheet');
@@ -1770,6 +1846,8 @@ function renderSheet(){
   else if (S.sheet === 'sparkBranches') w.innerHTML = sheetShell(companyGroups().display(S.br.key), branchesBody(), 'menu-sheet');
   else if (S.sheet === 'liUpload') w.innerHTML = sheetShell('LinkedIn connections', liUploadBody(), 'menu-sheet');
   else if (S.sheet === 'activity') w.innerHTML = sheetShell(S.qa.done ? 'Log activity' : 'New activity', activityBody(), 'full');
+  else if (S.sheet === 'calEvent'){ const a = DB.acts.find(x => x.id === S.cv); w.innerHTML = sheetShell(a ? a.subject : 'Event', calEventBody(), 'menu-sheet'); }
+  else if (S.sheet === 'calEdit') w.innerHTML = sheetShell(S.ce.id ? 'Edit event' : 'New event', calEditBody(), 'full');
   updateGate();
 }
 function contactBody(){
@@ -1962,7 +2040,7 @@ async function saveActivity(){
   const d = Q.dealId && DB.deal[+Q.dealId];
   try {
     const pid = Q.personId || (d && d.person) || null, oid = Q.orgId || (d && d.org) || null;
-    const inp = {type:Q.type, subject:Q.subject, due_date:Q.date, owner_id:DB.me.id, ...(Q.time ? {due_time:Q.time} : {}), ...(Q.note ? {note:esc(Q.note)} : {}), ...(Q.done ? {done:true} : {}), ...(Q.done && Q.type === 'call' && Q.outcome ? {outcome:+Q.outcome} : {}), ...(d ? {deal_id:d.id} : {}), ...(pid ? {participants:[{person_id:pid, primary:true}]} : {}), ...(oid ? {org_id:oid} : {})};
+    const inp = {type:Q.type, subject:Q.subject, due_date:Q.date, owner_id:DB.me.id, ...(Q.time ? toUTC(Q.date, Q.time) : {}), ...(Q.note ? {note:esc(Q.note)} : {}), ...(Q.done ? {done:true} : {}), ...(Q.done && Q.type === 'call' && Q.outcome ? {outcome:+Q.outcome} : {}), ...(d ? {deal_id:d.id} : {}), ...(pid ? {participants:[{person_id:pid, primary:true}]} : {}), ...(oid ? {org_id:oid} : {})};
     const res = await call('addActivity', inp, {write:true});
     if (res && res.data && res.data.id){ const a = mapAct({...inp, done:!!inp.done, marked_as_done_time: inp.done ? new Date().toISOString() : null, ...res.data, deal_id:res.data.deal_id ?? (d ? d.id : null), org_id:res.data.org_id ?? oid, person_id:res.data.person_id ?? pid, participants:res.data.participants || (pid ? [{person_id:pid, primary:true}] : [])}); DB.acts = DB.acts.filter(x => x.id !== a.id).concat(a); if (d) derive(d); }
     toast(Q.done ? 'Logged in Pipedrive' : 'Activity added in Pipedrive'); closeSheet(true);
@@ -2000,7 +2078,7 @@ const NAMES = {};
 /* --- data loading --- */
 async function loadAllActs(fresh){
   if (DB.allActs === 'loading') return;
-  DB.allActs = 'loading'; if (S.view === 'spark') renderView();
+  DB.allActs = 'loading'; if (S.view === 'spark' || S.view === 'calendar') renderView();
   try {
     const done = await pageAll('getActivities', {limit:500, done:true, include_fields:['attendees']}, 12, {fresh});
     const byId = {}; DB.acts.forEach(a => byId[a.id] = a);
@@ -2008,7 +2086,7 @@ async function loadAllActs(fresh){
     DB.acts = Object.values(byId); DB.deals.forEach(derive);
     DB.allActs = 'ok';
   } catch (e) { DB.allActs = {err:errMsg(e)}; }
-  if (S.view === 'spark') renderView();
+  if (S.view === 'spark' || S.view === 'calendar') renderView();
 }
 async function loadScans(fresh){
   if (DB.scans === 'loading') return;
@@ -2457,13 +2535,276 @@ function liUploadBody(){
   <div class="sh-f"><label class="btn primary wide" for="liFile">${DB.li ? 'Replace with a newer export' : 'Choose Connections.csv'}</label><input id="liFile" type="file" accept=".csv,text/csv" hidden></div>`;
 }
 
+/* ---------- Calendar: each user's Outlook calendar, two-way synced through Pipedrive ---------- */
+// Pipedrive Calendar Sync copies each user's Outlook events into Pipedrive activities and pushes activities
+// created here back to Outlook, which sends the invites. Every viewer signs in with their own Pipedrive, so
+// "My calendar" is always the person looking at the page.
+const CAL_PX = 48, CAL_DURS = [15, 30, 45, 60, 90, 120, 180, 240, 480];
+const USER_EMAIL = {};
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const parseYmd = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const fmtT = d => d.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
+const isEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || '').trim());
+function parseDur(s){ const m = String(s || '').match(/^(\d{1,2}):(\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : 0; }
+function toUTC(date, time){ const d = new Date(`${date}T${time.length === 5 ? time + ':00' : time}`); return isNaN(d) ? {due_date:date} : {due_date:d.toISOString().slice(0, 10), due_time:d.toISOString().slice(11, 16)}; }
+function actStart(a){ if (!a.dueDate || !a.dueTime) return null; const d = new Date(`${a.dueDate}T${a.dueTime.length === 5 ? a.dueTime + ':00' : a.dueTime}Z`); return isNaN(d) ? null : d; }
+const actDay = a => { const s = actStart(a); return s ? ymd(s) : a.dueDate; };
+const actMins = a => a.dur || (a.type === 'meeting' || a.type === 'lunch' ? 60 : 30);
+function evKind(a){ if (a.teams || a.conf) return 'online'; if (a.type === 'meeting' || a.type === 'lunch') return a.loc ? 'person' : 'meeting'; if (a.type === 'call') return 'call'; return 'task'; }
+const EVK = {online:['Teams / online','--c-commit'], person:['In person','--c-team'], meeting:['Meeting','--c-team'], call:['Phone call','--c-email'], task:['Task or deadline','--c-best']};
+function joinUrl(a){ const m = String([a.confUrl, a.loc, a.pub].join(' ')).match(/https?:\/\/[^\s"'<>]*(teams\.microsoft\.com|teams\.live\.com|zoom\.us|meet\.google\.com|webex\.com)[^\s"'<>]*/i); return m ? m[0] : (a.confUrl || ''); }
+function calState(){ if (!S.cal) S.cal = {view: isMobile() ? 'day' : 'week', date: ymd(new Date()), owner:'me', types:'all'}; if (isMobile() && S.cal.view === 'week') S.cal.view = 'day'; return S.cal; }
+function calActs(){
+  const C = calState(), me = String(DB.me.id), q = S.q.toLowerCase();
+  return DB.acts.filter(a => a.dueDate && (C.owner === 'all' || (C.owner === 'me' ? (String(a.owner) === me || a.att.some(x => String(x.user) === me)) : String(a.owner) === String(C.owner))))
+    .filter(a => C.types === 'all' || ['call', 'meeting', 'lunch'].includes(a.type))
+    .filter(a => !q || [a.subject, a.loc, a.deal && DB.deal[a.deal] ? DB.deal[a.deal].title : '', ...a.att.map(x => x.name + ' ' + x.email)].join(' ').toLowerCase().includes(q));
+}
+function calRange(){
+  const C = calState(), d = parseYmd(C.date);
+  if (C.view === 'day') return [d, d];
+  if (C.view === 'week'){ const s = addDays(d, -((d.getDay() + 6) % 7)); return [s, addDays(s, 6)]; }
+  if (C.view === 'list') return [d, addDays(d, 29)];
+  const f = new Date(d.getFullYear(), d.getMonth(), 1), s = addDays(f, -((f.getDay() + 6) % 7)); return [s, addDays(s, 41)];
+}
+function calLabel(){
+  const C = calState(), [s, e] = calRange(), d = parseYmd(C.date);
+  if (C.view === 'day') return d.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'});
+  if (C.view === 'month') return d.toLocaleDateString('en-US', {month:'long', year:'numeric'});
+  const sm = s.toLocaleDateString('en-US', {month:'short', day:'numeric'}), em = e.toLocaleDateString('en-US', s.getMonth() === e.getMonth() ? {day:'numeric'} : {month:'short', day:'numeric'});
+  return `${sm} – ${em}, ${e.getFullYear()}`;
+}
+function evTitle(a){ const s = actStart(a); return `${a.subject}${s ? ' · ' + fmtT(s) + '–' + fmtT(new Date(s.getTime() + actMins(a) * 6e4)) : ' · all day'}${a.loc ? ' · ' + a.loc : ''}`; }
+function evChip(a, withTime = true){ const s = actStart(a), k = evKind(a);
+  return `<button type="button" class="cal-chip ${a.done ? 'done' : ''}" style="--evc:var(${EVK[k][1]})" data-calev="${a.id}" title="${esc(evTitle(a))}">${withTime && s ? `<span>${esc(fmtT(s).replace(':00', '').replace(' ', '').toLowerCase())}</span>` : ''}${esc(a.subject)}</button>`; }
+function layoutDay(evs){ // overlapping events share the column side by side
+  const items = evs.map(a => { const s = actStart(a), st = s.getHours() * 60 + s.getMinutes(); return {a, st, en: Math.min(24 * 60, st + Math.max(20, actMins(a)))}; }).sort((x, y) => x.st - y.st || y.en - x.en);
+  let group = [], end = -1; const out = [];
+  const flush = () => { const lanes = []; group.forEach(it => { let l = lanes.findIndex(x => x <= it.st); if (l < 0){ l = lanes.length; lanes.push(0); } lanes[l] = it.en; it.lane = l; }); group.forEach(it => { it.n = lanes.length; out.push(it); }); group = []; };
+  items.forEach(it => { if (it.st >= end && group.length) flush(); group.push(it); end = Math.max(end, it.en); }); if (group.length) flush();
+  return out;
+}
+function calTimeGrid(days, acts){
+  const today = ymd(new Date()), byDay = {}; acts.forEach(a => (byDay[actDay(a)] = byDay[actDay(a)] || []).push(a));
+  const n = days.length, now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+  const head = `<div class="cal-hd" style="--n:${n}"><div></div>${days.map(d => { const k = ymd(d); return `<div class="${k === today ? 'today' : ''}"><button type="button" class="linkbtn" data-calday="${k}">${d.toLocaleDateString('en-US', {weekday:'short'})} <b>${d.getDate()}</b></button></div>`; }).join('')}</div>`;
+  const allDay = days.map(d => (byDay[ymd(d)] || []).filter(a => !actStart(a)));
+  const ad = allDay.some(x => x.length) ? `<div class="cal-ad" style="--n:${n}"><div class="lbl">All day</div>${allDay.map(list => `<div>${list.slice(0, 4).map(a => evChip(a, false)).join('')}${list.length > 4 ? `<span class="mini">+${list.length - 4} more</span>` : ''}</div>`).join('')}</div>` : '';
+  const cols = days.map(d => { const k = ymd(d), evs = layoutDay((byDay[k] || []).filter(a => actStart(a)));
+    return `<div class="cal-col ${k === today ? 'today' : ''}" data-calslot="${k}">${evs.map(({a, st, en, lane, n: ln}) => { const kind = evKind(a), short = en - st < 40;
+      return `<button type="button" class="cal-ev ${a.done ? 'done' : ''} ${short ? 'short' : ''}" data-calev="${a.id}" title="${esc(evTitle(a))}" style="--evc:var(${EVK[kind][1]});top:${st / 60 * CAL_PX}px;height:${Math.max(18, (en - st) / 60 * CAL_PX - 2)}px;left:calc(${lane / ln * 100}% + 2px);width:calc(${100 / ln}% - 4px)">
+        <b>${esc(a.subject)}</b><span>${esc(fmtT(actStart(a)))}${!short && a.loc ? ' · ' + esc(clip(a.loc, 40)) : ''}${calState().owner === 'all' ? ' · ' + esc(initials(userName(a.owner))) : ''}</span></button>`; }).join('')}
+      ${k === today ? `<div class="cal-now" style="top:${nowMin / 60 * CAL_PX}px"></div>` : ''}</div>`; }).join('');
+  return `<div class="cal" style="--ph:${CAL_PX}px">${head}${ad}<div class="cal-body" id="calBody"><div class="cal-cols" style="--n:${n}"><div class="cal-gut">${Array.from({length:24}, (_, h) => `<div>${h ? new Date(2000, 0, 1, h).toLocaleTimeString('en-US', {hour:'numeric'}) : ''}</div>`).join('')}</div>${cols}</div></div></div>`;
+}
+function calMonth(acts){
+  const C = calState(), [s] = calRange(), cur = parseYmd(C.date).getMonth(), today = ymd(new Date()), byDay = {};
+  acts.forEach(a => (byDay[actDay(a)] = byDay[actDay(a)] || []).push(a));
+  Object.values(byDay).forEach(l => l.sort((x, y) => (actStart(x) || 0) - (actStart(y) || 0)));
+  const max = isMobile() ? 0 : 3;
+  return `<div class="cal cal-month"><div class="mrow">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => `<div class="mh">${isMobile() ? d[0] : d}</div>`).join('')}</div>
+    <div class="mgrid">${Array.from({length:42}, (_, i) => { const d = addDays(s, i), k = ymd(d), l = byDay[k] || [];
+      return `<div class="md ${d.getMonth() !== cur ? 'out' : ''} ${k === today ? 'today' : ''}" data-calday="${k}" role="button" tabindex="0" aria-label="${esc(d.toDateString())}: ${l.length} event${l.length === 1 ? '' : 's'}"><span class="dn">${d.getDate()}</span>
+        ${max ? l.slice(0, max).map(a => evChip(a)).join('') + (l.length > max ? `<span class="mini">+${l.length - max} more</span>` : '') : (l.length ? `<span class="dots">${l.slice(0, 4).map(a => `<i style="background:var(${EVK[evKind(a)][1]})"></i>`).join('')}</span>` : '')}</div>`; }).join('')}</div></div>`;
+}
+function calList(acts){
+  const [s, e] = calRange(), from = ymd(s), to = ymd(e), byDay = {};
+  acts.filter(a => actDay(a) >= from && actDay(a) <= to).forEach(a => (byDay[actDay(a)] = byDay[actDay(a)] || []).push(a));
+  const keys = Object.keys(byDay).sort();
+  return `<div class="cal-list">${keys.map(k => `<section class="card daylist"><h3>${esc(parseYmd(k).toLocaleDateString('en-US', {weekday:'long', month:'short', day:'numeric'}))}</h3>
+    ${byDay[k].sort((x, y) => (actStart(x) || 0) - (actStart(y) || 0)).map(a => { const st = actStart(a), d = a.deal && DB.deal[a.deal], kind = evKind(a);
+      return `<button type="button" class="lrow ${a.done ? 'done' : ''}" data-calev="${a.id}" style="--evc:var(${EVK[kind][1]})"><span class="lt">${st ? esc(fmtT(st)) : 'All day'}</span><span class="lb"><b>${esc(a.subject)}</b><span>${esc([EVK[kind][0], a.loc, d && d.title, a.att.length ? a.att.length + ' invited' : ''].filter(Boolean).join(' · '))}</span></span></button>`; }).join('')}</section>`).join('') || '<div class="empty">Nothing on the calendar in the next 30 days.</div>'}</div>`;
+}
+function renderCalendar(){
+  const C = calState(), [s, e] = calRange();
+  if (ymd(s) < ymd(addDays(new Date(), -100)) && !DB.allActs) loadAllActs(false);
+  const acts = calActs(), from = ymd(s), to = ymd(e), inR = acts.filter(a => actDay(a) >= from && actDay(a) <= to);
+  const views = isMobile() ? [['day','Day'],['list','List'],['month','Month']] : [['day','Day'],['week','Week'],['month','Month'],['list','List']];
+  const users = Object.entries(DB.users), me = String(DB.me.id);
+  let body;
+  if (C.view === 'month') body = calMonth(inR);
+  else if (C.view === 'list') body = calList(inR);
+  else { const days = C.view === 'day' ? [s] : Array.from({length:7}, (_, i) => addDays(s, i)); body = calTimeGrid(days, inR); }
+  $('#view').innerHTML = `<div class="toolbar cal-bar">
+      <div class="seg" role="group" aria-label="Move"><button type="button" data-calnav="-1" aria-label="Previous">‹</button><button type="button" data-calnav="0">Today</button><button type="button" data-calnav="1" aria-label="Next">›</button></div>
+      <h2 class="cal-range">${esc(calLabel())}</h2>
+      <div style="flex:1"></div>
+      <div class="seg" role="group" aria-label="View">${views.map(([k, l]) => `<button type="button" data-calview="${k}" aria-pressed="${C.view === k}">${l}</button>`).join('')}</div>
+      <select class="sel" id="calOwner" aria-label="Whose calendar"><option value="me" ${C.owner === 'me' ? 'selected' : ''}>My calendar</option>${users.filter(([id]) => id !== me).map(([id, n]) => `<option value="${id}" ${String(C.owner) === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="all" ${C.owner === 'all' ? 'selected' : ''}>Everyone</option></select>
+      <select class="sel" id="calTypes" aria-label="Show"><option value="all" ${C.types === 'all' ? 'selected' : ''}>All activities</option><option value="meet" ${C.types === 'meet' ? 'selected' : ''}>Meetings and calls only</option></select>
+      <button type="button" class="btn primary" data-caladd="">${I.plus}New event</button></div>
+    ${body}
+    <div class="cal-foot"><span class="legend">${['online','person','call','task'].map(k => `<span><i style="background:var(${EVK[k][1]})"></i>${EVK[k][0]}</span>`).join('')}</span>
+      <p class="note">${C.owner === 'me' ? 'Your' : C.owner === 'all' ? "Everyone's" : esc(userName(C.owner)) + "'s"} Outlook calendar, synced through Pipedrive. Events you add here go to Pipedrive and on to the owner's Outlook, which sends the invites. If Outlook meetings are missing, turn on two-way Calendar Sync in Pipedrive (Settings, then Calendar sync).${DB.allActs === 'loading' ? ' Loading older history…' : ''}</p></div>
+    ${statusLine()}`;
+  const b = $('#calBody'); if (b && !S.calScrolled){ const first = inR.map(actStart).filter(Boolean).map(d => d.getHours()).sort((x, y) => x - y)[0]; b.scrollTop = Math.max(0, Math.min(7, first ?? 7) - .5) * CAL_PX; S.calScrolled = true; }
+}
+function calMove(dir){
+  const C = calState(), d = parseYmd(C.date); S.calScrolled = false;
+  if (dir === 0) C.date = ymd(new Date());
+  else if (C.view === 'day') C.date = ymd(addDays(d, dir));
+  else if (C.view === 'week') C.date = ymd(addDays(d, 7 * dir));
+  else if (C.view === 'list') C.date = ymd(addDays(d, 30 * dir));
+  else C.date = ymd(new Date(d.getFullYear(), d.getMonth() + dir, 1));
+  renderCalendar();
+}
+
+/* --- event detail --- */
+function attName(x){ if (x.user && DB.users[x.user]) return DB.users[x.user]; if (x.person && DB.persons[x.person]) return DB.persons[x.person].name; return x.name || x.email; }
+function calEventBody(){
+  const a = DB.acts.find(x => x.id === S.cv); if (!a) return '<div class="sh-b"><div class="empty">This event is no longer in Pipedrive.</div></div>';
+  const st = actStart(a), d = a.deal && DB.deal[a.deal], url = joinUrl(a), kind = evKind(a);
+  const when = st ? `${st.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'})} · ${fmtT(st)} – ${fmtT(new Date(st.getTime() + actMins(a) * 6e4))}` : `${parseYmd(a.dueDate).toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'})} · all day`;
+  const people = a.att.length ? a.att : a.people.map(p => ({person:p, email:'', name:(DB.persons[p] || {}).name || ''}));
+  return `<div class="sh-b"><div class="sect">
+      <div class="cal-when"><span class="pill" style="background:color-mix(in srgb,var(${EVK[kind][1]}) 22%,transparent)">${EVK[kind][0]}</span>${a.done ? '<span class="pill good">Done</span>' : ''}</div>
+      <p style="margin:0;font-weight:600">${esc(when)}</p>
+      <p class="muted" style="margin:0">${esc(TYPEL[a.type] || 'Activity')} on ${esc(userName(a.owner))}'s calendar</p>
+      ${a.loc ? `<p style="margin:0">${I.pin || ''}${/^https?:/i.test(a.loc) ? `<a href="${esc(a.loc)}" target="_blank" rel="noopener noreferrer">${esc(clip(a.loc, 80))}</a>` : esc(a.loc)}</p>` : ''}
+      ${url ? `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="align-self:flex-start">${I.ext}Join ${/teams/i.test(url) ? 'Teams' : 'online'} meeting</a>` : ''}</div>
+    ${people.length ? `<div class="sect"><h3>Invited <span class="sub">${people.length}</span></h3>${people.map(x => `<div class="attrow"><div class="avatar sm">${esc(initials(attName(x) || '?'))}</div><div><b>${esc(attName(x) || 'Unknown')}</b><span>${esc([x.email, x.org ? 'Organizer' : '', x.user || x.internal ? 'RAMPED' : '', x.status && x.status !== 'noreply' ? x.status : ''].filter(Boolean).join(' · '))}</span></div></div>`).join('')}</div>` : ''}
+    ${d ? `<div class="sect"><h3>Deal</h3><button type="button" class="linkbtn" data-open="${d.id}">${esc(d.title)}</button><span class="mini">${esc([orgName(d), d.stageName].filter(Boolean).join(' · '))}</span></div>` : ''}
+    ${a.pub ? `<div class="sect"><h3>Agenda <span class="sub">On the invite</span></h3><p style="margin:0;white-space:pre-wrap">${esc(clip(a.pub, 1200))}</p></div>` : ''}
+    ${a.note ? `<div class="sect"><h3>Private note</h3><p style="margin:0;white-space:pre-wrap">${esc(a.note)}</p></div>` : ''}
+    ${a.extOrg ? '<p class="note">Organized by someone outside RAMPED. Changes to the time or invite list belong in Outlook.</p>' : ''}</div>
+    <div class="sh-f row2">${a.extOrg ? '' : `<button type="button" class="btn" data-caledit="${a.id}">${I.pencil}Edit</button>`}${a.done ? '' : `<button type="button" class="btn primary" data-caldone="${a.id}">Mark done</button>`}</div>`;
+}
+
+/* --- new / edit event --- */
+function openCalEdit(opts = {}){
+  const a = opts.id ? DB.acts.find(x => x.id === opts.id) : null, now = new Date();
+  if (a){ const st = actStart(a);
+    S.ce = {id:a.id, subject:a.subject, type:['call','meeting','lunch','task'].includes(a.type) ? a.type : 'meeting', date: st ? ymd(st) : a.dueDate, time: st ? `${String(st.getHours()).padStart(2, '0')}:${String(st.getMinutes()).padStart(2, '0')}` : '', allDay:!st, dur:actMins(a),
+      where: a.teams || a.conf ? 'teams' : a.type === 'call' ? 'phone' : 'person', loc: a.teams ? '' : a.loc, link: joinUrl(a), owner:String(a.owner), dealId: a.deal ? String(a.deal) : '',
+      att: a.att.map(x => ({email:x.email, name:attName(x), person_id:x.person || undefined, user_id:x.user || undefined})), pub:a.pub || '', note:a.note || '', busy:a.busy !== false, q:'', sugg:[] };
+  } else {
+    const t = opts.time || (() => { const m = Math.ceil((now.getHours() * 60 + now.getMinutes() + 1) / 30) * 30; return hhmm(Math.min(m, 23 * 60)); })();
+    S.ce = {id:null, subject:'', type:opts.type || 'meeting', date:opts.date || ymd(now), time:t, allDay:false, dur:opts.type === 'call' ? 30 : 60, where:'teams', loc:'', link:'', owner:String(DB.me.id), dealId:opts.dealId ? String(opts.dealId) : '', att:[], pub:'', note:'', busy:true, q:'', sugg:[]};
+    const d = opts.dealId && DB.deal[opts.dealId]; if (d){ const p = DB.persons[d.person]; const em = p && ((p.emails || []).find(e => e.primary) || (p.emails || [])[0]); if (p) S.ce.att.push({name:p.name, email:em ? String(em.value) : '', person_id:p.id}); }
+  }
+  S.sheet = 'calEdit'; renderSheet(); renderFab();
+}
+function readCE(){ const E = S.ce; if (!E) return; const v = id => { const el = $('#' + id); return el ? (el.type === 'checkbox' ? el.checked : el.value) : undefined; };
+  [['ce-subj','subject'],['ce-type','type'],['ce-date','date'],['ce-time','time'],['ce-dur','dur'],['ce-allday','allDay'],['ce-loc','loc'],['ce-link','link'],['ce-owner','owner'],['ce-deal','dealId'],['ce-pub','pub'],['ce-note','note'],['ce-busy','busy'],['ce-q','q']]
+    .forEach(([id, k]) => { const x = v(id); if (x !== undefined) E[k] = k === 'dur' ? +x : x; }); }
+function calEditBody(){
+  const E = S.ce, openDeals = DB.deals.filter(d => d.status === 'open').sort((a, b) => a.title.localeCompare(b.title)), me = String(DB.me.id);
+  const mates = Object.entries(DB.users).filter(([id]) => id !== String(E.owner) && !E.att.some(x => String(x.user_id) === id));
+  const d = E.dealId && DB.deal[+E.dealId], dp = d && DB.persons[d.person], dpEm = dp && ((dp.emails || []).find(e => e.primary) || (dp.emails || [])[0]);
+  const sugDeal = dp && !E.att.some(x => x.person_id === dp.id) ? [{name:dp.name, email: dpEm ? String(dpEm.value) : '', person_id:dp.id}] : [];
+  return `<div class="sh-b"><div class="form sect">
+    <label class="full">Title *<input id="ce-subj" value="${esc(E.subject)}" placeholder="e.g. Site walk with the yard manager" autocomplete="off"></label>
+    <label>Type<select id="ce-type">${[['meeting','Meeting'],['call','Call'],['lunch','Lunch'],['task','Task']].map(([k, l]) => `<option value="${k}" ${E.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label>Calendar<select id="ce-owner">${Object.entries(DB.users).map(([id, n]) => `<option value="${id}" ${String(E.owner) === id ? 'selected' : ''}>${esc(n)}${id === me ? ' (you)' : ''}</option>`).join('')}</select></label>
+    <label>Date<input id="ce-date" type="date" value="${esc(E.date)}"></label>
+    <label class="chk2" style="align-self:end"><input type="checkbox" id="ce-allday" ${E.allDay ? 'checked' : ''}> All day</label>
+    ${E.allDay ? '' : `<label>Start<input id="ce-time" type="time" value="${esc(E.time)}" step="300"></label>
+    <label>Length<select id="ce-dur">${CAL_DURS.map(m => `<option value="${m}" ${+E.dur === m ? 'selected' : ''}>${m < 60 ? m + ' min' : m / 60 + (m === 60 ? ' hour' : ' hours')}</option>`).join('')}</select></label>`}
+    <div class="full"><span class="flabel">Where</span><div class="seg" role="group" aria-label="Where">${[['teams','Microsoft Teams'],['person','In person'],['phone','Phone']].map(([k, l]) => `<button type="button" data-calwhere="${k}" aria-pressed="${E.where === k}">${l}</button>`).join('')}</div></div>
+    ${E.where === 'teams' ? `<label class="full">Teams link (optional)<input id="ce-link" value="${esc(E.link)}" placeholder="Paste a Teams link, or leave blank" autocomplete="off"><small class="muted">Leave it blank if Outlook adds a Teams link to every meeting you send. Otherwise paste one here.</small></label>`
+      : `<label class="full">${E.where === 'phone' ? 'Phone number or dial-in' : 'Address'}<input id="ce-loc" value="${esc(E.loc)}" placeholder="${E.where === 'phone' ? 'e.g. (713) 555-0100' : 'Street, city'}" autocomplete="off"></label>`}
+    <div class="full"><span class="flabel">Invite</span>
+      <div class="attchips">${E.att.map((x, i) => `<span class="attchip">${esc(x.name || x.email)}${x.user_id ? ' <small>team</small>' : ''}<button type="button" data-calattrm="${i}" aria-label="Remove ${esc(x.name || x.email)}">${I.close}</button></span>`).join('') || '<span class="muted sm1">Nobody yet. Add teammates, contacts or any email address.</span>'}</div>
+      ${mates.length || sugDeal.length ? `<div class="chipsrow" style="margin-top:6px">${mates.map(([id, n]) => `<button type="button" class="chip" data-calattadd='${esc(JSON.stringify({user_id:+id, name:n, email:USER_EMAIL[id] || undefined}))}'>+ ${esc(n)}</button>`).join('')}${sugDeal.map(x => `<button type="button" class="chip" data-calattadd='${esc(JSON.stringify(x))}'>+ ${esc(x.name)} (deal contact)</button>`).join('')}</div>` : ''}
+      <input id="ce-q" value="${esc(E.q)}" placeholder="Search contacts or type an email" autocomplete="off" style="margin-top:8px">
+      <div id="ce-sugg" class="sugglist">${calSuggHTML()}</div></div>
+    <label class="full">Deal (optional)<select id="ce-deal"><option value="">None</option>${openDeals.map(o => `<option value="${o.id}" ${String(E.dealId) === String(o.id) ? 'selected' : ''}>${esc(o.title)}</option>`).join('')}</select></label>
+    <label class="full">Agenda (goes on the invite)<textarea id="ce-pub" rows="3" placeholder="What the meeting is for">${esc(E.pub)}</textarea></label>
+    <label class="full">Private note (only in Pipedrive)<textarea id="ce-note" rows="2">${esc(E.note)}</textarea></label>
+    <label class="full chk2"><input type="checkbox" id="ce-busy" ${E.busy ? 'checked' : ''}> Show as busy</label>
+    ${E.err ? `<div class="err full">${esc(E.err)}</div>` : ''}
+    <p class="full note" style="margin:0">Saved to Pipedrive on ${esc(userName(E.owner))}'s calendar. With Pipedrive's Calendar Sync on, it appears in their Outlook and Outlook emails the invites.</p></div></div>
+    <div class="sh-f"><button type="button" class="btn primary wide" data-calsave="1" ${E.saving ? 'disabled' : ''}>${E.saving ? 'Saving…' : E.id ? 'Save changes' : 'Add to calendar'}</button></div>`;
+}
+function calSuggHTML(){
+  const E = S.ce; if (!E) return ''; const q = String(E.q || '').trim().toLowerCase(); if (q.length < 2) return '';
+  const have = new Set(E.att.map(x => (x.email || '').toLowerCase()).concat(E.att.map(x => 'p' + x.person_id)));
+  const local = Object.values(DB.persons).filter(p => p && p.name && (p.name.toLowerCase().includes(q) || (p.emails || []).some(e => String(e.value).toLowerCase().includes(q))))
+    .map(p => { const em = (p.emails || []).find(e => e.primary) || (p.emails || [])[0]; return {name:p.name, email: em ? String(em.value) : '', person_id:p.id}; });
+  const all = [...local, ...(E.sugg || [])].filter((x, i, arr) => arr.findIndex(y => y.person_id === x.person_id && y.email === x.email) === i).filter(x => !have.has((x.email || '').toLowerCase()) && !have.has('p' + x.person_id)).slice(0, 8);
+  const raw = isEmail(q) && !have.has(q) && !all.some(x => (x.email || '').toLowerCase() === q) ? [{name:'', email:E.q.trim()}] : [];
+  return [...all, ...raw].map(x => `<button type="button" class="srow" data-calattadd='${esc(JSON.stringify(x))}'><b>${esc(x.name || x.email)}</b><span>${esc(x.name ? x.email || 'No email on file: Pipedrive links them, but no invite is emailed' : 'Invite this address')}</span></button>`).join('') || `<span class="mini">${E.searching ? 'Searching Pipedrive…' : 'No match. Type a full email address to invite anyone.'}</span>`;
+}
+let calSearchT = null;
+function calSearch(){
+  const E = S.ce; if (!E) return; clearTimeout(calSearchT);
+  const el = $('#ce-sugg'); if (el) el.innerHTML = calSuggHTML();
+  const term = String(E.q || '').trim(); if (term.length < 3 || isEmail(term)) return;
+  calSearchT = setTimeout(async () => { E.searching = true; try { const p = await call('searchPersons', {term, limit:8});
+      const items = ((p.data && p.data.items) || []).map(r => r.item || r).map(it => ({name:it.name, email: it.primary_email || (Array.isArray(it.emails) ? String(it.emails[0] && (it.emails[0].value || it.emails[0]) || '') : ''), person_id:it.id}));
+      if (S.ce === E && E.q.trim() === term){ E.sugg = items; } } catch {} E.searching = false; const box = $('#ce-sugg'); if (box && S.ce === E) box.innerHTML = calSuggHTML(); }, 350);
+}
+async function saveCalEvent(){
+  const E = S.ce; if (!E || E.saving) return; readCE();
+  E.subject = String(E.subject || '').trim();
+  if (!E.subject){ E.err = 'Give the event a title.'; return renderSheet(); }
+  if (!E.date){ E.err = 'Pick a date.'; return renderSheet(); }
+  if (!E.allDay && !E.time){ E.err = 'Pick a start time, or tick All day.'; return renderSheet(); }
+  const d = E.dealId && DB.deal[+E.dealId];
+  const persons = E.att.filter(x => x.person_id).map(x => x.person_id);
+  const pid = persons[0] || (d && d.person) || null;
+  const link = E.where === 'teams' ? String(E.link || '').trim() : '';
+  const pub = [link ? `Join Microsoft Teams meeting: ${link}` : '', String(E.pub || '').trim()].filter(Boolean).join('\n\n');
+  const loc = E.where === 'teams' ? 'Microsoft Teams Meeting' : String(E.loc || '').trim();
+  const inp = {subject:E.subject, type:E.type, owner_id:+E.owner, busy:!!E.busy,
+    ...(E.allDay ? {due_date:E.date, ...(E.id ? {due_time:'', duration:''} : {})} : {...toUTC(E.date, E.time), duration:hhmm(+E.dur || 60)}),
+    location: loc ? {value:loc} : {value:''}, public_description:pub, note: E.note ? esc(E.note).replace(/\n/g, '<br>') : '',
+    attendees: E.att.map(x => ({...(x.email ? {email:x.email} : {}), ...(x.name ? {name:x.name} : {}), ...(x.person_id ? {person_id:x.person_id} : {}), ...(x.user_id ? {user_id:x.user_id} : {})})).filter(x => x.email || x.user_id || x.person_id),
+    ...(d ? {deal_id:d.id, ...(d.org ? {org_id:d.org} : {})} : {}),
+    ...(pid ? {participants:[...new Set([pid, ...persons])].map((p, i) => ({person_id:p, primary:i === 0}))} : {})};
+  if (!E.id){ if (!loc) delete inp.location; if (!pub) delete inp.public_description; if (!inp.note) delete inp.note; if (!inp.attendees.length) delete inp.attendees; }
+  E.saving = true; E.err = null; renderSheet();
+  try {
+    const res = await call(E.id ? 'updateActivity' : 'addActivity', E.id ? {id:E.id, ...inp} : inp, {write:true});
+    const data = (res && res.data) || {};
+    const prev = E.id ? DB.acts.find(x => x.id === E.id) : null;
+    const a = mapAct({...inp, location:inp.location, conference_meeting_url: link || null, ...(data.id ? data : {id:E.id}), attendees: data.attendees || inp.attendees || [], participants: data.participants || inp.participants || [], deal_id: data.deal_id ?? inp.deal_id ?? null, done: prev ? prev.done : false});
+    if (a.id){ DB.acts = DB.acts.filter(x => x.id !== a.id).concat(a); if (d) derive(d); }
+    toast(E.id ? 'Updated in Pipedrive · syncing to Outlook' : 'Added to Pipedrive · syncing to Outlook');
+    const day = E.allDay ? E.date : ymd(new Date(`${E.date}T${E.time}`));
+    S.sheet = null; S.ce = null; renderSheet(); renderFab();
+    if (S.view === 'calendar'){ const C = calState(); const [s, e] = calRange(); if (day < ymd(s) || day > ymd(e)) C.date = day; S.calScrolled = false; }
+    renderView();
+    try { await mcp.invalidate(SERVER, 'getActivities'); } catch {}
+  } catch (e) { E.saving = false; E.err = ['server_unavailable','upstream_error','cancelled'].includes(e && e.code) ? "Pipedrive didn't confirm. Refresh the calendar before trying again, so the event isn't added twice." : errMsg(e); renderSheet(); }
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-caldeal],[data-calev],[data-calslot],[data-calday],[data-calnav],[data-calview],[data-caladd],[data-caledit],[data-caldone],[data-calsave],[data-calwhere],[data-calattrm],[data-calattadd]');
+  if (!t || S.page !== 'ready') return;
+  const ds = t.dataset;
+  if (ds.caldeal){ openCalEdit({dealId:+ds.caldeal}); return; }
+  if (ds.calev){ e.stopPropagation(); S.cv = +ds.calev; S.sheet = 'calEvent'; renderSheet(); renderFab(); return; }
+  if (ds.calnav != null){ calMove(+ds.calnav); return; }
+  if (ds.calview){ calState().view = ds.calview; S.calScrolled = false; renderCalendar(); return; }
+  if (ds.calday && !e.target.closest('[data-calev]')){ const C = calState(); C.date = ds.calday; C.view = 'day'; S.calScrolled = false; renderCalendar(); return; }
+  if (ds.calslot){ const r = t.getBoundingClientRect(), m = Math.max(0, Math.min(23 * 60 + 30, Math.floor((e.clientY - r.top) / CAL_PX * 2) * 30)); openCalEdit({date:ds.calslot, time:hhmm(m)}); return; }
+  if (ds.caladd != null){ openCalEdit({}); return; }
+  if (ds.caledit){ openCalEdit({id:+ds.caledit}); return; }
+  if (ds.caldone){ const id = +ds.caldone; S.sheet = null; S.cv = null; renderSheet(); renderFab(); markDone(id, t); return; }
+  if (ds.calsave){ saveCalEvent(); return; }
+  if (ds.calwhere){ readCE(); S.ce.where = ds.calwhere; if (ds.calwhere === 'phone' && S.ce.type === 'meeting') S.ce.type = 'call'; renderSheet(); return; }
+  if (ds.calattrm != null){ readCE(); S.ce.att.splice(+ds.calattrm, 1); renderSheet(); return; }
+  if (ds.calattadd){ readCE(); try { const x = JSON.parse(ds.calattadd); S.ce.att.push(x); S.ce.q = ''; S.ce.sugg = []; } catch {} renderSheet(); const q = $('#ce-q'); if (q) q.focus(); return; }
+}, true);
+document.addEventListener('change', e => {
+  if (e.target.id === 'calOwner'){ calState().owner = e.target.value; renderCalendar(); }
+  else if (e.target.id === 'calTypes'){ calState().types = e.target.value; renderCalendar(); }
+  else if (e.target.id === 'ce-allday' || e.target.id === 'ce-owner' || e.target.id === 'ce-deal'){ readCE(); renderSheet(); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'ce-q' && S.ce){ S.ce.q = e.target.value; calSearch(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'ce-q'){ e.preventDefault(); const b = $('#ce-sugg [data-calattadd]'); if (b) b.click(); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.md[data-calday]')){ e.preventDefault(); e.target.click(); } });
+
+
 /* ---------- page states ---------- */
 function renderView(){
   if (S.page === 'loading'){ $('#view').innerHTML = `<div class="progress"><b>${esc(S.pageMsg || 'Loading…')}</b><div class="bar"><i style="width:${Math.round(S.progress * 100)}%"></i></div><span class="mini">Reading deals, contacts and activities from Pipedrive.</span></div>`; return; }
   if (S.page === 'nomcp'){ $('#view').innerHTML = `<div class="notice"><h2>Open this page in Claude to load your Pipedrive</h2><p>Ramped Revenue reads your deals, contacts, emails and activities live from Pipedrive through your Pipedrive connector. That only works when the page is open inside Claude.</p><p>If you are in Claude, connect Pipedrive in claude.ai Settings → Connectors, then reload.</p></div>`; return; }
   if (S.page === 'error'){ $('#view').innerHTML = `<div class="notice err"><h2>Couldn't load Pipedrive</h2><p>${esc(S.pageMsg)}</p><div class="acts"><button class="btn primary" data-act="retry">${I.refresh}Retry</button></div></div>`; return; }
   if (S.page !== 'ready') return;
-  ({today:renderToday, spark:renderSpark, pipeline:renderPipeline, forecast:renderForecast, dashboards:renderDashboards, inbox:renderInbox, activity:renderActivity, todos:renderTodos, team:renderTeam})[S.view]();
+  ({today:renderToday, calendar:renderCalendar, spark:renderSpark, pipeline:renderPipeline, forecast:renderForecast, dashboards:renderDashboards, inbox:renderInbox, activity:renderActivity, todos:renderTodos, team:renderTeam})[S.view]();
 }
 function render(){ renderRail(); renderTop(); renderView(); renderDrawer(); renderFab(); }
 function route(){
@@ -2577,7 +2918,7 @@ document.addEventListener('input', e => {
   if (t.dataset && t.dataset.cf && S.contact){ S.contact.f[t.dataset.cf] = t.value; if (['email','phone','company'].includes(t.dataset.cf)) scheduleChecks(); updateGate(); return; }
   if (t.id === 'se-filter'){ const q = t.value.trim().toLowerCase(); document.querySelectorAll('#champList [data-ftext]').forEach(l => { l.hidden = !!q && !l.dataset.ftext.includes(q) && !l.querySelector('input').checked; }); return; }
   if (t.id === 'c-note' && S.contact){ S.contact.note = t.value; updateGate(); return; }
-  if (e.target.id === 'q'){ S.q = e.target.value; if (S.page === 'ready' && (S.view === 'pipeline' || S.view === 'activity' || S.view === 'spark')) renderView(); } });
+  if (e.target.id === 'q'){ S.q = e.target.value; if (S.page === 'ready' && (S.view === 'pipeline' || S.view === 'activity' || S.view === 'spark' || S.view === 'calendar')) renderView(); } });
 document.addEventListener('keydown', e => {
   if (e.target.id === 'q' && e.key === 'Enter' && S.view !== 'pipeline'){ location.hash = 'pipeline'; }
   if (e.target.id === 'targetIn'){ if (e.key === 'Enter') saveTarget(e.target); if (e.key === 'Escape'){ S.editTarget = null; renderForecast(); } }

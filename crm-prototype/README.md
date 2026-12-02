@@ -112,6 +112,27 @@ not used; each column comes only from the sources below.
   person is a Pipedrive contact and the company has a single location, an optional checkbox also makes them the primary
   contact on the lead deal in Pipedrive.
 
+## Calendar
+
+Each person's own Outlook calendar, read and written through Pipedrive. Everyone who opens the page signs in with their
+own Pipedrive connector, so "My calendar" is always the viewer's.
+
+- **Where the events come from.** Pipedrive's two-way Calendar Sync copies Outlook meetings into Pipedrive activities
+  (with attendees, location and Teams links) and pushes activities made in Pipedrive back to Outlook. Each user turns it
+  on once in Pipedrive under Settings, then Calendar sync.
+- **Views.** Day, Week, Month and List, with a red line for the current time. Phones get Day, List and Month. Pick My
+  calendar, a teammate's, or Everyone, and show all activities or only meetings and calls. The top search box filters it.
+- **Adding an event.** Use "New event", click an empty time slot, use "Meeting or call" in the + menu, or "book a meeting"
+  on a deal. Fields: title, type, whose calendar, date, start, length or all day, and where (Microsoft Teams with an
+  optional link, in person with an address, or phone). Invite teammates (team calls), Pipedrive contacts, or any email
+  address. Add a deal, an agenda that goes on the invite (`public_description`), a private note and busy/free.
+- **Invites.** Saved with `addActivity`, with `attendees`. Pipedrive syncs the event to the owner's Outlook, and Outlook
+  sends the invitations. Teammates are invited by their Pipedrive user ID.
+- **Event details.** Time, place, a Join button for Teams links, who's invited and their responses, the deal, the agenda
+  and the note, plus Edit (`updateActivity`) and Mark done. Meetings organized by someone outside RAMPED aren't edited
+  here, because changes to those belong in Outlook.
+- **Times.** Pipedrive stores activity times in UTC. The page converts to and from the viewer's local time.
+
 ## Brand
 
 Colors and type follow the RAMPED logo: lime `#E0FF00`, near-black `#0B0B0B`, off-white `#F4F4EE`, gray `#9A9A94`,

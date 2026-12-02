@@ -122,7 +122,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 /* ---------- pipeline table ---------- */
 .tbl-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
-table.grid{width:100%;min-width:1360px;border-collapse:separate;border-spacing:0}
+table.grid{width:100%;min-width:0;border-collapse:separate;border-spacing:0}
 .grid th{position:sticky;top:0;background:var(--surface-2);font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
 .grid th button{display:inline-flex;align-items:center;gap:4px;font-weight:600}
 .grid th button[data-dir]::after{content:"";border:4px solid transparent;border-top-color:currentColor;margin-top:4px}
@@ -253,7 +253,7 @@ table.grid{width:100%;min-width:1360px;border-collapse:separate;border-spacing:0
 /* ---------- forecast ---------- */
 .banner{display:flex;align-items:center;gap:8px;background:var(--warn-soft);color:var(--fg);border-radius:999px;padding:6px 14px;font-size:13px}
 .banner i{width:8px;height:8px;border-radius:50%;background:var(--warn)}
-table.fc{width:100%;min-width:980px;border-collapse:separate;border-spacing:0}
+table.fc{width:100%;min-width:0;border-collapse:separate;border-spacing:0}
 .fc th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:10px 14px;background:var(--surface-2);border-bottom:1px solid var(--line)}
 .fc td{padding:12px 14px;border-bottom:1px solid var(--line-2);vertical-align:middle}
 .fc tr.roll td{background:var(--accent-soft);color:var(--accent-ink);font-size:12.5px;font-weight:600;padding:7px 14px}
@@ -564,6 +564,28 @@ input.round:checked{background:var(--lime);border-color:var(--fg)}
 .radios .chk2 span{min-width:0;overflow-wrap:anywhere}
 .radios{display:flex;flex-direction:column;gap:10px}
 .radios label{font-size:15px}
+
+/* ---------- fluid tables and compact (tablet / small window) layouts ---------- */
+.grid td.c-name{white-space:normal;max-width:320px}
+.grid td.wrap{white-space:normal;overflow-wrap:anywhere}
+.grid.act td.c-name{min-width:200px}
+.grid.act .ti{width:16px;height:16px;display:inline-flex;flex:none;color:var(--muted);margin-top:2px}
+.grid.act td.note{min-width:180px;max-width:380px;font-size:12.5px;color:var(--muted)}
+.grid.pipe td.c-name{min-width:190px;max-width:280px}
+.grid.pipe td.nx,.grid.pipe td.stg{white-space:normal;min-width:110px}
+.cardlist.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+.acard .ti{width:16px;height:16px;display:inline-flex;flex:none;color:var(--muted);margin-top:2px}
+.acard .dc1 b{display:flex;gap:6px;align-items:flex-start}
+.acard[data-open]{cursor:pointer}
+.fcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.fcard.tot{background:var(--accent-soft)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px 14px}
+.fgrid > div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fgrid .att{min-width:0}
+.fgrid .outc{min-width:0}
+@media (max-width:1440px){.grid.pipe .c-act{min-width:220px;width:220px}.grid.spark .sc{min-width:120px}.grid.spark .sc.champ{min-width:160px}}
+@media (max-width:1500px){.grid .hx1{display:none}}
+@media (max-width:1240px){.grid .hx2{display:none}.grid .c-name{min-width:170px}.grid.pipe td.c-name{min-width:170px}.grid.pipe .c-act{min-width:180px;width:180px}.grid.spark .sc{min-width:96px}.grid.spark .sc.champ{min-width:140px}}
 </style>
 
 <div class="app">
@@ -972,27 +994,27 @@ function sortedDeals(){
 function th(label, k, cls = ''){ return `<th class="${cls}"><button data-sort="${k}" ${S.sort.k === k ? `data-dir="${S.sort.dir}"` : ''}>${label}</button></th>`; }
 function renderPipeline(){
   const ds = sortedDeals();
-  if (isMobile()){ $('#view').innerHTML = `<div class="toolbar">${pipeSelect()}${ownerSelect('ownerSel', S.owner)}</div>${catCards()}
-    <div class="cardlist">${ds.slice(0, 200).map(dealCard).join('') || `<div class="empty">${S.q ? 'No deals match your search.' : 'No deals in this view.'}</div>`}</div>
+  if (isCompact()){ $('#view').innerHTML = `<div class="toolbar">${pipeSelect()}${ownerSelect('ownerSel', S.owner)}</div>${catCards()}
+    <div class="cardlist cols">${ds.slice(0, 200).map(dealCard).join('') || `<div class="empty">${S.q ? 'No deals match your search.' : 'No deals in this view.'}</div>`}</div>
     <p class="note">${ds.length} deal${ds.length === 1 ? '' : 's'} · ${money(ds.reduce((s, d) => s + d.value, 0))}${ds.length > 200 ? ' · showing the first 200' : ''}</p>${statusLine()}`; return; }
   const pending = DB.deals.filter(d => inScope(d) && d.status === 'open' && d.emails > 0 && DB.mailState[d.id] === 'loading').length;
   const rows = ds.slice(0, 300).map(d => `<tr data-open="${d.id}" tabindex="0" class="${S.deal === d.id ? 'on' : ''}">
     <td class="c-name"><div class="name"><b>${esc(d.title)}</b><span>${esc([orgName(d), userName(d.owner)].filter(Boolean).join(' · '))}</span></div></td>
     <td>${scoreBadge(d)}</td>
     <td>${d.warn.length ? `<span class="warnchip" data-warn="${d.id}">${I.warn}${d.warn.length}</span>` : '<span class="faint">—</span>'}</td>
-    <td class="num" data-tip="${esc(d.buyerNames.length ? d.buyerNames.join(', ') : 'No buyer contacts engaged yet')}">${d.buyerCount}</td>
+    <td class="num hx2" data-tip="${esc(d.buyerNames.length ? d.buyerNames.join(', ') : 'No buyer contacts engaged yet')}">${d.buyerCount}</td>
     <td class="c-act">${trackHTML(d)}</td>
-    <td>${d.next ? `${esc(TYPEL[d.next.type] || 'Activity')} · ${nextLabel(d.next.due)}` : d.overdue.length ? `<span class="past">${nextLabel(d.overdue[0].due)}</span>` : '—'}</td>
-    <td><span class="pill ${d.status === 'won' ? 'good' : d.status === 'lost' ? 'neutral' : 'stage'}" data-tip="${esc(d.prob + '% probability in Pipedrive')}">${esc(d.stageName)}</span></td>
-    <td>${checksHTML(d)}</td>
+    <td class="nx">${d.next ? `${esc(TYPEL[d.next.type] || 'Activity')} · ${nextLabel(d.next.due)}` : d.overdue.length ? `<span class="past">${nextLabel(d.overdue[0].due)}</span>` : '—'}</td>
+    <td class="stg"><span class="pill ${d.status === 'won' ? 'good' : d.status === 'lost' ? 'neutral' : 'stage'}" data-tip="${esc(d.prob + '% probability in Pipedrive')}">${esc(d.stageName)}</span></td>
+    <td class="hx1">${checksHTML(d)}</td>
     <td class="num"><b>${d.value ? moneyFull(d.value) : '<span class="faint">—</span>'}</b></td>
     <td class="num ${d.status === 'open' && d.close != null && d.close < 0 ? 'past' : ''}">${fmtD(d.status === 'won' ? d.won : d.status === 'lost' ? d.lost : d.close)}</td></tr>`).join('');
   $('#view').innerHTML = `<div class="toolbar">${pipeSelect()}${ownerSelect('ownerSel', S.owner)}<span class="pill neutral">${QTR.label}</span><div style="flex:1"></div>${statusLine()}</div>
     ${catCards()}
-    <div class="tbl-wrap"><table class="grid"><thead><tr>
-      ${th('Deal','name','c-name')}${th('Score','score')}${th('Warnings','warn')}${th('Buyers','contacts')}
+    <div class="tbl-wrap"><table class="grid pipe"><thead><tr>
+      ${th('Deal','name','c-name')}${th('Score','score')}${th('Warnings','warn')}${th('Buyers','contacts','hx2')}
       <th class="c-act">Activity · last 30 days<div class="axis"><span>${fmtS(-30)}</span><span>${fmtS(-20)}</span><span>${fmtS(-10)}</span><span>Today</span></div></th>
-      ${th('Next step','next')}${th('Stage','stage')}<th><span data-tip="Eight yes/no checks from the RAMPED Lightning pipeline review, answered from Pipedrive fields">Deal checks</span></th>${th('Value','amt')}${th('Close date','close')}
+      ${th('Next step','next')}${th('Stage','stage')}<th class="hx1"><span data-tip="Eight yes/no checks from the RAMPED Lightning pipeline review, answered from Pipedrive fields">Deal checks</span></th>${th('Value','amt')}${th('Close date','close')}
     </tr></thead><tbody>${rows || `<tr><td colspan="10" class="empty">${S.q ? 'No deals match your search.' : 'No deals in this view.'}</td></tr>`}</tbody></table>
     <div class="tfoot"><span>${ds.length} deal${ds.length === 1 ? '' : 's'} · ${money(ds.reduce((s, d) => s + d.value, 0))}${ds.length > 300 ? ' · showing the first 300' : ''}</span>
       <span class="legend"><span><i style="background:var(--rep)"></i>Your team</span><span><i style="background:var(--buyer);box-shadow:0 0 0 1.5px var(--buyer-ring)"></i>Buyer</span>${pending ? `<span>Loading email history for ${pending} deal${pending > 1 ? 's' : ''}…</span>` : ''}</span></div></div>
@@ -1232,15 +1254,20 @@ function renderForecast(){
   const cell = (v, n) => `<div class="callv"><span style="font-weight:600">${moneyFull(v)}</span>${n != null ? `<span class="sm">${n} deal${n === 1 ? '' : 's'}</span>` : ''}</div>`;
   const att = r => r.target ? `<div class="att"><div class="row"><span><b>${money(r.won)}</b> (${Math.round(r.won / r.target * 100)}%)</span><button class="linkbtn" data-target="${r.uid}">${money(r.target)}</button></div><div class="meter"><i style="width:${Math.min(100, r.won / r.target * 100)}%"></i></div></div>`
     : `<div class="callv"><span style="font-weight:600">${moneyFull(r.won)}</span><button class="linkbtn" data-target="${r.uid}" style="font-size:12px">Set target</button></div>`;
-  $('#view').innerHTML = `<div class="toolbar"><span class="pill neutral">Forecast for ${QTR.label}</span><div style="flex:1"></div>${statusLine()}</div>
-    <div class="tbl-wrap"><table class="fc"><thead><tr><th>Owner</th><th>Won this quarter</th><th>Commit</th><th>Best case</th><th>Pipeline</th><th>Weighted</th><th>AI projection</th></tr></thead><tbody>
+  const tgt = r => S.editTarget === r.uid ? `<div class="callv"><input id="targetIn" data-uid="${r.uid}" value="${r.target ? money(r.target) : ''}" placeholder="e.g. 250K" aria-label="Quarter target"></div>` : att(r);
+  const who = r => `<div class="who2"><div class="avatar">${esc(initials(r.name))}</div><div><b>${esc(r.name)}</b><span>${String(r.uid) === String(DB.me.id) ? 'You' : 'Team member'}</span></div></div>`;
+  const fc = (l, v) => `<div><span class="eyebrow">${l}</span>${v}</div>`;
+  const cards = `<div class="cardlist cols">${rows.map(r => `<div class="fcard">${who(r)}<div class="fgrid">${fc('Won this quarter', tgt(r))}${fc('Commit', cell(r.commit, r.nC))}${fc('Best case', cell(r.best, r.nB))}${fc('Pipeline', cell(r.pipeline, r.nP))}${fc('Weighted', cell(r.weighted))}${fc('AI projection', `<div class="callv"><span style="font-weight:600">${moneyFull(r.won + r.ai)}</span><span class="sm">won + open × score</span></div>`)}</div></div>`).join('')}
+    <div class="fcard tot"><b>Team total</b><div class="fgrid">${fc('Won', cell(tot('won')))}${fc('Commit', cell(tot('commit')))}${fc('Best case', cell(tot('best')))}${fc('Pipeline', cell(tot('pipeline')))}${fc('Weighted', cell(tot('weighted')))}${fc('AI projection', cell(tot('won') + tot('ai')))}</div></div></div>`;
+  $('#view').innerHTML = `<div class="toolbar"><span class="pill neutral">Forecast for ${QTR.label}</span><div style="flex:1"></div>${isMobile() ? '' : statusLine()}</div>
+    ${isCompact() ? cards : `<div class="tbl-wrap"><table class="fc"><thead><tr><th>Owner</th><th>Won this quarter</th><th>Commit</th><th>Best case</th><th>Pipeline</th><th>Weighted</th><th>AI projection</th></tr></thead><tbody>
       ${rows.map(r => `<tr><td><div class="who2"><div class="avatar">${esc(initials(r.name))}</div><div><b>${esc(r.name)}</b><span>${String(r.uid) === String(DB.me.id) ? 'You' : 'Team member'}</span></div></div></td>
         <td>${S.editTarget === r.uid ? `<div class="callv"><input id="targetIn" data-uid="${r.uid}" value="${r.target ? money(r.target) : ''}" placeholder="e.g. 250K" aria-label="Quarter target"></div>` : att(r)}</td>
         <td>${cell(r.commit, r.nC)}</td><td>${cell(r.best, r.nB)}</td><td>${cell(r.pipeline, r.nP)}</td><td>${cell(r.weighted)}</td>
         <td><div class="callv"><span style="font-weight:600">${moneyFull(r.won + r.ai)}</span><span class="sm">won + open × score</span></div></td></tr>`).join('')}
       <tr class="roll"><td>Team total</td><td>${moneyFull(tot('won'))}</td><td>${moneyFull(tot('commit'))}</td><td>${moneyFull(tot('best'))}</td><td>${moneyFull(tot('pipeline'))}</td><td>${moneyFull(tot('weighted'))}</td><td>${moneyFull(tot('won') + tot('ai'))}</td></tr>
-    </tbody></table></div>
-    <p class="note">Open deals count when their expected close date falls in ${QTR.label} or is not set. Weighted = value × stage probability. Targets are saved in this browser only.</p>`;
+    </tbody></table></div>`}
+    <p class="note">Open deals count when their expected close date falls in ${QTR.label} or is not set. Weighted = value × stage probability. Targets are saved in this browser only.</p>${isMobile() ? statusLine() : ''}`;
   const ti = $('#targetIn'); if (ti){ ti.focus(); ti.select(); }
 }
 function parseMoney(s){ const m = String(s).trim().toLowerCase().replace(/[$,\s]/g, '').match(/^(\d+(?:\.\d+)?)([km]?)$/); if (!m) return null; return Math.round(parseFloat(m[1]) * (m[2] === 'm' ? 1e6 : m[2] === 'k' ? 1e3 : 1)); }
@@ -1292,15 +1319,24 @@ function renderActivity(){
     .filter(a => !S.q || [a.subject, a.note, a.deal && DB.deal[a.deal] ? DB.deal[a.deal].title : ''].join(' ').toLowerCase().includes(S.q.toLowerCase()))
     .sort((a, b) => b.doneAt - a.doneAt);
   const types = ['all','call','meeting','email','task'];
-  $('#view').innerHTML = `<div class="toolbar"><div class="seg" role="group" aria-label="Type">${types.map(t => `<button data-acttype="${t}" aria-pressed="${S.actType === t}">${t === 'all' ? 'All' : TYPEL[t] + 's'}</button>`).join('')}</div>${ownerSelect('actOwner', S.actOwner)}
-    <span class="pill neutral">Completed in the last 30 days · ${list.length}</span><div style="flex:1"></div>${statusLine()}</div>
-    <div class="tbl-wrap"><table class="grid" style="min-width:960px"><thead><tr><th class="c-name">Activity</th><th>Deal</th><th>With</th><th>Owner</th><th>Done</th><th>Outcome</th><th>Note</th></tr></thead><tbody>
-    ${list.slice(0, 300).map(a => { const d = a.deal && DB.deal[a.deal]; const who = a.people.map(p => DB.persons[p] ? DB.persons[p].name : '').filter(Boolean).join(', ');
-      return `<tr ${d ? `data-open="${d.id}" tabindex="0"` : ''}><td class="c-name"><div class="name"><b style="display:flex;gap:6px;align-items:center"><span style="width:16px;height:16px;display:inline-flex;color:var(--muted)">${TYPEI(a.type)}</span>${esc(a.subject)}</b><span>${esc(TYPEL[a.type] || 'Activity')}</span></div></td>
-      <td>${d ? esc(d.title) : '<span class="faint">—</span>'}</td><td>${esc(who) || '<span class="faint">—</span>'}</td><td>${esc(userName(a.owner))}</td><td class="num">${fmtS(a.doneAt)}</td>
-      <td>${a.outcome ? `<span class="pill ${a.outcome === 'Connected' || a.outcome === 'Completed' ? 'good' : a.outcome === 'No show' || a.outcome === 'Cancelled' ? 'bad' : 'neutral'}">${esc(a.outcome)}</span>` : '<span class="faint">—</span>'}</td>
-      <td style="white-space:normal;min-width:240px;max-width:420px;font-size:12.5px;color:var(--muted)">${esc(clip(a.note, 160))}</td></tr>`; }).join('') || `<tr><td colspan="7" class="empty">No completed activities match.</td></tr>`}
+  const who = a => a.people.map(p => DB.persons[p] ? DB.persons[p].name : '').filter(Boolean).join(', ');
+  const outc = a => a.outcome ? `<span class="pill ${a.outcome === 'Connected' || a.outcome === 'Completed' ? 'good' : a.outcome === 'No show' || a.outcome === 'Cancelled' ? 'bad' : 'neutral'}">${esc(a.outcome)}</span>` : '';
+  const shown = list.slice(0, 300), none = 'No completed activities match.';
+  const body = isCompact()
+    ? `<div class="cardlist cols">${shown.map(a => { const d = a.deal && DB.deal[a.deal];
+        return `<div class="tcard acard" ${d ? `data-open="${d.id}" role="button" tabindex="0"` : ''}><div class="dc1"><b><span class="ti">${TYPEI(a.type)}</span><span>${esc(a.subject)}</span></b><span class="faint sm1 num" style="white-space:nowrap">${fmtS(a.doneAt)}</span></div>
+          <div class="muted sm1">${esc([TYPEL[a.type] || 'Activity', d && d.title, who(a), String(S.actOwner) === String(a.owner) ? '' : userName(a.owner)].filter(Boolean).join(' · '))}</div>
+          ${a.outcome ? `<div class="dc2">${outc(a)}</div>` : ''}${a.note ? `<div class="sm1">${esc(clip(a.note, 220))}</div>` : ''}</div>`; }).join('') || `<div class="empty">${none}</div>`}</div>`
+    : `<div class="tbl-wrap"><table class="grid act"><thead><tr><th class="c-name">Activity</th><th>Deal</th><th>With</th><th class="hx2">Owner</th><th>Done</th><th>Outcome</th><th>Note</th></tr></thead><tbody>
+    ${shown.map(a => { const d = a.deal && DB.deal[a.deal];
+      return `<tr ${d ? `data-open="${d.id}" tabindex="0"` : ''}><td class="c-name"><div class="name"><b style="display:flex;gap:6px;align-items:flex-start"><span class="ti">${TYPEI(a.type)}</span><span>${esc(a.subject)}</span></b><span>${esc(TYPEL[a.type] || 'Activity')}</span></div></td>
+      <td class="wrap">${d ? esc(d.title) : '<span class="faint">—</span>'}</td><td class="wrap">${esc(who(a)) || '<span class="faint">—</span>'}</td><td class="hx2">${esc(userName(a.owner))}</td><td class="num">${fmtS(a.doneAt)}</td>
+      <td>${outc(a) || '<span class="faint">—</span>'}</td>
+      <td class="wrap note">${esc(clip(a.note, 160))}</td></tr>`; }).join('') || `<tr><td colspan="7" class="empty">${none}</td></tr>`}
     </tbody></table></div>`;
+  $('#view').innerHTML = `<div class="toolbar"><div class="seg" role="group" aria-label="Type">${types.map(t => `<button data-acttype="${t}" aria-pressed="${S.actType === t}">${t === 'all' ? 'All' : TYPEL[t] + 's'}</button>`).join('')}</div>${ownerSelect('actOwner', S.actOwner)}
+    <span class="pill neutral">Completed in the last 30 days · ${list.length}</span><div style="flex:1"></div>${isMobile() ? '' : statusLine()}</div>
+    ${body}${list.length > 300 ? '<p class="note">Showing the 300 most recent.</p>' : ''}${isMobile() ? statusLine() : ''}`;
 }
 
 /* ---------- to-dos ---------- */
@@ -1341,15 +1377,20 @@ function renderTeam(){
       overdue:DB.acts.filter(x => String(x.owner) === uid && !x.done && x.due != null && x.due < 0).length,
       won:ds.filter(d => d.status === 'won' && d.won != null && d.won >= QTR.start).reduce((s, d) => s + d.value, 0)}; })
     .filter(r => r.calls || r.mtgs || r.emails || r.tasks || r.open || r.won).sort((a, b) => b.calls + b.mtgs - a.calls - a.mtgs);
-  $('#view').innerHTML = `<div class="toolbar"><span class="pill neutral">Activities completed in the last 30 days</span><div style="flex:1"></div>${statusLine()}</div>
-    <div class="tbl-wrap"><table class="fc" style="min-width:1040px"><thead><tr><th>Person</th><th>Calls</th><th>Call outcomes</th><th>Meetings</th><th>Emails</th><th>Tasks</th><th>Overdue</th><th>Open deals</th><th>Won this quarter</th></tr></thead><tbody>
+  const outc = r => r.withOut ? `<div class="outc"><div class="row"><span>${Math.round(r.rate * 100)}% connected</span><span>${r.withOut - r.conn} not</span></div><div class="bar"><i style="width:${r.rate * 100}%"></i></div></div>` : '<span class="faint">No outcomes logged</span>';
+  const fc = (l, v, cls = '') => `<div><span class="eyebrow">${l}</span><span class="bigtxt ${cls}">${v}</span></div>`;
+  const cards = `<div class="cardlist cols">${rows.map(r => `<div class="fcard"><div class="who2"><div class="avatar">${esc(initials(r.name))}</div><div><b>${esc(r.name)}</b><span>${String(r.uid) === String(DB.me.id) ? 'You' : 'Team member'}</span></div></div>
+      <div class="fgrid">${fc('Calls', r.calls)}${fc('Meetings', r.mtgs)}${fc('Emails', r.emails)}${fc('Tasks', r.tasks)}${fc('Overdue', r.overdue, r.overdue ? 'past' : '')}${fc('Open deals', `${r.open} <span class="sm muted" style="font-weight:500">${money(r.openV)}</span>`)}${fc('Won this quarter', money(r.won))}</div>
+      <div><span class="eyebrow">Call outcomes</span>${outc(r)}</div></div>`).join('') || '<div class="empty">No activity logged in the last 30 days.</div>'}</div>`;
+  $('#view').innerHTML = `<div class="toolbar"><span class="pill neutral">Activities completed in the last 30 days</span><div style="flex:1"></div>${isMobile() ? '' : statusLine()}</div>
+    ${isCompact() ? cards : `<div class="tbl-wrap"><table class="fc"><thead><tr><th>Person</th><th>Calls</th><th>Call outcomes</th><th>Meetings</th><th>Emails</th><th>Tasks</th><th>Overdue</th><th>Open deals</th><th>Won this quarter</th></tr></thead><tbody>
     ${rows.map(r => `<tr><td><div class="who2"><div class="avatar">${esc(initials(r.name))}</div><div><b>${esc(r.name)}</b><span>${String(r.uid) === String(DB.me.id) ? 'You' : 'Team member'}</span></div></div></td>
       <td class="bigtxt">${r.calls}</td>
       <td>${r.withOut ? `<div class="outc"><div class="row"><span>${Math.round(r.rate * 100)}% connected</span><span>${r.withOut - r.conn} not</span></div><div class="bar"><i style="width:${r.rate * 100}%"></i></div></div>` : '<span class="faint">No outcomes logged</span>'}</td>
       <td class="bigtxt">${r.mtgs}</td><td class="bigtxt">${r.emails}</td><td class="bigtxt">${r.tasks}</td><td class="bigtxt ${r.overdue ? 'past' : ''}">${r.overdue}</td>
       <td><div class="callv"><span style="font-weight:600">${r.open}</span><span class="sm">${money(r.openV)}</span></div></td><td class="bigtxt">${money(r.won)}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">No activity logged in the last 30 days.</td></tr>'}
-    </tbody></table></div>
-    <p class="note">Connect rate uses the Outcome field on call activities. Calls without an outcome aren't counted in it.</p>`;
+    </tbody></table></div>`}
+    <p class="note">Connect rate uses the Outcome field on call activities. Calls without an outcome aren't counted in it.</p>${isMobile() ? statusLine() : ''}`;
 }
 
 /* ---------- Outlook email (synced into Pipedrive) → CRM updates ---------- */
@@ -1605,15 +1646,15 @@ function renderInbox(){
       <td style="white-space:normal;min-width:200px">${d ? `<button class="linkbtn" data-open="${d.id}">${esc(d.title)}</button><div class="mini">${t.deal ? 'Linked in Pipedrive' : 'Suggested: ' + esc(t.match.how)}</div>`
         : `<select class="sel" id="ls-${t.id}" aria-label="Deal to link" style="max-width:220px"><option value="">Choose a deal…</option>${openDeals.map(o => `<option value="${o.id}">${esc(o.title)}</option>`).join('')}</select>`}</td>
       <td>${d ? (t.deal ? `<button class="btn" data-sugg="${d.id}">Suggest updates</button>` : `<button class="btn primary" data-link="${t.id}:${d.id}">Link</button>`) : `<button class="btn" data-linksel="${t.id}">Link</button>`}</td></tr>`; };
-  const table = (rows, empty) => `<div class="tbl-wrap"><table class="grid" style="min-width:980px"><thead><tr><th class="c-name">Thread</th><th>Buyer side</th><th>Last email</th><th>Deal</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="5" class="empty">${empty}</td></tr>`}</tbody></table></div>`;
+  const table = (rows, empty) => `<div class="tbl-wrap"><table class="grid inb"><thead><tr><th class="c-name">Thread</th><th>Buyer side</th><th>Last email</th><th>Deal</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="5" class="empty">${empty}</td></tr>`}</tbody></table></div>`;
   $('#view').innerHTML = head + `
     <div class="kpis">
       <div class="card kpi"><span class="l">Threads with customers</span><span class="v">${th.length}</span><span class="s">${matched.length} matched to a deal</span></div>
       <div class="card kpi"><span class="l">Not linked yet</span><span class="v">${unlinked.length}</span><span class="s">${unlinked.length ? `<button class="linkbtn" data-act="linkAll">Link all ${unlinked.length} to their suggested deal</button>` : 'Every matched thread is linked'}</span></div>
       <div class="card kpi"><span class="l">Deals with new email</span><span class="v">${newDeals.length}</span><span class="s">${S.scan ? `Reviewing ${S.scan.done + 1} of ${S.scan.total}… <button class="linkbtn" data-act="stopScan">Stop</button>` : newDeals.length ? `<button class="linkbtn" data-act="scanAll">${I.spark} Suggest updates for all ${newDeals.length}</button>` : 'Nothing new since your last review'}</span></div></div>
     ${queue.length ? `<h2 style="font-size:17px">Review queue</h2><div class="queue">${queue.map(id => `<div data-prop="${id}">${propHTML(id)}</div>`).join('')}</div>` : ''}
-    <h2 style="font-size:17px">Matched to deals</h2>${isMobile() ? `<div class="cardlist">${matched.slice(0, 150).map(threadCard).join('') || '<div class="empty">No customer threads match a deal.</div>'}</div>` : table(matched.slice(0, 150).map(row).join(''), 'No customer threads match a deal.')}
-    <h2 style="font-size:17px">No matching deal</h2>${isMobile() ? `<div class="cardlist">${unmatched.slice(0, 80).map(threadCard).join('') || '<div class="empty">Every customer thread matches a deal.</div>'}</div>` : table(unmatched.slice(0, 80).map(row).join(''), 'Every customer thread matches a deal.')}
+    <h2 style="font-size:17px">Matched to deals</h2>${isCompact() ? `<div class="cardlist cols">${matched.slice(0, 150).map(threadCard).join('') || '<div class="empty">No customer threads match a deal.</div>'}</div>` : table(matched.slice(0, 150).map(row).join(''), 'No customer threads match a deal.')}
+    <h2 style="font-size:17px">No matching deal</h2>${isCompact() ? `<div class="cardlist cols">${unmatched.slice(0, 80).map(threadCard).join('') || '<div class="empty">Every customer thread matches a deal.</div>'}</div>` : table(unmatched.slice(0, 80).map(row).join(''), 'Every customer thread matches a deal.')}
     <p class="note">Matching uses the people and companies Pipedrive linked to each email, then email domains. Linking a thread puts its emails on the deal in Pipedrive.</p>`;
 }
 function emailTabHTML(d){
@@ -1630,6 +1671,10 @@ function emailTabHTML(d){
 const MQ = window.matchMedia ? matchMedia('(max-width: 760px)') : {matches:false};
 const isMobile = () => !!MQ.matches;
 if (MQ.addEventListener) MQ.addEventListener('change', () => { if (S.page === 'ready') render(); });
+// Tablets and narrow desktop windows: tables become card grids below this width
+const CQ = window.matchMedia ? matchMedia('(max-width: 1100px)') : {matches:false};
+const isCompact = () => isMobile() || !!CQ.matches;
+if (CQ.addEventListener) CQ.addEventListener('change', () => { if (S.page === 'ready') render(); });
 const NOTE_MIN = 15;
 let DICT = null, DICT_OFF = false;
 function fmtDue(a){
@@ -2307,10 +2352,10 @@ function renderSpark(){
     ${loading.length ? `<div>${loadingLine(loading.join(', '))}</div>` : ''}
     ${errs.map(m => `<div class="secterr">${esc(m)} <button class="btn" data-act="sparkRetry">Retry</button></div>`).join('')}
     ${S.ovrNote ? `<div class="secterr">${esc(S.ovrNote)}</div>` : ''}`;
-  const body = isMobile()
-    ? `<div class="cardlist">${rows.map(r => `<div class="scard"><div class="dc1" data-open="${r.main.id}" role="button" tabindex="0">${company(r)}${scoreRing(r.score)}</div>${contact(r)}
+  const body = isCompact()
+    ? `<div class="cardlist cols">${rows.map(r => `<div class="scard"><div class="dc1" data-open="${r.main.id}" role="button" tabindex="0">${company(r)}${scoreRing(r.score)}</div>${contact(r)}
         <div class="sgrid">${['visit','email','phone','li'].map(k => `<div><span class="eyebrow">${CH[k].label}</span>${sparkCell(k, r)}</div>`).join('')}</div></div>`).join('') || '<div class="empty">No companies match.</div>'}</div>`
-    : `<div class="tbl-wrap"><table class="grid spark" style="min-width:1240px"><thead><tr><th class="c-name">Company</th><th>Champion / main contact</th><th>In-Person</th><th>Email</th><th>Phone</th><th>LinkedIn</th><th>Touch</th></tr></thead><tbody>
+    : `<div class="tbl-wrap"><table class="grid spark"><thead><tr><th class="c-name">Company</th><th>Champion / main contact</th><th>In-Person</th><th>Email</th><th>Phone</th><th>LinkedIn</th><th>Touch</th></tr></thead><tbody>
         ${rows.slice(0, 400).map(r => `<tr><td class="c-name" data-open="${r.main.id}" style="cursor:pointer">${company(r)}</td><td>${contact(r)}</td><td>${sparkCell('visit', r)}</td><td>${sparkCell('email', r)}</td><td>${sparkCell('phone', r)}</td><td>${sparkCell('li', r)}</td><td>${scoreRing(r.score)}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No companies match.</td></tr>'}
       </tbody></table></div>`;
   $('#view').innerHTML = head + body + `<p class="note">Sources: In-Person = a scanned business card for someone at the company, or an Outlook calendar meeting at a physical address. Email = your Outlook mail synced to Pipedrive. Phone = Teams calls and calls the prospect booked, from your Outlook calendar. LinkedIn = your LinkedIn connections export, plus LinkedIn acceptance emails in Outlook. Tap the pencil on any cell to correct it; ${S.ovrShared ? 'edits are shared with everyone who uses this page' : 'edits are saved on this device'}.</p>${isMobile() ? statusLine() : ''}`;

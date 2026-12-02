@@ -79,6 +79,11 @@ not used; each column comes only from the sources below.
   when, and override the automatic value until someone picks "Use automatic value". If the database is unavailable,
   edits are saved on that device only.
 - Tiles at the top show coverage per channel (using edited values); tap one to list the companies missing it.
+- **Champion / main contact** is editable too. It defaults to the primary contact on the company's lead deal. The
+  pencil lists everyone already tied to the company (deal contacts, other Pipedrive people at the organization,
+  business-card scans, people on its Outlook threads) or takes "Someone else" with a name and email. A role/title and
+  note can be added. The choice is shared like other Spark edits and also feeds LinkedIn matching. When the chosen
+  person is a Pipedrive contact, an optional checkbox also makes them the primary contact on the lead deal in Pipedrive.
 
 ## Brand
 

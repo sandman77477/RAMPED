@@ -554,6 +554,9 @@ input.round:checked{background:var(--lime);border-color:var(--fg)}
 .editbtn svg{width:15px;height:15px}
 .edtag{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;background:var(--accent-soft);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:1px}
 .sc .src{font-size:11px;color:var(--faint)}
+.sc.champ{min-width:180px}
+.sc.champ .name{min-width:0}
+.radios .chk2 span{min-width:0;overflow-wrap:anywhere}
 .radios{display:flex;flex-direction:column;gap:10px}
 .radios label{font-size:15px}
 </style>
@@ -2077,6 +2080,7 @@ function sparkRows(){
     const main = g.deals.slice().sort((a, b) => b.prob - a.prob || b.value - a.value)[0];
     const pid = main.person || (g.deals.find(d => d.person) || {}).person || null;
     const person = pid ? DB.persons[pid] : null;
+    const ov = (S.ovr || {})[g.key] || {};
     const pids = new Set(g.deals.map(d => d.person).filter(Boolean));
     Object.values(DB.persons).forEach(p => { if (g.org && p.org_id === g.org) pids.add(p.id); });
     const dealIds = new Set(g.deals.map(d => d.id));
@@ -2108,6 +2112,17 @@ function sparkRows(){
     const next = calls.filter(a => !a.done && a.due != null && a.due >= 0).sort((a, b) => a.due - b.due)[0];
     const teamsN = past.filter(a => a.teams).length, bookedN = past.filter(a => a.extOrg).length;
     auto.phone = {v:past.length, why:[teamsN ? `${teamsN} Teams` : '', bookedN ? `${bookedN} booked by prospect` : '', past.length ? `last ${fmtS(past[0].doneAt ?? past[0].due)}` : '', next ? `next ${fmtS(next.due)}` : ''].filter(Boolean).join(' · '), src:'Teams / Outlook calendar', next};
+    // Champion / main contact: candidates from Pipedrive people, card scans and Outlook threads; editable
+    const cands = [], seenC = new Set();
+    const addC = c => { if (!c.name) return; const ks = [c.pid ? 'p' + c.pid : '', (c.email || '').toLowerCase(), nameKey(c.name) || String(c.name).toLowerCase()].filter(Boolean); if (ks.some(k => seenC.has(k))) return; ks.forEach(k => seenC.add(k)); cands.push(c); };
+    const pEmail = p => String(((p.emails || [])[0] || {}).value ?? (p.emails || [])[0] ?? '').toLowerCase();
+    if (person) addC({pid:person.id, name:person.name, email:pEmail(person), phone:personPhone(person), src:'Deal contact'});
+    pids.forEach(id => { const p = DB.persons[id]; if (p) addC({pid:p.id, name:p.name, email:pEmail(p), phone:personPhone(p), src:g.deals.some(d => d.person === p.id) ? 'Deal contact' : 'In Pipedrive'}); });
+    cardScans.forEach(sc => addC({pid:sc.pid, name:sc.name, email:sc.emails[0] || '', phone:'', src:'Card scan'}));
+    th.forEach(t => t.ext.forEach(e => { if ((g.org && e.org === g.org) || emails.has(e.email) || doms.has(domOf(e.email))) addC({pid:e.person || null, name:e.name, email:e.email, phone:'', src:'Outlook email'}); }));
+    const oc = ov.champ;
+    const champ = oc && oc.name ? {...oc, edited:true} : person ? {pid:person.id, name:person.name, email:pEmail(person), phone:personPhone(person)} : null;
+    if (oc && oc.name){ if (oc.email) emails.add(String(oc.email).toLowerCase()); names.set(nameKey(oc.name), oc.name); }
     // LinkedIn: connections export + LinkedIn emails in Outlook
     let liHit = null;
     if (li){ for (const e of emails){ if (li.byEmail.has(e)){ liHit = li.byEmail.get(e); break; } }
@@ -2116,15 +2131,15 @@ function sparkRows(){
     auto.li = liHit ? {v:'connected', why:`${liHit[0]} ${liHit[1]}${liHit[4] ? ' · since ' + liHit[4] : ''}`, src:'LinkedIn connections', url:liHit[6]}
       : liMailHit ? {v:'connected', why:`Accepted ${fmtS(liMail.get(liMailHit))}`, src:'LinkedIn email in Outlook'}
       : DB.li ? {v:'none', why:names.size ? `Not among your ${DB.li.rows.length.toLocaleString()} connections` : '', src:'LinkedIn connections'} : {v:'unknown', why:'', src:''};
-    const ov = (S.ovr || {})[g.key] || {};
     const eff = {}; for (const k of ['visit','email','phone','li']) eff[k] = ov[k] && ov[k].v != null ? {...ov[k], edited:true, auto:auto[k]} : auto[k];
     const has = {visit:eff.visit.v === 'yes', email:eff.email.v === 'chain', phone:+eff.phone.v > 0, li:eff.li.v === 'connected'};
     const score = (has.visit ? 1 : eff.visit.v === 'hint' ? .5 : 0) + (has.email ? 1 : eff.email.v === 'none' ? 0 : .5) + (has.phone ? 1 : 0) + (has.li ? 1 : eff.li.v === 'requested' ? .5 : 0);
-    rows.push({g, main, pid, person, eff, has, value:g.deals.reduce((s, d) => s + d.value, 0), score});
+    rows.push({g, main, pid, person, champ, cands, eff, has, value:g.deals.reduce((s, d) => s + d.value, 0), score});
   }
   return rows;
 }
 const CH = {
+  champ:{label:'Champion', opts:null},
   visit:{label:'In-Person', opts:[['yes','Met in person'],['no','Not yet']]},
   email:{label:'Email', opts:[['chain','Chain started'],['sent','Sent, no reply'],['inbound','They wrote, no reply sent'],['none','No email']]},
   phone:{label:'Phone', opts:null},
@@ -2158,7 +2173,9 @@ function renderSpark(){
   if (f !== 'all') rows = rows.filter(r => !r.has[f]);
   const so = S.sparkSort || 'gaps';
   rows.sort((a, b) => so === 'name' ? a.g.name.localeCompare(b.g.name) : so === 'value' ? b.value - a.value : (a.score - b.score) || (b.value - a.value));
-  const contact = r => r.person ? `<div class="name"><b>${esc(r.person.name)}</b><span>${esc([(r.person.emails || [])[0] && (r.person.emails[0].value ?? r.person.emails[0]), personPhone(r.person)].filter(Boolean).join(' · ')) || 'Main contact'}</span></div>` : `<span class="past sm1">No contact on the deal</span>`;
+  const contact = r => { const c = r.champ;
+    const tag = c && c.edited ? `<span class="edtag" data-tip="${esc(`Edited${c.by && NAMES[c.by] ? ' by ' + NAMES[c.by] : ''}${c.at ? ' ' + new Date(c.at).toLocaleDateString('en-US', {month:'short', day:'numeric'}) : ''}. Automatic: ${r.person ? r.person.name : 'no contact on the deal'}`)}">Edited</span>` : '';
+    return `<div class="sc champ">${c ? `<div class="name"><b>${esc(c.name)}${tag}</b><span>${esc([c.title, c.email, c.phone].filter(Boolean).join(' · ')) || 'Main contact'}</span>${c.edited && c.n ? `<span class="faint sm1">${esc(c.n)}</span>` : ''}</div>` : `<span class="past sm1">No contact on the deal</span>`}<button class="editbtn" data-sparkedit="champ" data-key="${r.g.key}" aria-label="Edit champion for ${esc(r.g.name)}">${I.pencil}</button></div>`; };
   const company = r => `<div class="name"><b>${esc(r.g.name)}</b><span>${esc(r.main.stageName)}${r.value ? ' · ' + money(r.value) : ''}${r.g.deals.length > 1 ? ` · ${r.g.deals.length} deals` : ''}</span></div>`;
   const head = `<div class="toolbar"><select class="sel" id="sparkPipe" aria-label="Pipeline"><option value="all">All open deals</option>${DB.pipes.map(p => `<option value="${p.id}" ${String(S.sparkPipe) === String(p.id) ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>${ownerSelect('ownerSel', S.owner)}
       <select class="sel" id="sparkSort" aria-label="Sort"><option value="gaps" ${so === 'gaps' ? 'selected' : ''}>Biggest gaps first</option><option value="value" ${so === 'value' ? 'selected' : ''}>Deal value</option><option value="name" ${so === 'name' ? 'selected' : ''}>Company A–Z</option></select>
@@ -2180,13 +2197,37 @@ function renderSpark(){
 /* --- editing a cell --- */
 function openSparkEdit(kind, key){
   const r = sparkRows().find(x => x.g.key === key); if (!r) return;
+  if (kind === 'champ'){
+    const c = r.champ, cands = r.cands.slice();
+    let sel = 'other';
+    if (c){ const i = cands.findIndex(x => (c.pid && x.pid === c.pid) || (c.email && x.email === String(c.email).toLowerCase()) || nameKey(x.name) === nameKey(c.name)); if (i >= 0) sel = 'c' + i; }
+    else if (cands.length) sel = 'c0';
+    S.se = {kind, key, name:r.g.name, cands, sel, other:{name: sel === 'other' && c ? c.name : '', email: sel === 'other' && c ? (c.email || '') : ''}, title: c && c.edited ? (c.title || '') : '', n: c && c.edited ? (c.n || '') : '', edited: !!(c && c.edited), primary:false, dealId:r.main.id, dealTitle:r.main.title, mainPerson:r.main.person || null, autoName: r.person ? r.person.name : ''};
+    S.sheet = 'sparkEdit'; renderSheet(); renderFab(); return;
+  }
   const cur = r.eff[kind];
   S.se = {kind, key, name:r.g.name, v: cur.edited ? cur.v : null, n: cur.edited ? (cur.n || '') : '', count: kind === 'phone' ? (+cur.v || 0) : 0, auto: cur.edited ? cur.auto : cur, edited: !!cur.edited};
   if (S.se.v == null) S.se.v = kind === 'phone' ? (+cur.v || 0) : (cur.v === 'hint' ? 'yes' : cur.v === 'unknown' ? 'none' : cur.v);
   S.sheet = 'sparkEdit'; renderSheet(); renderFab();
 }
+function champEditBody(){
+  const E = S.se, selC = E.sel.startsWith('c') ? E.cands[+E.sel.slice(1)] : null;
+  return `<div class="sh-b"><div class="form sect"><p class="full muted" style="margin:0;font-size:13px">Automatic: ${esc(E.autoName || 'no contact on the deal')} (the primary contact on the company's lead deal).</p>
+    <div class="full radios">${E.cands.map((c, i) => `<label class="chk2"><input type="radio" name="seC" value="c${i}" ${E.sel === 'c' + i ? 'checked' : ''}> <span><b>${esc(c.name)}</b><span class="faint sm1"> · ${esc([c.email, c.src].filter(Boolean).join(' · '))}</span></span></label>`).join('')}
+      <label class="chk2"><input type="radio" name="seC" value="other" ${E.sel === 'other' ? 'checked' : ''}> <b>Someone else</b></label></div>
+    ${E.sel === 'other' ? `<label>Name *<input id="se-oname" value="${esc(E.other.name)}" autocomplete="off"></label><label>Email<input id="se-oemail" type="email" value="${esc(E.other.email)}" autocomplete="off"></label>` : ''}
+    <label class="full">Role / title (optional)<input id="se-title" value="${esc(E.title)}" placeholder="e.g. Yard Manager, decision maker"></label>
+    ${selC && selC.pid && selC.pid !== E.mainPerson ? `<label class="full chk2"><input type="checkbox" id="se-primary" ${E.primary ? 'checked' : ''}> Also make ${esc(selC.name)} the primary contact on “${esc(E.dealTitle)}” in Pipedrive</label>` : ''}
+    <label class="full">Note (optional)<input id="se-note" value="${esc(E.n)}" placeholder="e.g. Owns the security budget"></label>
+    ${E.err ? `<div class="err">${esc(E.err)}</div>` : ''}</div></div>
+    <div class="sh-f">${E.edited ? `<button class="btn wide" data-act="seReset">Use automatic contact</button>` : ''}<button class="btn primary wide" data-act="seSave" ${E.saving ? 'disabled' : ''}>${E.saving ? 'Saving…' : 'Save'}</button></div>`;
+}
+function readChampInputs(){ const E = S.se; if (!E || E.kind !== 'champ') return; const v = id => ($('#' + id) || {}).value;
+  if (v('se-oname') != null) E.other.name = v('se-oname'); if (v('se-oemail') != null) E.other.email = v('se-oemail'); if (v('se-title') != null) E.title = v('se-title'); if (v('se-note') != null) E.n = v('se-note');
+  const pr = $('#se-primary'); E.primary = !!(pr && pr.checked); const r = document.querySelector('input[name="seC"]:checked'); if (r) E.sel = r.value; }
 function sparkEditBody(){
   const E = S.se, ch = CH[E.kind];
+  if (E.kind === 'champ') return champEditBody();
   return `<div class="sh-b"><div class="form sect"><p class="full muted" style="margin:0;font-size:13px">Automatic value: ${esc(autoText(E.kind, E.auto))}</p>
     ${ch.opts ? `<div class="full radios">${ch.opts.map(([v, l]) => `<label class="chk2"><input type="radio" name="seV" value="${v}" ${E.v === v ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>`
       : `<label class="full">Number of calls<input id="se-count" type="number" min="0" step="1" inputmode="numeric" value="${E.count}"></label>`}
@@ -2196,20 +2237,36 @@ function sparkEditBody(){
 }
 async function saveSparkEdit(reset){
   const E = S.se; if (!E || E.saving) return;
-  if (!reset){
+  let champVal = null;
+  if (!reset && E.kind === 'champ'){
+    readChampInputs();
+    if (E.sel === 'other'){
+      const nm = E.other.name.trim(), em = E.other.email.trim().toLowerCase();
+      if (nm.length < 2){ E.err = "Enter the champion's name."; return renderSheet(); }
+      if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ E.err = 'That email address doesn\'t look right.'; return renderSheet(); }
+      champVal = {name:clip(nm, 120), email:em, pid:null};
+    } else { const c = E.cands[+E.sel.slice(1)]; if (!c){ E.err = 'Pick a contact.'; return renderSheet(); } champVal = {name:c.name, email:c.email || '', phone:c.phone || '', pid:c.pid || null}; }
+    champVal.title = clip(E.title.trim(), 120); champVal.n = clip(E.n.trim(), 200);
+  }
+  if (!reset && E.kind !== 'champ'){
     if (CH[E.kind].opts){ const r = document.querySelector('input[name="seV"]:checked'); E.v = r ? r.value : E.v; }
     else { const n = parseInt(($('#se-count') || {}).value, 10); if (!(n >= 0)){ E.err = 'Enter a number of calls (0 or more).'; return renderSheet(); } E.v = n; }
     E.n = clip((($('#se-note') || {}).value || '').trim(), 200);
   }
   E.saving = true; E.err = null; renderSheet();
   const doc = {...((S.ovr || {})[E.key] || {})};
-  if (reset) delete doc[E.kind]; else doc[E.kind] = {v:E.v, n:E.n, at:Date.now(), ...(SUID ? {by:SUID} : {})};
+  if (reset) delete doc[E.kind]; else doc[E.kind] = E.kind === 'champ' ? {...champVal, at:Date.now(), ...(SUID ? {by:SUID} : {})} : {v:E.v, n:E.n, at:Date.now(), ...(SUID ? {by:SUID} : {})};
   try {
     if (SDB && S.ovrShared){ const ref = SDB.collection('spark').doc(E.key); if (Object.keys(doc).length) await ref.set(doc); else await ref.delete(); }
     else { S.ovr = {...(S.ovr || {}), [E.key]:doc}; if (!Object.keys(doc).length) delete S.ovr[E.key]; lsSet('rr.spark.ovr', S.ovr); }
     if (!SDB || !S.ovrShared){ /* local */ } else { S.ovr = {...(S.ovr || {}), [E.key]:doc}; if (!Object.keys(doc).length) delete S.ovr[E.key]; }
+    const primaryTo = !reset && E.kind === 'champ' && E.primary && champVal && champVal.pid ? {deal:E.dealId, pid:champVal.pid} : null;
     toast(reset ? 'Back to the automatic value' : `${CH[E.kind].label} updated for ${E.name}`);
     S.sheet = null; S.se = null; renderSheet(); renderFab(); renderView();
+    if (primaryTo){
+      try { await call('updateDeal', {id:primaryTo.deal, person_id:primaryTo.pid}, {write:true}); toast('Primary contact updated in Pipedrive'); await refreshDeal(primaryTo.deal); }
+      catch (e2) { toast(['server_unavailable','upstream_error','cancelled'].includes(e2 && e2.code) ? "Spark saved, but Pipedrive didn't confirm the contact change. Refresh to check." : 'Spark saved, but Pipedrive refused the contact change: ' + errMsg(e2)); }
+    }
   } catch (e) {
     E.saving = false;
     E.err = e && e.code === 'permission_denied' ? "You don't have permission to edit Spark on this page. Ask the owner for edit access." : e && e.code === 'quota_exceeded' ? 'The page has run out of storage for edits.' : "Couldn't save the edit. Try again.";
@@ -2324,6 +2381,7 @@ document.addEventListener('change', e => {
   else if (t.id === 'actOwner'){ S.actOwner = t.value; renderActivity(); }
   else if (t.id === 'todoOwner'){ S.todoOwner = t.value; renderTodos(); }
   else if (t.dataset.done){ markDone(+t.dataset.done, t); }
+  else if (t.name === 'seC' && S.se){ readChampInputs(); S.se.sel = t.value; S.se.primary = false; renderSheet(); }
   else if (t.id === 'liFile'){ if (t.files && t.files[0]) importLinkedIn(t.files[0]); }
   else if (t.id === 'sparkPipe'){ S.sparkPipe = t.value; renderSpark(); }
   else if (t.id === 'sparkSort'){ S.sparkSort = t.value; renderSpark(); }

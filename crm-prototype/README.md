@@ -74,7 +74,10 @@ ABC Supply 50 locations, SRS 25, Heritage Landscape Supply 19, Texas First Renta
 4. Same leading acronym (SRS Distribution + SRS Building Products).
 5. Known parent companies: Beacon → QXO.
 6. People at different records sharing a company email domain.
-7. Manual: the "N locations" link on a row lists every location, lets you separate one (and put it back), add another
+7. A name that contains a multi-location company's name ("Stafford ABC Supply Co" → ABC Supply).
+8. Deals whose organization was deleted or never set use the organization of the deal's contact, then the contact's
+   company email domain (any @abcsupply.com contact lands on ABC Supply).
+9. Manual: the "N locations" link on a row lists every location, lets you separate one (and put it back), add another
    company to this one, or return to automatic grouping. These choices are shared through the page's database.
 
 **Main contact** defaults to a person at the company's corporate record (the one without a location in its name) when
@@ -99,6 +102,7 @@ not used; each column comes only from the sources below.
   Edits are stored in the page's shared database (`spark/<company>`), marked "Edited", show who changed them and
   when, and override the automatic value until someone picks "Use automatic value". If the database is unavailable,
   edits are saved on that device only.
+- Rows are sorted A–Z by company by default (also: biggest gaps first, deal value).
 - Tiles at the top show coverage per channel (using edited values); tap one to list the companies missing it.
 - **Champion / main contact** is editable too, once per company. A **second contact** (e.g. a district manager) can be added. The list labels each person Corporate or with their location and can be filtered. The
   pencil lists everyone already tied to the company (deal contacts, other Pipedrive people at the organization,

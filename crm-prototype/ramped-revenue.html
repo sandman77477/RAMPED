@@ -555,6 +555,7 @@ input.round:checked{background:var(--lime);border-color:var(--fg)}
 .edtag{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;background:var(--accent-soft);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:1px}
 .sc .src{font-size:11px;color:var(--faint)}
 .sc.champ{min-width:180px}
+.spark .name > .linkbtn,.scard .name > .linkbtn{display:block;margin-top:3px}
 .brlist{display:flex;flex-direction:column}
 .brow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line-2)}
 #se-filter{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;color:var(--fg)}
@@ -2110,15 +2111,20 @@ function companyGroups(){
   const domOrgs = new Map();
   Object.values(DB.persons).forEach(p => { if (!p || !p.org_id || !(p.org_id in parent)) return; ((p.emails) || []).forEach(e => { const dm = domOf(e && (e.value ?? e)); if (!dm || FREE_MAIL.has(dm) || isInternal('x@' + dm)) return; if (!domOrgs.has(dm)) domOrgs.set(dm, new Set()); domOrgs.get(dm).add(p.org_id); }); });
   domOrgs.forEach(set => { const a = [...set]; for (let k = 1; k < a.length; k++) union(a[0], a[k]); });
+  // a name that contains a multi-location company's name joins it ("Stafford ABC Supply Co" -> ABC Supply)
+  { const sizes = new Map(); ids.forEach(i => { const r = find(i); sizes.set(r, (sizes.get(r) || 0) + 1); });
+    const phrases = [...byRoot.entries()].filter(([r, i]) => sizes.get(find(i)) >= 3 && (r.includes(' ') || r.length >= 5) && !GENERIC.has(r)).sort((a, b) => b[0].length - a[0].length);
+    ids.forEach(i => { const r = ' ' + orgRoot(DB.orgs[i]) + ' '; const hit = phrases.find(([ph]) => r.includes(' ' + ph + ' ')); if (hit) union(hit[1], i); }); }
   const comp = new Map(); ids.forEach(i => { const r = find(i); if (!comp.has(r)) comp.set(r, []); comp.get(r).push(i); });
   const keyOfOrg = {};
   comp.forEach(ms => { const roots = ms.map(i => orgRoot(DB.orgs[i])).filter(Boolean).sort(); const k = 'c-' + slug(roots[0] || 'o' + ms[0]); ms.forEach(i => keyOfOrg[i] = k); });
   const autoKey = {...keyOfOrg};
   Object.entries(S.gmap || {}).forEach(([o, to]) => { const id = +String(o).replace(/^o/, ''); if (!(id in keyOfOrg)) return; keyOfOrg[id] = to === 'self' ? 'c-o' + id : to; });
   const members = new Map(); Object.entries(keyOfOrg).forEach(([i, k]) => { if (!members.has(k)) members.set(k, []); members.get(k).push(+i); });
+  const domKey = new Map(); domOrgs.forEach((set, dm) => { const k = keyOfOrg[[...set][0]]; if (k) domKey.set(dm, k); });
   const corp = new Map(), disp = new Map();
   members.forEach((m, k) => { const c = m.filter(i => !isBranchName(DB.orgs[i])); corp.set(k, c); const pick = c.slice().sort((a, b) => DB.orgs[a].length - DB.orgs[b].length)[0]; disp.set(k, pick ? DB.orgs[pick] : cleanOrgName(DB.orgs[m[0]])); });
-  return CGmemo = {sig, autoKeyOf:o => autoKey[o], keyOf:o => keyOfOrg[o] || ('c-o' + o), members:k => members.get(k) || [], corp:k => corp.get(k) || [], display:k => disp.get(k) || k};
+  return CGmemo = {sig, domKey:dm => domKey.get(dm) || null, autoKeyOf:o => autoKey[o], keyOf:o => keyOfOrg[o] || ('c-o' + o), members:k => members.get(k) || [], corp:k => corp.get(k) || [], display:k => disp.get(k) || (DB.orgs[+String(k).replace(/^c-o/, '')] ? cleanOrgName(DB.orgs[+String(k).replace(/^c-o/, '')]) : 'Unnamed company')};
 }
 async function loadDirectory(fresh){
   if (DB.dir === 'loading' || DB.dir === 'ok') return;
@@ -2173,8 +2179,14 @@ function sparkRows(){
   const pipe = S.sparkPipe || 'all';
   const deals = DB.deals.filter(d => d.status === 'open' && (pipe === 'all' || d.pipe === +pipe) && (S.owner === 'all' || String(d.owner) === String(S.owner)));
   const CG = companyGroups(), groups = new Map();
-  for (const d of deals){ const key = d.org ? CG.keyOf(d.org) : 'd' + d.id;
-    if (!groups.has(key)) groups.set(key, {key, org:d.org || null, orgSet:new Set(d.org ? (CG.members(key).length ? CG.members(key) : [d.org]) : []), corp:d.org ? CG.corp(key) : [], name:d.org ? CG.display(key) : d.title, deals:[]});
+  for (const d of deals){
+    // the deal's organization, or (if it was deleted / never set) the organization of the deal's contact, or their company email domain
+    const pr = d.person && DB.persons[d.person];
+    const org = d.org && DB.orgs[d.org] ? d.org : pr && pr.org_id && DB.orgs[pr.org_id] ? pr.org_id : null;
+    const dk = !org && pr ? CG.domKey(domOf(pEmail(pr))) : null;
+    const key = org ? CG.keyOf(org) : dk || 'd' + d.id;
+    if (!groups.has(key)){ const ms = org || dk ? CG.members(key) : [];
+      groups.set(key, {key, org:org || ms[0] || null, orgSet:new Set(ms.length ? ms : org ? [org] : []), corp:org || dk ? CG.corp(key) : [], name:org || dk ? CG.display(key) : (d.title || 'Untitled deal'), deals:[]}); }
     groups.get(key).deals.push(d); }
   const threads = DB.threads || [], scans = Array.isArray(DB.scans) ? DB.scans : [], li = liLookup(), liMail = liMailSignals();
   const rows = [];
@@ -2278,14 +2290,14 @@ function renderSpark(){
   const cov = [['In-person', pct(r => r.has.visit), 'visit'], ['Email chain', pct(r => r.has.email), 'email'], ['Phone', pct(r => r.has.phone), 'phone'], ['LinkedIn', pct(r => r.has.li), 'li']];
   const f = S.sparkFilter || 'all';
   if (f !== 'all') rows = rows.filter(r => !r.has[f]);
-  const so = S.sparkSort || 'gaps';
-  rows.sort((a, b) => so === 'name' ? a.g.name.localeCompare(b.g.name) : so === 'value' ? b.value - a.value : (a.score - b.score) || (b.value - a.value));
+  const so = S.sparkSort || 'name';
+  rows.sort((a, b) => so === 'name' ? a.g.name.localeCompare(b.g.name, 'en', {sensitivity:'base', numeric:true}) : so === 'value' ? b.value - a.value : (a.score - b.score) || (b.value - a.value));
   const contact = r => { const c = r.champ;
     const tag = c && c.edited ? `<span class="edtag" data-tip="${esc(`Edited${c.by && NAMES[c.by] ? ' by ' + NAMES[c.by] : ''}${c.at ? ' ' + new Date(c.at).toLocaleDateString('en-US', {month:'short', day:'numeric'}) : ''}. Automatic: ${r.autoChamp ? r.autoChamp.name : 'no contact on the deal'}`)}">Edited</span>` : '';
     return `<div class="sc champ">${c ? `<div class="name"><b>${esc(c.name)}${tag}</b><span>${esc([c.title, c.email, c.phone].filter(Boolean).join(' · ')) || 'Main contact'}</span>${c.second && c.second.name ? `<span class="sm1">Also: <b>${esc(c.second.name)}</b>${c.second.title ? ' · ' + esc(c.second.title) : ''}</span>` : ''}${c.edited && c.n ? `<span class="faint sm1">${esc(c.n)}</span>` : ''}</div>` : `<span class="past sm1">No contact on the deal</span>`}<button class="editbtn" data-sparkedit="champ" data-key="${r.g.key}" aria-label="Edit champion for ${esc(r.g.name)}">${I.pencil}</button></div>`; };
   const company = r => `<div class="name"><b>${esc(r.g.name)}</b><span>${esc(r.main.stageName)}${r.value ? ' · ' + money(r.value) : ''}${r.g.deals.length > 1 ? ` · ${r.g.deals.length} deals` : ''}</span>${r.g.orgSet.size ? `<button class="linkbtn sm1" data-branches="${esc(r.g.key)}" style="align-self:flex-start">${r.g.orgSet.size > 1 ? `${r.g.orgSet.size} locations` : 'Locations'}</button>` : ''}</div>`;
   const head = `<div class="toolbar"><select class="sel" id="sparkPipe" aria-label="Pipeline"><option value="all">All open deals</option>${DB.pipes.map(p => `<option value="${p.id}" ${String(S.sparkPipe) === String(p.id) ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>${ownerSelect('ownerSel', S.owner)}
-      <select class="sel" id="sparkSort" aria-label="Sort"><option value="gaps" ${so === 'gaps' ? 'selected' : ''}>Biggest gaps first</option><option value="value" ${so === 'value' ? 'selected' : ''}>Deal value</option><option value="name" ${so === 'name' ? 'selected' : ''}>Company A–Z</option></select>
+      <select class="sel" id="sparkSort" aria-label="Sort"><option value="name" ${so === 'name' ? 'selected' : ''}>Company A–Z</option><option value="gaps" ${so === 'gaps' ? 'selected' : ''}>Biggest gaps first</option><option value="value" ${so === 'value' ? 'selected' : ''}>Deal value</option></select>
       <button class="btn" data-act="liUpload">${I.linkedin}${DB.li ? `LinkedIn: ${DB.li.rows.length.toLocaleString()} connections` : 'Add LinkedIn connections'}</button>
       <div style="flex:1"></div>${isMobile() ? '' : statusLine()}</div>
     <div class="kpis spark-kpis">${cov.map(([l, v, k]) => `<button class="card kpi" data-sparkfilter="${f === k ? 'all' : k}" aria-pressed="${f === k}"><span class="l">${l}</span><span class="v">${v}%</span><div class="meter"><i style="width:${v}%"></i></div><span class="s">of ${all} compan${all === 1 ? 'y' : 'ies'} · ${f === k ? 'showing gaps · tap to clear' : 'tap to show gaps'}</span></button>`).join('')}</div>

@@ -18,8 +18,15 @@ Quote formula: **exterior property-line length of the site's parcel (feet) × $9
 2. **One quote per site, on that site's own deal.** Never put one site's footage on another site, on the
    company's corporate/umbrella deal, or on all of a company's sites.
 3. **Company-level quotes cover their sites.** If any deal of the same company (Spark's grouping: ABC Supply
-   and all its branches are one company) already has a quote, proposal or value, none of that company's
-   sites are auto-quoted; a district or corporate proposal may already include them.
+   and all its branches are one company) has a quote, proposal or value *written by a person*, none of that
+   company's other sites are auto-quoted; a district or corporate proposal may already include them.
+   Site-level quotes do not hold back sibling sites, only their own deal and parcel:
+   - this tool's own `[RAMPED auto-quote]` quotes and "could not quote" notes;
+   - deals listed in `site_level_quotes.json` (a person has confirmed the quote covers only that site, or a
+     company proposal has been split into one price per branch deal, e.g. ABC Supply's Houston district).
+   When a company proposal is split site by site, record each branch's price on its own deal (never an
+   umbrella quote) with a `[RAMPED proposal record]` note, and add those deals plus the proposal's deal to
+   `site_level_quotes.json`. Never touch a branch that already had its own quote (e.g. ABC Stafford's $132K).
 4. **Corporate / umbrella deals never get a site quote**: titles with Program / Corporate / Account /
    `[XXX-ACCT]`, the company's HQ record without a street address, or any deal whose "Number of sites" > 1.
    Deals covering several sites are flagged so a person can split them into one deal per site address.
@@ -36,10 +43,12 @@ Quote formula: **exterior property-line length of the site's parcel (feet) × $9
    "Number of sites" custom field -> `deals.json` (page with the cursor until done).
 3. `getOrganizations` `limit: 500` -> `orgs.json`. `getPersons` `limit: 500` -> `persons.json`
    (used when a deal points at a deleted organization).
-4. Build `linked.json` (`{"deal_ids": [...], "evidence": {"id": "why"}}`):
+4. Build `linked.json` (`{"deal_ids": [...], "evidence": {"id": "why"}, "auto_ids": [...]}`):
    - `searchDeals` with `status: open`, `fields: ["notes","title","custom_fields"]` for each of: quote,
-     proposal, estimate, pricing, SOW, bid, agreement. Keep a deal only if its note/title/field text matches
-     the whole-word rule above. Also add any deal whose notes contain `[RAMPED auto-quote]`.
+     proposal, estimate, pricing, SOW, bid, agreement. Keep a deal in `deal_ids` only if its title, field or
+     a note *other than a `[RAMPED auto-quote]` note* matches the whole-word rule above.
+   - `searchDeals` for `RAMPED auto-quote` (`fields: ["notes"]`): every deal with a note containing
+     `[RAMPED auto-quote]` goes in `auto_ids` (skipped itself; does not hold back its company).
    - For deals that would otherwise be quoted and have `email_messages_count > 0`: `getDealMailMessages`
      (no body); add the deal if any subject matches the words above.
 5. `python3 quote-engine/plan_quotes.py deals.json orgs.json linked.json plan.json --persons persons.json --pipelines pipelines.json --stages stages.json`

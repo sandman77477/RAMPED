@@ -7,9 +7,13 @@ Decide which deals may receive an automatic site quote (read-only planning step)
 deals.json   Pipedrive getDeals (open), include_fields products_count, files_count, email_messages_count,
              custom_fields incl. "Number of sites" (raw tool output or a plain list of deals)
 orgs.json    Pipedrive getOrganizations (raw tool output or list)
-linked.json  {"deal_ids": [...], "evidence": {"<deal_id>": "why"}}  deals whose notes, files, emails or fields
-             mention a quote / proposal / estimate / pricing / SOW / bid (collected by the run, see RUNBOOK.md)
+linked.json  {"deal_ids": [...], "evidence": {"<deal_id>": "why"}, "auto_ids": [...]}
+             deal_ids/evidence: deals whose notes (other than auto-quote notes), files, emails or fields mention a
+             quote / proposal / estimate / pricing / SOW / bid; auto_ids: deals carrying a [RAMPED auto-quote] note
+             (collected by the run, see RUNBOOK.md)
 persons.json optional getPersons output; used when a deal's organization was deleted
+--site-level site_level_quotes.json (default: next to this script) {"<deal_id>": "why"}: deals whose quote is known
+             to cover only that deal's own site, so it does not hold back the company's other sites
 
 Writes plan.json: {"quote": [{deal_id, title, address, company}], "skip": [{deal_id, title, reason}]}
 
@@ -18,11 +22,13 @@ Multi-site rules:
   - one quote per site address, on the deal for that site only;
   - corporate / umbrella deals (company HQ record, "Program"/"Corporate"/"[XXX-ACCT]" deals, or deals covering
     several sites) never get a single-site quote;
-  - if any deal of the same company has a quote or proposal, none of that company's sites are auto-quoted
-    (a district or company proposal may already cover them);
+  - if any deal of the same company has a quote or proposal written by a person, none of that company's other
+    sites are auto-quoted (a district or company proposal may already cover them). Auto-quotes, "could not quote"
+    notes and deals listed in site_level_quotes.json are site-level: they only hold back their own deal and parcel;
   - a deal covering several sites ("Number of sites" > 1) is listed for a person to split into site deals.
 """
 import json
+import os
 import re
 import sys
 
@@ -128,6 +134,10 @@ def main(argv):
         stages = json.load(open(argv[argv.index("--stages") + 1]))  # {"<stage_id>": "name"}
     linked_ids = {int(x) for x in linked.get("deal_ids", [])}
     evidence = {int(k): v for k, v in linked.get("evidence", {}).items()}
+    auto_ids = {int(x) for x in linked.get("auto_ids", [])}
+    sl_path = argv[argv.index("--site-level") + 1] if "--site-level" in argv else \
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "site_level_quotes.json")
+    site_level = {int(k) for k in json.load(open(sl_path))} if os.path.exists(sl_path) else set()
 
     comp = company_keys(orgs)
     members = {}
@@ -143,14 +153,17 @@ def main(argv):
         return None
 
     deal_org = {d["id"]: org_for(d) for d in deals}
-    # companies with any quote/proposal/value anywhere
+    # companies with a quote/proposal/value written by a person on any deal
+    # (auto-quotes and known site-level quotes hold back only their own deal and parcel)
     hot_company = {}
     for d in deals:
         o = deal_org[d["id"]]
-        if o is None:
+        if o is None or d["id"] in site_level:
             continue
         c = comp[o]
         why = None
+        if d["id"] in auto_ids and d["id"] not in linked_ids:
+            continue
         if d["id"] in linked_ids:
             why = evidence.get(d["id"], "quote or proposal mentioned on a deal")
         elif (d.get("products_count") or 0) > 0:
@@ -186,6 +199,10 @@ def main(argv):
             skip(f"pipeline '{pname}' is not a sales pipeline"); continue
         if did in linked_ids:
             skip("already quoted or linked: " + evidence.get(did, "quote/proposal mentioned")); continue
+        if did in auto_ids:
+            skip("already quoted or linked: has [RAMPED auto-quote] note"); continue
+        if did in site_level:
+            skip("already quoted or linked: site-level quote on record (site_level_quotes.json)"); continue
         if (d.get("products_count") or 0) > 0:
             skip("already has line items (a quote)"); continue
         if (d.get("value") or 0) > 0:

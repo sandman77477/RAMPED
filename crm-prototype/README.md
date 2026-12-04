@@ -65,7 +65,23 @@ wide tables, full-screen deal and form views, and a "+" button for **Add new** (
   - a follow-up activity when you named a next step;
   - a "check before saving" list of anything unclear.
 
-  When the AI is unsure, no deal is selected and Save stays off until you pick one or choose "No deal". Every field
+  **Existing deal or new deal.** A switch at the top of the review picks between logging on an existing deal and
+  creating a new one. The AI chooses new when the words describe a new prospect, company, site or branch that no open
+  deal covers. One deal per site: a new yard of a company with other deals is a new deal. "New deal" shows:
+  - the deal name, styled like the existing deal titles;
+  - the company: an existing Pipedrive organization when the name matches (searched by name, and again when you type
+    one), otherwise "New company";
+  - the contact: someone already at that company, someone found by the email that was said, or "New contact" with
+    name, title, email and phone;
+  - the pipeline and stage, plus the value and expected close date when they were said;
+  - an "Already in Pipedrive?" box listing open deals that look like the same company, so you can tap one and log
+    on it instead of making a duplicate.
+
+  On save, the page creates (each once, even if you retry after an error) the company, then the contact, then the
+  deal (`addOrganization`, `addPerson`, `addDeal`), and then logs the activity and any follow-up on the new deal.
+  "Create a new deal instead" also appears under an unsure match.
+
+  When the AI is unsure, no deal is selected and Save stays off until you pick one, choose "No deal" or switch to New deal. Every field
   can be changed. **Nothing is written to Pipedrive until you tap "Looks right · Log in Pipedrive"**, which saves the
   activity (and the follow-up) with `addActivity` on the chosen deal, project, contact and company. "Edit and sort
   again" goes back to your words, and "Fill in the form instead" opens the plain Activity form with your words in the note.

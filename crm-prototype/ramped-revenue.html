@@ -485,6 +485,10 @@ label.btn{cursor:pointer}
 .form .vl-sub{font-size:12px;font-weight:600;color:var(--muted);margin:-4px 0 -6px}
 #vlGate:empty{display:none}
 .vl-form label{min-width:0}
+.vl-seg{display:flex}
+.vl-seg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 12px}
+.vl-seg svg{width:14px;height:14px}
+.vl-form .dupwarn .chipsrow{margin-top:2px}
 .vl-form select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
 .today-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .today-h h2{font-size:26px}
@@ -2071,7 +2075,7 @@ async function saveActivity(){
 /* --- Log activity with AI: talk or type what happened; Claude picks the deal / project, contact, type, date and
    follow-up; the user checks every field and nothing is written to Pipedrive until they tap Log. --- */
 const VL_TYPES = ['call','meeting','task','email','deadline','lunch'];
-const VL_STOP = new Set('the and for with that this from have about just they them their there what when will would call called talked spoke said says meeting meet met email emailed sent send back next week today tomorrow yesterday morning afternoon need needs want wants site yard supply company inc llc corp texas deal'.split(' '));
+const VL_STOP = new Set('the and for with that this from have about just they them their there what when will would call called talked spoke said says meeting meet met email emailed sent send back next week today tomorrow yesterday morning afternoon need needs want wants site yard supply company inc llc corp texas deal prospect new yards branch location store houston dallas austin antonio fort worth'.split(' '));
 function loadProjects(){
   if (!DB.projP) DB.projP = (async () => {
     try { const p = await pageAll('getProjects', {limit:500, status:'open'}, 3); DB.projects = p.filter(x => x && !x.is_deleted && x.status !== 'deleted').map(x => ({id:x.id, title:x.title || ('Project ' + x.id), deals:x.deal_ids || [], orgs:x.org_ids || []})); }
@@ -2105,10 +2109,22 @@ function vlRead(){
   P.outcome = v('vl-outcome') ?? P.outcome; P.note = v('vl-note') ?? P.note;
   P.done = ck('vl-done') ?? P.done; P.keepWords = ck('vl-keep') ?? P.keepWords; P.fu.on = ck('vl-fu') ?? P.fu.on;
   P.fu.type = v('vl-ftype') ?? P.fu.type; P.fu.subject = v('vl-fsubj') ?? P.fu.subject; P.fu.date = v('vl-fdate') ?? P.fu.date; P.fu.time = v('vl-ftime') ?? P.fu.time;
+  const N = P.nd;
+  N.title = v('vl-ntitle') ?? N.title; N.orgSel = v('vl-norg') ?? N.orgSel; N.orgName = v('vl-norgname') ?? N.orgName;
+  N.personSel = v('vl-nperson') ?? N.personSel; N.pName = v('vl-npname') ?? N.pName; N.pTitle = v('vl-nptitle') ?? N.pTitle; N.pEmail = v('vl-npemail') ?? N.pEmail; N.pPhone = v('vl-npphone') ?? N.pPhone;
+  N.pipe = v('vl-npipe') ?? N.pipe; N.stage = v('vl-nstage') ?? N.stage; N.value = v('vl-nvalue') ?? N.value; N.close = v('vl-nclose') ?? N.close;
 }
 function vlGate(){
   const P = S.vl && S.vl.prop; if (!P) return '';
-  if (!P.dealId) return 'Choose the deal this belongs to, or pick "No deal".';
+  if (P.mode === 'new'){
+    const N = P.nd;
+    if (!String(N.title || '').trim()) return 'Give the new deal a name.';
+    if (!N.pipe || !N.stage) return 'Pick a pipeline and stage for the new deal.';
+    if (N.orgSel === 'new' && !String(N.orgName || '').trim()) return 'Type the new company name, or pick an existing one.';
+    if (N.personSel === 'new' && String(N.pName || '').trim().length < 2) return "Type the new contact's name, or pick someone else.";
+    if (N.value !== '' && N.value != null && !(parseMoney(N.value) >= 0)) return 'Enter the deal value as a number, or leave it blank.';
+  }
+  else if (!P.dealId) return 'Choose the deal this belongs to, pick "No deal", or switch to New deal.';
   if (!String(P.subject || '').trim()) return 'Add a subject.';
   if (!validDate(P.date)) return 'Pick a date.';
   if (P.fu.on && !String(P.fu.subject || '').trim()) return 'Give the follow-up a subject, or untick it.';
@@ -2149,12 +2165,16 @@ ${ranked.slice(0, 450).map(x => line(x.d)).join('\n')}
 ${projs.length ? `OPEN PROJECTS (id | title | linked deal ids):\n${projs.slice(0, 150).map(p => `${p.id} | ${p.title} | ${p.deals.join(', ') || '-'}`).join('\n')}` : 'OPEN PROJECTS: none.'}
 ${outcomes.length ? `\nCALL OUTCOMES: ${outcomes.map(o => JSON.stringify(o)).join(', ')}` : ''}
 
+PIPELINES AND STAGES (for a new deal; pipeline id: name: stage id = name, in order):
+${DB.pipes.map(pp => `${pp.id}: ${pp.name}: ${pp.stages.map(st => `${st.id} = ${st.name}`).join(', ')}`).join('\n')}
+
 Reply with only JSON in this shape:
 {"type":"call|meeting|task|email|deadline|lunch",
  "done":true when it already happened, false when it is something still to do,
  "subject":"short subject, at most 80 characters, e.g. Call with Darren: Mount Houston pricing",
  "date":"YYYY-MM-DD when it happened or is due",
  "time":"HH:MM 24-hour in the speaker's time, or empty when no time was said",
+ "deal_action":"existing when this is about one of the OPEN DEALS, new when it is a new opportunity with no open deal (a new company, or a new site or branch of a company whose other sites have deals), none when it belongs to no deal",
  "deal_id":<an id from OPEN DEALS, or null>,
  "deal_confidence":"high|medium|low",
  "deal_why":"the words that point to this deal, short",
@@ -2165,8 +2185,9 @@ Reply with only JSON in this shape:
  "outcome":"${outcomes.length ? 'one of CALL OUTCOMES exactly, or empty' : 'empty'}",
  "note":"the activity note: what was discussed, learned and agreed, in plain sentences, keeping numbers and names as said, at most 700 characters",
  "follow_up":{"type":"call|meeting|task|email","subject":"short","date":"YYYY-MM-DD","time":"HH:MM or empty"} or null,
+ "new_deal":{"title":"name it the way the OPEN DEALS are named, e.g. city or site, then company","company":"company name as said","contact_name":"","contact_title":"","contact_email":"","contact_phone":"","pipeline_id":<id from PIPELINES>,"stage_id":<a stage id in that pipeline>,"value":<US dollars as a number, or null>,"expected_close_date":"YYYY-MM-DD or empty"} when deal_action is new, otherwise null,
  "check":["anything unclear the salesperson should check before saving, short"]}
-Rules: choose a deal only when the company, branch, site, city, store number or contact clearly matches one. When several branches or deals of the same company could fit and the words don't say which, use medium or low confidence and list the others in other_deal_ids. When nothing matches, deal_id is null and confidence low. Something that already happened ("just talked to", "met with", "called", "sent") is done:true, dated today unless another day is said. A plan with no past event is done:false. When they did something and also named a next step, log what happened and put the next step in follow_up. Turn "Tuesday", "next week" and similar into a real date after today. Pick a project only when the words or the chosen deal clearly point to it.`;
+Rules: choose a deal only when the company, branch, site, city, store number or contact clearly matches one. When several branches or deals of the same company could fit and the words don't say which, use medium or low confidence and list the others in other_deal_ids. When nothing matches, deal_id is null and confidence low. Use deal_action new when the speaker asks to create or open a deal, or describes a new prospect, site or opportunity that no open deal covers; still list close existing deals in other_deal_ids so they can be checked for duplicates. One deal covers one site: a new branch or yard of a company is a new deal, not the company's existing deal. For a new deal, pick the pipeline and stage that fit how far along it is (early prospecting in a prospecting pipeline, a booked demo or site walk in the sales pipeline), and give contact details only as said. Something that already happened ("just talked to", "met with", "called", "sent") is done:true, dated today unless another day is said. A plan with no past event is done:false. When they did something and also named a next step, log what happened and put the next step in follow_up. Turn "Tuesday", "next week" and similar into a real date after today. Pick a project only when the words or the chosen deal clearly point to it.`;
   let r;
   try { r = await sample.json(prompt, {modelTier:'default', cache:false}); }
   catch (e){
@@ -2175,7 +2196,7 @@ Rules: choose a deal only when the company, branch, site, city, store number or 
   }
   if (S.vl !== V) return;
   V.prop = vlProp(r, ranked); V.people = []; V.step = 'review'; renderSheet();
-  vlLoadPeople();
+  vlLoadPeople(); if (V.prop.mode === 'new') vlNewInit();
 }
 function vlProp(r, ranked){
   r = r && typeof r === 'object' ? r : {};
@@ -2190,7 +2211,8 @@ function vlProp(r, ranked){
   const oc = Object.entries(DB.outcomes).find(([, l]) => sameVal(l, r.outcome));
   const f = r.follow_up && typeof r.follow_up === 'object' ? r.follow_up : null;
   const fdate = f && validDate(String(f.date || '').slice(0, 10)) ? String(f.date).slice(0, 10) : '';
-  const P = {type, done:r.done !== false, subject:clip(String(r.subject || '').trim(), 100), date, time:hhmm(r.time),
+  const aiAlts = (Array.isArray(r.other_deal_ids) ? r.other_deal_ids : []).map(okDeal).filter(Boolean).slice(0, 4);
+  const P = {type, done:r.done !== false, aiAlts, subject:clip(String(r.subject || '').trim(), 100), date, time:hhmm(r.time),
     aiDeal, conf, why:clip(String(r.deal_why || '').trim(), 220), alts, dealId: aiDeal && conf !== 'low' ? String(aiDeal) : '',
     projectId: pj ? String(pj.id) : '', projWhy: pj ? clip(String(r.project_why || '').trim(), 160) : '', aiProject: pj ? pj.id : null,
     contactName:clip(String(r.contact_name || '').trim(), 80), personId:'', personTouched:false, personMiss:false,
@@ -2198,8 +2220,76 @@ function vlProp(r, ranked){
     fu:{on:!!(f && String(f.subject || '').trim() && fdate), type: f && ['call','meeting','task','email'].includes(f.type) ? f.type : 'call', subject: f ? clip(String(f.subject || '').trim(), 100) : '', date: fdate || toISO(nextBizDay(2)), time: f ? hhmm(f.time) : ''},
     check:(Array.isArray(r.check) ? r.check : []).map(x => clip(String(x || '').trim(), 160)).filter(Boolean).slice(0, 4)};
   if (!P.subject) P.subject = `${TYPEL[type]}${P.contactName ? ' with ' + P.contactName : ''}`;
+  const nd = r.new_deal && typeof r.new_deal === 'object' ? r.new_deal : {};
+  const str = (v, n) => clip(String(v || '').trim(), n);
+  P.mode = r.deal_action === 'new' ? 'new' : 'existing'; P.aiNew = P.mode === 'new';
+  P.nd = {title:str(nd.title, 150), orgName:str(nd.company, 120), orgSel:'', orgOpts:[], orgLoading:false, people:[],
+    personSel:'', pName:str(nd.contact_name || r.contact_name, 80), pTitle:str(nd.contact_title, 80), pEmail:str(nd.contact_email, 120), pPhone:str(nd.contact_phone, 40),
+    pipe:'', stage:'', value: typeof nd.value === 'number' && nd.value > 0 ? String(Math.round(nd.value)) : '', close: validDate(String(nd.expected_close_date || '').slice(0, 10)) ? String(nd.expected_close_date).slice(0, 10) : ''};
+  vlSetPipe(P.nd, +nd.pipeline_id, +nd.stage_id);
+  if (P.mode === 'new' && !P.nd.title) P.nd.title = P.nd.orgName;
   vlAutoProject(P);
   return P;
+}
+function vlSetPipe(N, pipeId, stageId){
+  const pipes = DB.pipes;
+  const pp = pipes.find(x => x.id === pipeId) || pipes.find(x => /prospect/i.test(x.name)) || pipes.find(x => x.id === S.pipe) || pipes[0];
+  N.pipe = pp ? String(pp.id) : '';
+  const st = pp && (pp.stages.find(x => x.id === stageId) || pp.stages[0]);
+  N.stage = st ? String(st.id) : '';
+}
+function vlSimilar(P){
+  // open deals that look like the same company: shown on New deal so a second deal for the same site isn't created
+  const N = P.nd, orgId = /^\d+$/.test(String(N.orgSel)) ? +N.orgSel : null;
+  const q = orgId ? (DB.orgs[orgId] || (N.orgOpts.find(o => o.id === orgId) || {}).name || N.orgName) : N.orgName;
+  const same = orgId ? DB.deals.filter(d => d.status === 'open' && d.org === orgId) : [];
+  const near = vlWords(q).length ? vlRank(q).filter(x => x.s >= 2).map(x => x.d) : [];
+  return [...new Set([...same, ...P.aiAlts.map(id => DB.deal[id]).filter(Boolean), ...near])].slice(0, 5);
+}
+async function vlNewInit(){
+  const V = S.vl, P = V && V.prop; if (!P) return; const N = P.nd;
+  const name = String(N.orgName || '').trim();
+  if (name.length >= 2 && !N.orgSearched){
+    N.orgSearched = true; N.orgLoading = true; renderSheet();
+    let opts = [];
+    try { const r = await call('searchOrganization', {term:name, fields:['name'], limit:6}); opts = ((r.data && r.data.items) || []).map(i => i.item).filter(Boolean).map(o => ({id:o.id, name:o.name})); } catch {}
+    if (S.vl !== V) return; vlRead();
+    N.orgOpts = opts; N.orgLoading = false;
+    const exact = opts.find(o => sameVal(o.name, name));
+    if (exact) N.orgSel = String(exact.id); else if (!N.orgTouched) N.orgSel = 'new';
+  } else if (!N.orgSel && !N.orgTouched) N.orgSel = name ? 'new' : '';
+  await vlNewPeople();
+}
+async function vlNewPeople(){
+  const V = S.vl, P = V && V.prop; if (!P) return; const N = P.nd;
+  const orgId = /^\d+$/.test(String(N.orgSel)) ? +N.orgSel : null, key = orgId || 'x'; N.peopleFor = key;
+  let ppl = [];
+  if (orgId){
+    N.peopleLoading = true; renderSheet();
+    DB.orgPeople = DB.orgPeople || {};
+    try { if (!DB.orgPeople[orgId]) DB.orgPeople[orgId] = (await call('getPersons', {org_id:orgId, limit:100})).data || []; } catch {}
+    if (S.vl !== V || N.peopleFor !== key) return; vlRead();
+    ppl = (DB.orgPeople[orgId] || []).filter(p => p && !p.is_deleted).map(p => ({id:p.id, name:p.name}));
+  }
+  let byEmail = null;
+  if (N.pEmail && /@/.test(N.pEmail)){
+    try { const r = await call('searchPersons', {term:N.pEmail, fields:['email'], limit:3}); const it = ((r.data && r.data.items) || []).map(i => i.item).find(Boolean); if (it) byEmail = {id:it.id, name:it.name}; } catch {}
+    if (S.vl !== V || N.peopleFor !== key) return; vlRead();
+  }
+  if (byEmail && !ppl.some(p => p.id === byEmail.id)) ppl.unshift(byEmail);
+  N.people = ppl; N.peopleLoading = false;
+  if (!N.personTouched){
+    const want = normName(N.pName);
+    const hit = byEmail || (want.length ? ppl.find(p => { const n = normName(p.name); return n.length && n[0] === want[0] && (want.length < 2 || n.length < 2 || n[n.length - 1] === want[want.length - 1]); }) : null);
+    N.personSel = hit ? String(hit.id) : N.pName ? 'new' : '';
+  }
+  renderSheet();
+}
+function vlSetMode(m){
+  const V = S.vl, P = V && V.prop; if (!P) return;
+  P.mode = m === 'new' ? 'new' : 'existing';
+  if (P.mode === 'new'){ const N = P.nd; if (P.aiDeal && !P.aiAlts.includes(P.aiDeal)) P.aiAlts.unshift(P.aiDeal); if (!N.pName) N.pName = P.contactName; renderSheet(); vlNewInit(); }
+  else renderSheet();
 }
 function vlAutoProject(P){
   if (P.aiProject && String(P.projectId) === String(P.aiProject)) return;
@@ -2238,6 +2328,26 @@ async function vlLoadPeople(){
   if (S.vl !== V || V.peopleFor !== key) return;
   collect(); V.peopleLoading = false; vlRead(); vlPickPerson(); renderSheet();
 }
+function vlNewHTML(P, opt){
+  const N = P.nd, pp = DB.pipes.find(x => String(x.id) === String(N.pipe));
+  const sim = vlSimilar(P);
+  const orgOpts = N.orgOpts.slice(); const sel = /^\d+$/.test(String(N.orgSel)) ? +N.orgSel : null;
+  if (sel && !orgOpts.some(o => o.id === sel)) orgOpts.unshift({id:sel, name:DB.orgs[sel] || ('Company ' + sel)});
+  return `<div class="full vl-why">${P.mode === 'new' && P.aiNew ? `<span class="pill warn">AI suggests a new deal</span> ` : ''}A new deal is created in Pipedrive when you save, and the activity goes on it.</div>
+    ${sim.length ? `<div class="full dupwarn">${I.warn}<div><b>Already in Pipedrive? One deal per site.</b><span>These open deals look similar. Tap one to log on it instead:</span><div class="chipsrow">${sim.map(d => `<button type="button" class="chip" data-vldeal="${d.id}" data-vlmodeto="existing">${esc(d.title)}</button>`).join('')}</div></div></div>` : ''}
+    <label class="full">Deal name *<input id="vl-ntitle" value="${esc(N.title)}" maxlength="150" placeholder="e.g. Katy ABC Supply Co"></label>
+    <label class="full">Company<select id="vl-norg">${opt('', 'No company', N.orgSel)}${orgOpts.map(o => opt(o.id, o.name, N.orgSel)).join('')}${opt('new', N.orgName ? `New company: ${N.orgName}` : 'New company…', N.orgSel)}</select>
+      ${N.orgLoading ? '<span class="vl-why">Looking for this company in Pipedrive…</span>' : N.orgSel === 'new' && orgOpts.length ? '<span class="vl-why">Similar companies are already in Pipedrive. Pick one if it\'s the same company.</span>' : /^\d+$/.test(String(N.orgSel)) && N.orgName && !sameVal((orgOpts.find(o => String(o.id) === String(N.orgSel)) || {}).name, N.orgName) ? '' : /^\d+$/.test(String(N.orgSel)) ? '<span class="vl-why">Already in Pipedrive, so no duplicate company is made.</span>' : ''}</label>
+    ${N.orgSel === 'new' ? `<label class="full">New company name *<input id="vl-norgname" value="${esc(N.orgName)}" maxlength="120"></label>` : ''}
+    <label class="full">Contact<select id="vl-nperson">${opt('', 'None', N.personSel)}${N.people.map(p => opt(p.id, p.name, N.personSel)).join('')}${opt('new', N.pName ? `New contact: ${N.pName}` : 'New contact…', N.personSel)}</select>
+      ${N.peopleLoading ? '<span class="vl-why">Loading contacts…</span>' : ''}</label>
+    ${N.personSel === 'new' ? `<label>Name *<input id="vl-npname" value="${esc(N.pName)}" maxlength="80"></label><label>Title<input id="vl-nptitle" value="${esc(N.pTitle)}" maxlength="80"></label>
+      <label>Email<input id="vl-npemail" type="email" value="${esc(N.pEmail)}" maxlength="120"></label><label>Phone<input id="vl-npphone" type="tel" value="${esc(N.pPhone)}" maxlength="40"></label>` : ''}
+    <label>Pipeline *<select id="vl-npipe">${DB.pipes.map(x => opt(x.id, x.name, N.pipe)).join('')}</select></label>
+    <label>Stage *<select id="vl-nstage">${(pp ? pp.stages : []).map(x => opt(x.id, x.name, N.stage)).join('')}</select></label>
+    <label>Value (optional)<input id="vl-nvalue" inputmode="decimal" value="${esc(N.value)}" placeholder="e.g. 85000"></label>
+    <label>Expected close (optional)<input id="vl-nclose" type="date" value="${esc(N.close)}"></label>`;
+}
 function vlBody(){
   const V = S.vl;
   if (V.step !== 'review'){
@@ -2267,12 +2377,14 @@ function vlBody(){
   return `<div class="sh-b">
     <div class="vl-heard"><span class="eyebrow">What you said</span><p>${esc(clip(V.text, 900))}</p><button class="linkbtn" data-act="vlBack">${I.pencil}Edit and sort again</button></div>
     <div class="form sect vl-form"><h3 class="full">${I.spark}Where it goes <span class="sub">check this</span></h3>
-      <label class="full">Deal *<select id="vl-deal">${opt('', 'Choose a deal…', P.dealId)}${opt('none', 'No deal', P.dealId)}${openDeals.map(o => opt(o.id, o.title + (o.id === P.aiDeal ? '  ·  AI pick' : ''), P.dealId)).join('')}</select></label>
+      <div class="full seg vl-seg" role="group" aria-label="Existing or new deal"><button type="button" data-vlmode="existing" aria-pressed="${P.mode !== 'new'}">Existing deal</button><button type="button" data-vlmode="new" aria-pressed="${P.mode === 'new'}">${I.plus}New deal</button></div>
+      ${P.mode === 'new' ? vlNewHTML(P, opt) : `<label class="full">Deal *<select id="vl-deal">${opt('', 'Choose a deal…', P.dealId)}${opt('none', 'No deal', P.dealId)}${openDeals.map(o => opt(o.id, o.title + (o.id === P.aiDeal ? '  ·  AI pick' : ''), P.dealId)).join('')}</select></label>
       <div class="full vl-why">${why}</div>
       ${chips.length ? `<div class="full"><div class="vl-sub" style="margin:0 0 6px">${!P.dealId ? 'Pick one' : aiSel || !ai ? 'Could also be' : 'Switch to'}</div><div class="chipsrow">${chips.map(id => `<button type="button" class="chip" data-vldeal="${id}">${esc(DB.deal[id].title)}</button>`).join('')}</div></div>` : ''}
+      ${!ai || P.conf === 'low' ? `<div class="full vl-why">Nothing fits? <button type="button" class="linkbtn" data-vlmode="new">Create a new deal instead</button></div>` : ''}
       ${projs.length ? `<label class="full">Project<select id="vl-proj">${opt('', 'None', P.projectId)}${projs.map(p => opt(p.id, p.title, P.projectId)).join('')}</select>${P.projectId && P.projWhy ? `<span class="vl-why">${esc(P.projWhy)}</span>` : ''}</label>` : ''}
       <label class="full">Contact<select id="vl-person" ${!d ? 'disabled' : ''}>${opt('', d ? 'None' : 'Pick a deal first', P.personId)}${V.people.map(p => opt(p.id, p.name, P.personId)).join('')}</select>
-        ${V.peopleLoading ? '<span class="vl-why">Loading contacts at this company…</span>' : P.personMiss && P.contactName ? `<span class="vl-why">"${esc(P.contactName)}" isn't a contact at this company in Pipedrive yet. Pick someone, leave it at None, or add them with + Contact afterwards.</span>` : ''}</label>
+        ${V.peopleLoading ? '<span class="vl-why">Loading contacts at this company…</span>' : P.personMiss && P.contactName ? `<span class="vl-why">"${esc(P.contactName)}" isn't a contact at this company in Pipedrive yet. Pick someone, leave it at None, or add them with + Contact afterwards.</span>` : ''}</label>`}
     </div>
     <div class="form sect vl-form"><h3 class="full">Activity</h3>
       <label>Type<select id="vl-type">${VL_TYPES.map(t => opt(t, TYPEL[t], P.type)).join('')}</select></label>
@@ -2295,7 +2407,42 @@ function vlBody(){
     ${V.err ? `<div class="secterr">${esc(V.err)}</div>` : ''}
   </div>
   <div class="sh-f"><span id="vlGate" class="faint sm1" style="text-align:center">${esc(gate)}</span>
-    <button class="btn primary wide" id="vlSaveBtn" data-act="vlSave" ${gate || V.saving ? 'disabled' : ''}>${V.saving ? 'Saving…' : V.mainId ? 'Add the follow-up' : 'Looks right · Log in Pipedrive'}</button></div>`;
+    <button class="btn primary wide" id="vlSaveBtn" data-act="vlSave" ${gate || V.saving ? 'disabled' : ''}>${V.saving ? 'Saving…' : V.mainId ? 'Add the follow-up' : P.mode === 'new' && !(V.made && V.made.dealId) ? 'Looks right · Create deal and log' : 'Looks right · Log in Pipedrive'}</button></div>`;
+}
+async function vlCreateDeal(V){
+  // Creates, in order and only once each: the company (if new), the contact (if new), then the deal.
+  // V.made remembers what already exists, so a retry after a failure never makes duplicates.
+  const P = V.prop, N = P.nd, M = V.made = V.made || {};
+  if (!M.dealId){
+    if (M.orgId === undefined){
+      if (N.orgSel === 'new'){
+        const r = await call('addOrganization', {name:String(N.orgName).trim(), owner_id:DB.me.id}, {write:true});
+        M.orgId = r && r.data && r.data.id; if (!M.orgId) throw {code:'tool_error', message:'Pipedrive did not return the new company.'};
+        DB.orgs[M.orgId] = String(N.orgName).trim();
+      } else M.orgId = /^\d+$/.test(String(N.orgSel)) ? +N.orgSel : null;
+      if (M.orgId && !DB.orgs[M.orgId]){ const o = N.orgOpts.find(x => x.id === M.orgId); if (o) DB.orgs[M.orgId] = o.name; }
+    }
+    if (M.personId === undefined){
+      if (N.personSel === 'new'){
+        const name = String(N.pName).trim();
+        const base = {name, owner_id:DB.me.id, ...(M.orgId ? {org_id:M.orgId} : {}), ...(N.pEmail.trim() ? {emails:[{value:N.pEmail.trim(), primary:true, label:'work'}]} : {}), ...(N.pPhone.trim() ? {phones:[{value:N.pPhone.trim(), primary:true, label:'work'}]} : {})};
+        let r;
+        try { r = await call('addPerson', N.pTitle.trim() ? {...base, job_title:N.pTitle.trim()} : base, {write:true}); }
+        catch (e){ if (N.pTitle.trim() && e && e.code === 'tool_error') r = await call('addPerson', base, {write:true}); else throw e; }
+        M.personId = r && r.data && r.data.id; if (!M.personId) throw {code:'tool_error', message:'Pipedrive did not return the new contact.'};
+        DB.persons[M.personId] = {id:M.personId, name, org_id:M.orgId, emails:base.emails || [], phones:base.phones || []};
+      } else M.personId = /^\d+$/.test(String(N.personSel)) ? +N.personSel : null;
+    }
+    const val = N.value !== '' && N.value != null ? parseMoney(N.value) : null;
+    const inp = {title:String(N.title).trim(), owner_id:DB.me.id, pipeline_id:+N.pipe, stage_id:+N.stage, ...(M.orgId ? {org_id:M.orgId} : {}), ...(M.personId ? {person_id:M.personId} : {}), ...(val > 0 ? {value:val, currency:'USD'} : {}), ...(validDate(N.close) ? {expected_close_date:N.close} : {})};
+    const r = await call('addDeal', inp, {write:true});
+    M.dealId = r && r.data && r.data.id; if (!M.dealId) throw {code:'tool_error', message:'Pipedrive did not return the new deal.'};
+    let raw = r.data;
+    try { const g = await call('getDeals', {ids:[M.dealId], include_fields:DEAL_FIELDS, include_option_labels:true}, {write:true}); if (g.data && g.data[0]) raw = g.data[0]; } catch {}
+    const nd = mapDeal({status:'open', add_time:new Date().toISOString(), ...inp, ...raw, id:M.dealId});
+    DB.deals = DB.deals.filter(x => x.id !== nd.id).concat(nd); DB.deal[nd.id] = nd; derive(nd);
+  }
+  return {d:DB.deal[M.dealId], pid:M.personId || null, oid:M.orgId || null};
 }
 function vlRecord(inp, res, d, pid, oid){
   if (!(res && res.data && res.data.id)) return;
@@ -2307,8 +2454,15 @@ async function vlSave(){
   vlRead(); const P = V.prop; P.subject = String(P.subject || '').trim(); P.note = String(P.note || '').trim();
   const g = vlGate(); if (g){ V.err = g; return renderSheet(); }
   V.saving = true; V.err = null; renderSheet();
-  const d = P.dealId && P.dealId !== 'none' ? DB.deal[+P.dealId] : null;
-  const pid = d && P.personId ? +P.personId : null, oid = d && d.org ? d.org : null, proj = P.projectId ? +P.projectId : null;
+  let d = null, pid = null, oid = null;
+  const proj = P.mode !== 'new' && P.projectId ? +P.projectId : null;
+  if (P.mode === 'new'){
+    try { ({d, pid, oid} = await vlCreateDeal(V)); }
+    catch (e){ V.saving = false; const amb = ['server_unavailable','upstream_error','cancelled'].includes(e && e.code); V.err = (V.made && V.made.dealId ? 'The deal was created, but ' : V.made && (V.made.orgId || V.made.personId) ? 'Some records were created, but ' : '') + (amb ? "Pipedrive didn't confirm. Check Pipedrive before trying again." : errMsg(e)); return renderSheet(); }
+  } else {
+    d = P.dealId && P.dealId !== 'none' ? DB.deal[+P.dealId] : null;
+    pid = d && P.personId ? +P.personId : null; oid = d && d.org ? d.org : null;
+  }
   const link = {...(d ? {deal_id:d.id} : {}), ...(proj ? {project_id:proj} : {}), ...(pid ? {participants:[{person_id:pid, primary:true}]} : {}), ...(oid ? {org_id:oid} : {})};
   const words = P.keepWords ? `${P.note ? '<br><br>' : ''}<i>Logged with AI from: "${esc(clip(V.text, 1500)).replace(/\n/g, ' ')}"</i>` : '';
   const note = esc(P.note).replace(/\n/g, '<br>') + words;
@@ -2323,7 +2477,7 @@ async function vlSave(){
       const r2 = await call('addActivity', fin, {write:true});
       V.fuId = (r2 && r2.data && r2.data.id) || -1; vlRecord(fin, r2, d, pid, oid);
     }
-    toast(`${P.done ? 'Logged' : 'Added'} in Pipedrive${d ? ' on ' + clip(d.title, 40) : ''}${V.fuId ? ', with a follow-up' : ''}`);
+    toast(P.mode === 'new' && d ? `New deal "${clip(d.title, 36)}" created${V.fuId ? ' with the activity and a follow-up' : ' with the activity'}` : `${P.done ? 'Logged' : 'Added'} in Pipedrive${d ? ' on ' + clip(d.title, 40) : ''}${V.fuId ? ', with a follow-up' : ''}`);
     closeSheet(true);
     if (d && S.view !== 'spark' && S.view !== 'today') refreshDeal(d.id); else renderView();
   } catch (e) {
@@ -3156,7 +3310,8 @@ document.addEventListener('click', e => {
   if (ds.act === 'vlBack'){ if (S.vl){ vlRead(); S.vl.step = 'capture'; S.vl.err = null; renderSheet(); } return; }
   if (ds.act === 'vlForm'){ const t = S.vl ? (vlRead(), S.vl.text.trim()) : ''; if (DICT && DICT.active()) DICT.stop().catch(() => {}); S.vl = null; openSheet('activity', {done:true, note:t}); return; }
   if (ds.act === 'vlSave'){ vlSave(); return; }
-  if (ds.vldeal && S.vl && S.vl.prop){ vlRead(); vlSetDeal(ds.vldeal); return; }
+  if (ds.vldeal && S.vl && S.vl.prop){ vlRead(); if (ds.vlmodeto) S.vl.prop.mode = 'existing'; vlSetDeal(ds.vldeal); return; }
+  if (ds.vlmode && S.vl && S.vl.prop){ vlRead(); vlSetMode(ds.vlmode); return; }
   if (ds.act === 'dictate'){ if (!DICT) return; if (DICT.active()) DICT.stop().catch(() => {}); else DICT.start().catch(err => { if (err && (err.code === 'not_granted' || err.code === 'unavailable')){ DICT_OFF = true; if (S.contact) S.contact.note = ($('#c-note') || {}).value || S.contact.note; if (S.vl) vlRead(); renderSheet(); } else if (err && err.code !== 'stopped' && err.code !== 'dismissed') toast('Dictation could not start. Use the keyboard microphone instead.'); }); return; }
   if (ds.notechip){ const ta = $('#c-note'); if (ta){ ta.value = (ta.value && !ta.value.endsWith('\n') ? ta.value + '\n' : ta.value) + ds.notechip; S.contact.note = ta.value; ta.focus(); updateGate(); } return; }
   if (ds.gotodo){ S.todoTab = ds.gotodo; if (location.hash === '#todos') renderView(); return; }
@@ -3199,6 +3354,10 @@ document.addEventListener('change', e => {
   else if (t.id === 'vl-deal' && S.vl && S.vl.prop){ vlRead(); vlSetDeal(t.value); }
   else if (t.id === 'vl-person' && S.vl && S.vl.prop){ vlRead(); S.vl.prop.personTouched = true; S.vl.prop.personMiss = false; renderSheet(); }
   else if (['vl-type','vl-done','vl-fu'].includes(t.id) && S.vl && S.vl.prop){ vlRead(); renderSheet(); }
+  else if (t.id === 'vl-norg' && S.vl && S.vl.prop){ vlRead(); const N = S.vl.prop.nd; N.orgTouched = true; N.personTouched = false; renderSheet(); vlNewPeople(); }
+  else if (t.id === 'vl-norgname' && S.vl && S.vl.prop){ vlRead(); const N = S.vl.prop.nd; N.orgSearched = false; N.personTouched = false; vlNewInit(); }
+  else if (t.id === 'vl-nperson' && S.vl && S.vl.prop){ vlRead(); S.vl.prop.nd.personTouched = true; renderSheet(); }
+  else if (t.id === 'vl-npipe' && S.vl && S.vl.prop){ vlRead(); vlSetPipe(S.vl.prop.nd, +t.value, null); renderSheet(); }
   else if (t.id === 'cardCam' || t.id === 'cardPick'){ if (t.files && t.files[0]) scanCard(t.files[0]); }
   else if (t.id === 'c-deal' && S.contact){ S.contact.dealId = t.value; }
   else if (t.id === 'c-org' && S.contact){ S.contact.orgTouched = true; S.contact.org = t.value === 'new' ? {mode:'new'} : t.value === 'none' ? {mode:'none'} : {mode:'existing', id:+t.value}; }

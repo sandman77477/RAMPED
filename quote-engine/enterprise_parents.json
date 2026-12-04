@@ -1,0 +1,19 @@
+{
+ "_about": "Parent (corporate) organizations whose Prospector people are turned into branch site deals by RUNBOOK step 1b. Names follow the existing branch records so the CRM's Accounts view and Spark group them under the parent.",
+ "parents": [
+  {"company": "United Rentals", "code": "UR", "org_ids": [16, 386, 392], "locator": "unitedrentals.com/locations/tx",
+   "org_name": "United Rentals ({city} {street}) [UR-{branch}]", "deal_title": "{city} United Rentals [UR-{branch}]"},
+  {"company": "QXO (Beacon)", "code": "QXO", "org_ids": [174, 173], "locator": "becn.com or qxo.com branch locator (Beacon branches are QXO's)",
+   "org_name": "QXO (Beacon) ({city} {street}) [QXO-{branch}]", "deal_title": "{city} QXO (Beacon) [QXO-{branch}]"},
+  {"company": "Builders FirstSource", "code": "BFS", "org_ids": [18], "locator": "bldr.com/locations",
+   "org_name": "Builders FirstSource ({city} - {street}) [BFS-{branch}]", "deal_title": "{city} Builders FirstSource [BFS-{branch}]"},
+  {"company": "SRS Building Products", "code": "SRS", "org_ids": [253], "locator": "srsdistribution.com locations (SRS also runs local brands; use the branch whose page names SRS or the brand on the manager's title)",
+   "org_name": "SRS Building Products ({city} {street}) [SRS-{branch}]", "deal_title": "{city} SRS Building Products [SRS-{branch}]"},
+  {"company": "ABC Supply", "code": "ABC", "org_ids": [100], "locator": "abcsupply.com/locations",
+   "org_name": "ABC Supply Co. ({city} #{branch}) [ABC-{branch}]", "deal_title": "{city} ABC Supply Co [ABC-{branch}]"},
+  {"company": "Heritage Landscape Supply", "code": "HLS", "org_ids": [], "locator": "heritagelandscapesupplygroup.com/locations",
+   "org_name": "Heritage Landscape Supply - {city} ({street}) [HLS-{branch}]", "deal_title": "{city} Heritage Landscape Supply [HLS-{branch}]"}
+ ],
+ "branch_titles": "branch manager|general manager|store manager|yard manager|location manager|operations manager|managing partner|assistant branch manager|senior branch manager",
+ "new_deal": {"pipeline_id": 4, "stage_id": 24, "owner_id": 27261156}
+}

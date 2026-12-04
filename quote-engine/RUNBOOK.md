@@ -38,6 +38,33 @@ Quote formula: **exterior property-line length of the site's parcel (feet) × $9
 ## Steps
 
 1. `getAccountContext` -> save pipelines `{id: name}` and stages `{id: name}` to `pipelines.json`, `stages.json`.
+1b. **Branch builder: turn Prospector branch managers into site deals** (before quoting, so new sites are quoted
+   in the same run). Prospector files branch managers under the parent company (e.g. 30 people under "United
+   Rentals Inc") with only a city, so their branches never became sites. Parents and naming are in
+   `enterprise_parents.json`.
+   - `getNotes` (`org_id`, limit 100, page with `start`) and `getPersons` (`org_id`) for every parent org id; `getDeals`
+     for all statuses. Save them and run
+     `python3 quote-engine/branch_candidates.py notes.json persons.json all_deals.json candidates.json`.
+     Candidates are people at a parent with a branch-level title in Texas who are not the contact on any deal and have
+     no `[RAMPED branch builder]` note.
+   - For each candidate, find the branch on the company's own branch locator (`WebSearch` with `allowed_domains` set to
+     the company's site, then read the branch page). Prospector's city is where the person is based, not always the
+     branch, so **create a site only when the locator shows exactly one branch of that company in that city** (if the
+     title names a line of business such as Trench Safety, Fluid Solutions or Heavy Dirt, exactly one branch of that
+     line). Need a street address and the company's branch number when the page shows one.
+   - Skip (no write) when the branch already exists in Pipedrive: an organization or deal with the same street number
+     and street, or the same branch code in `[CODE-…]`. If only the organization exists and has no deal, create just the
+     deal on it. If two candidates resolve to the same branch, create it once with the first as contact.
+   - Otherwise create, in this order and once each: `addOrganization` (name from `org_name`, full `address`, owner
+     27261156), `addDeal` (title from `deal_title`, that org, `person_id` = the manager, pipeline 4 Prospecting, stage
+     24 Potentials, no value, owner 27261156), and `addNote` on the new deal:
+     `[RAMPED branch builder] <date>` + manager name and title, Prospector location, branch address, branch number and
+     the locator URL used. Never change the person, the parent, the lead or any existing record.
+   - No branch, or several in the city: create nothing, and `addNote` once on the **person**:
+     `[RAMPED branch builder] needs a pick: <company> has N branches in <city>: <address 1>; <address 2>…` (or "no
+     branch found in <city>"). The marker keeps them out of later runs. List them in the summary so Drew can pick;
+     when he names one, create it as above.
+   - Never more than 40 new deals in one run. The new deals carry no quote, so steps 2-9 treat them like any other site.
 2. `getDeals` with `status: ["open"]`, `limit: 500`,
    `include_fields: ["products_count","files_count","notes_count","email_messages_count"]` and the
    "Number of sites" custom field -> `deals.json` (page with the cursor until done).
@@ -66,12 +93,15 @@ Quote formula: **exterior property-line length of the site's parcel (feet) × $9
      $90/ft, total, map link, and "Rough estimate from the parcel's full property line; the fenced yard may be
      smaller. Built automatically from TxGIO StratMap land parcels."
 9. For each other status: `addNote` once: `[RAMPED auto-quote] could not quote <address>: <review_reasons>`.
-10. End with a short summary: quoted (deal, address, ft, $), skipped with reason counts, needs review.
+10. End with a short summary: branch sites created (company, city, address, manager), people waiting for a branch pick
+    (with the candidate addresses), quoted (deal, address, ft, $), skipped with reason counts, needs review.
 
 ## Files
 
 - `site_quote.py` — address -> TxGIO address point -> parcel (identify) -> exterior feet -> price.
 - `batch_quote.py` — runs `site_quote` over a list, 4 at a time.
 - `plan_quotes.py` — applies the rules above to the Pipedrive data and lists what may be quoted.
+- `branch_candidates.py` + `enterprise_parents.json` — step 1b: Prospector branch managers with no site deal yet.
 
-Network hosts used: `feature.geographic.texas.gov` (TxGIO), `geocoding.geo.census.gov` (Census geocoder).
+Network hosts used: `feature.geographic.texas.gov` (TxGIO), `geocoding.geo.census.gov` (Census geocoder); step 1b
+uses web search on the companies' own branch locators.

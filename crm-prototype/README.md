@@ -40,7 +40,7 @@ Pipedrive already syncs the team's Outlook mailboxes, so the page reads Outlook 
 ## Mobile and the contact scanner
 
 The layout is built for phones first: a bottom tab bar (Today, Deals, Inbox, To-dos, More), card lists instead of
-wide tables, full-screen deal and form views, and a "+" button for **Add new** (Contact scanner, Contact, Activity).
+wide tables, full-screen deal and form views, and a "+" button for **Add new** (Log activity with AI, Contact scanner, Contact, Meeting or call, Activity).
 
 - **Today**: your activities due today with a check-off circle and tap-to-call, plus overdue, unread email and
   "no next step" counters. Activity times are converted from Pipedrive's UTC to the phone's time zone.
@@ -52,6 +52,25 @@ wide tables, full-screen deal and form views, and a "+" button for **Add new** (
 - **Required note**: Save stays disabled until there is a note about the prospect or the conversation (at least 15
   characters of your own words; the quick-insert labels don't count). The note is saved on the contact, and on the
   related deal if one is chosen. A follow-up activity is scheduled by default (can be turned off).
+- **Log activity with AI** (first item under "+"): talk or type what happened ("Just talked with Darren at ABC Mount
+  Houston, he wants pricing by Friday, call him Tuesday"). Claude reads it against every open deal (title, company,
+  main contact, pipeline and stage) and every open Pipedrive project, then fills in a review screen. The review shows:
+  - the deal it picked, how sure it is and the words that pointed there, with one-tap chips for other likely deals
+    (e.g. other branches of the same company);
+  - the project: the AI's pick, or the deal's only linked open project. The project field shows only when there are
+    open projects;
+  - the contact, matched by name among the people at that company in Pipedrive;
+  - the type, whether it already happened, date and time, subject, call outcome and a cleaned-up note, with your
+    original words added underneath (can be turned off);
+  - a follow-up activity when you named a next step;
+  - a "check before saving" list of anything unclear.
+
+  When the AI is unsure, no deal is selected and Save stays off until you pick one or choose "No deal". Every field
+  can be changed. **Nothing is written to Pipedrive until you tap "Looks right · Log in Pipedrive"**, which saves the
+  activity (and the follow-up) with `addActivity` on the chosen deal, project, contact and company. "Edit and sort
+  again" goes back to your words, and "Fill in the form instead" opens the plain Activity form with your words in the note.
+  Speech-to-text uses Claude's dictation in Chrome on a computer and in the Claude desktop app. On phones, use the
+  keyboard's microphone.
 - **Voice notes**: a Dictate button appears where Claude supports dictation (Chrome on desktop and the Claude desktop
   app). On phones, the keyboard's microphone types the note as you speak.
 - If the note fails to save after the contact was created, the form stays open and offers to save the note again.

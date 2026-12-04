@@ -470,6 +470,22 @@ label.btn{cursor:pointer}
 .dupwarn > div{display:flex;flex-direction:column;gap:6px}
 .dupwarn label{flex-direction:row!important;align-items:center;gap:8px!important;font-weight:500!important;color:var(--fg)!important}
 .notebox textarea{min-height:120px}
+/* Log activity with AI */
+.vl-cap{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0 2px}
+.vl-mic{width:84px;height:84px;border-radius:50%;background:var(--lime);color:#0B0B0B;display:grid;place-items:center;box-shadow:0 8px 22px var(--shadow),0 0 0 1px rgba(0,0,0,.12)}
+.vl-mic svg{width:34px;height:34px}
+.vl-mic.on{background:var(--bad);color:#fff;animation:vlpulse 1.4s ease-out infinite}
+@keyframes vlpulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bad) 45%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+.vl-lbl{font-weight:600}
+.vl-heard{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.vl-heard p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.vl-heard .linkbtn{align-self:flex-start}
+.vl-why{font-size:12.5px;color:var(--muted);font-weight:400;display:flex;flex-wrap:wrap;gap:6px;align-items:center;overflow-wrap:anywhere}
+.vl-why b{color:var(--fg)}
+.form .vl-sub{font-size:12px;font-weight:600;color:var(--muted);margin:-4px 0 -6px}
+#vlGate:empty{display:none}
+.vl-form label{min-width:0}
+.vl-form select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
 .today-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .today-h h2{font-size:26px}
 .today-h p{margin:2px 0 0}
@@ -1811,7 +1827,8 @@ function threadCard(t){
 function openSheet(kind, extra){
   S.sheet = kind;
   if (kind === 'contact') S.contact = {step: extra && extra.scan ? 'scan' : 'form', f:{name:'', title:'', company:'', email:'', phone:'', website:'', address:''}, org:{mode:'none'}, orgOpts:[], dup:[], dupSel:null, useExisting:false, dealId:'', note:'', follow:{on:true, type:'call', date:toISO(nextBizDay(2))}, result:null};
-  if (kind === 'activity'){ const x = extra || {}; S.qa = {type:x.type || 'call', subject:x.subject || '', date:toISO(0), time:'', dealId:x.dealId || '', note:'', done:!!x.done, personId:x.personId || null, orgId:x.orgId || null, outcome:''}; }
+  if (kind === 'activity'){ const x = extra || {}; S.qa = {type:x.type || 'call', subject:x.subject || '', date:toISO(0), time:'', dealId:x.dealId || '', note:x.note || '', done:!!x.done, personId:x.personId || null, orgId:x.orgId || null, outcome:''}; }
+  if (kind === 'vlog'){ S.vl = {step:'capture', text:(extra && extra.text) || '', people:[]}; loadProjects(); }
   renderSheet(); renderFab();
 }
 function nextBizDay(n){ let o = 0, c = 0; while (c < n){ o++; const w = D(o).getDay(); if (w !== 0 && w !== 6) c++; } return o; }
@@ -1820,7 +1837,7 @@ function closeSheet(force){
   if (!force && S.sheet === 'contact' && C && C.result && C.result.personId && !C.result.noteOk){ C.confirmClose = true; renderSheet(); return; }
   if (DICT && DICT.active && DICT.active()) DICT.stop().catch(() => {});
   if (C && C.img) { try { URL.revokeObjectURL(C.img); } catch {} }
-  S.sheet = null; S.contact = null; S.qa = null; S.se = null; S.br = null; S.ce = null; S.cv = null; renderSheet(); renderFab();
+  S.sheet = null; S.contact = null; S.qa = null; S.vl = null; S.se = null; S.br = null; S.ce = null; S.cv = null; renderSheet(); renderFab();
 }
 function renderFab(){
   let f = $('#fab');
@@ -1835,10 +1852,11 @@ function renderSheet(){
   let w = $('#sheetWrap'); if (!w){ w = document.createElement('div'); w.id = 'sheetWrap'; document.body.append(w); }
   if (!S.sheet){ w.innerHTML = ''; return; }
   if (S.sheet === 'add') w.innerHTML = sheetShell('Add new', `<div class="menu">
+      <button data-act="voiceLog">${I.mic}<span><b>Log activity with AI</b><small>Talk or type what happened. AI files it on the right deal; you check it before it saves</small></span></button>
       <button data-act="scan">${I.camera}<span><b>Contact scanner</b><small>Photograph a business card</small></span></button>
       <button data-act="newContact">${I.person}<span><b>Contact</b><small>Type in a new prospect</small></span></button>
       <button data-caladd="">${I.calendar}<span><b>Meeting or call</b><small>On your Outlook calendar, with invites</small></span></button>
-      <button data-act="newActivity">${I.task}<span><b>Activity</b><small>Call, meeting, task or email</small></span></button></div>
+      <button data-act="newActivity">${I.task}<span><b>Activity</b><small>Fill in a call, meeting, task or email yourself</small></span></button></div>
       <div class="sh-f"><button class="btn wide" data-act="closeSheet">Cancel</button></div>`, 'menu-sheet');
   else if (S.sheet === 'more') w.innerHTML = sheetShell('More', `<div class="menu">${NAV.filter(n => !MOBILE_NAV.includes(n[0])).map(([id, l, ic]) => `<a href="#${id}" data-act="closeSheet">${I[ic]}<span><b>${l}</b></span></a>`).join('')}</div>`, 'menu-sheet');
   else if (S.sheet === 'contact') w.innerHTML = sheetShell(S.contact.step === 'scan' ? 'Contact scanner' : 'New contact', contactBody(), 'full');
@@ -1846,6 +1864,7 @@ function renderSheet(){
   else if (S.sheet === 'sparkBranches') w.innerHTML = sheetShell(companyGroups().display(S.br.key), branchesBody(), 'menu-sheet');
   else if (S.sheet === 'liUpload') w.innerHTML = sheetShell('LinkedIn connections', liUploadBody(), 'menu-sheet');
   else if (S.sheet === 'activity') w.innerHTML = sheetShell(S.qa.done ? 'Log activity' : 'New activity', activityBody(), 'full');
+  else if (S.sheet === 'vlog') w.innerHTML = sheetShell('Log activity with AI', vlBody(), 'full');
   else if (S.sheet === 'calEvent'){ const a = DB.acts.find(x => x.id === S.cv); w.innerHTML = sheetShell(a ? a.subject : 'Event', calEventBody(), 'menu-sheet'); }
   else if (S.sheet === 'calEdit') w.innerHTML = sheetShell(S.ce.id ? 'Edit event' : 'New event', calEditBody(), 'full');
   updateGate();
@@ -2049,14 +2068,281 @@ async function saveActivity(){
     else { try { await mcp.invalidate(SERVER, 'getActivities'); const p = await call('getActivities', {limit:500, done:false}, {fresh:true}); const byId = {}; DB.acts.forEach(a => byId[a.id] = a); (p.data || []).forEach(a => { if (!a.is_deleted) byId[a.id] = mapAct(a); }); DB.acts = Object.values(byId); renderView(); } catch {} }
   } catch (e) { Q.saving = false; Q.err = ['server_unavailable','upstream_error','cancelled'].includes(e && e.code) ? "Pipedrive didn't confirm. Check To-dos before trying again." : errMsg(e); renderSheet(); }
 }
+/* --- Log activity with AI: talk or type what happened; Claude picks the deal / project, contact, type, date and
+   follow-up; the user checks every field and nothing is written to Pipedrive until they tap Log. --- */
+const VL_TYPES = ['call','meeting','task','email','deadline','lunch'];
+const VL_STOP = new Set('the and for with that this from have about just they them their there what when will would call called talked spoke said says meeting meet met email emailed sent send back next week today tomorrow yesterday morning afternoon need needs want wants site yard supply company inc llc corp texas deal'.split(' '));
+function loadProjects(){
+  if (!DB.projP) DB.projP = (async () => {
+    try { const p = await pageAll('getProjects', {limit:500, status:'open'}, 3); DB.projects = p.filter(x => x && !x.is_deleted && x.status !== 'deleted').map(x => ({id:x.id, title:x.title || ('Project ' + x.id), deals:x.deal_ids || [], orgs:x.org_ids || []})); }
+    catch { DB.projects = []; DB.projP = null; }
+  })();
+  return DB.projP;
+}
+const projList = () => Array.isArray(DB.projects) ? DB.projects : [];
+const vlWords = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length >= 3 && !VL_STOP.has(w));
+function vlRank(text){
+  const words = new Set(vlWords(text));
+  return DB.deals.filter(d => d.status === 'open').map(d => {
+    const p = d.person && DB.persons[d.person];
+    let s = 0; new Set(vlWords([d.title, DB.orgs[d.org] || '', p ? p.name : ''].join(' '))).forEach(w => { if (words.has(w)) s += w.length > 4 ? 2 : 1; });
+    return {d, s};
+  }).sort((a, b) => b.s - a.s || a.d.title.localeCompare(b.d.title));
+}
+function dictLabel(){ return ({starting:'Starting…', listening:'Listening… tap to stop', finishing:'Finishing…'})[S.dictState] || 'Tap to talk'; }
+function paintDict(){
+  const b = $('#dictBtn'); if (!b) return; const st = S.dictState || 'idle';
+  if (b.classList.contains('vl-mic')){ b.classList.toggle('on', st !== 'idle'); b.setAttribute('aria-label', st === 'idle' ? 'Start talking' : 'Stop talking'); const l = $('#dictLbl'); if (l) l.textContent = dictLabel(); }
+  else b.innerHTML = I.mic + (st === 'idle' ? 'Dictate note' : st === 'starting' ? 'Starting…' : 'Stop dictation');
+}
+function vlRead(){
+  const V = S.vl; if (!V) return;
+  const v = id => { const el = $('#' + id); return el ? el.value : undefined; }, ck = id => { const el = $('#' + id); return el ? el.checked : undefined; };
+  const t = v('vl-text'); if (t !== undefined) V.text = t;
+  const P = V.prop; if (!P || V.step !== 'review') return;
+  P.dealId = v('vl-deal') ?? P.dealId; P.projectId = v('vl-proj') ?? P.projectId; P.personId = v('vl-person') ?? P.personId;
+  P.type = v('vl-type') ?? P.type; P.date = v('vl-date') ?? P.date; P.time = v('vl-time') ?? P.time; P.subject = v('vl-subj') ?? P.subject;
+  P.outcome = v('vl-outcome') ?? P.outcome; P.note = v('vl-note') ?? P.note;
+  P.done = ck('vl-done') ?? P.done; P.keepWords = ck('vl-keep') ?? P.keepWords; P.fu.on = ck('vl-fu') ?? P.fu.on;
+  P.fu.type = v('vl-ftype') ?? P.fu.type; P.fu.subject = v('vl-fsubj') ?? P.fu.subject; P.fu.date = v('vl-fdate') ?? P.fu.date; P.fu.time = v('vl-ftime') ?? P.fu.time;
+}
+function vlGate(){
+  const P = S.vl && S.vl.prop; if (!P) return '';
+  if (!P.dealId) return 'Choose the deal this belongs to, or pick "No deal".';
+  if (!String(P.subject || '').trim()) return 'Add a subject.';
+  if (!validDate(P.date)) return 'Pick a date.';
+  if (P.fu.on && !String(P.fu.subject || '').trim()) return 'Give the follow-up a subject, or untick it.';
+  if (P.fu.on && !validDate(P.fu.date)) return 'Pick a date for the follow-up.';
+  return '';
+}
+function vlGateUpdate(){
+  const V = S.vl; if (!V || V.step !== 'review') return;
+  const g = vlGate(), el = $('#vlGate'), b = $('#vlSaveBtn');
+  if (el) el.textContent = g; if (b) b.disabled = !!g || !!V.saving;
+}
+async function vlSort(){
+  const V = S.vl; if (!V || V.step === 'sorting') return;
+  if (DICT && DICT.active()){ try { await DICT.stop(); } catch {} }
+  if (S.vl !== V) return;
+  vlRead(); V.text = V.text.trim();
+  if (V.text.length < 8){ V.err = 'Say or type a little more about what happened.'; return renderSheet(); }
+  V.step = 'sorting'; V.err = null; V.prop = null; renderSheet();
+  const fail = msg => { if (S.vl !== V) return; V.step = 'capture'; V.err = msg; renderSheet(); };
+  const sample = await getSample();
+  if (!sample) return fail("AI sorting isn't available in this view. Use \"Fill in the form instead\"; your words go into the note.");
+  await Promise.race([loadProjects(), sleep(5000)]);
+  const ranked = vlRank(V.text), projs = projList(), now = new Date();
+  const line = d => { const p = d.person && DB.persons[d.person]; return `${d.id} | ${d.title} | ${DB.orgs[d.org] || '-'} | ${p ? p.name : '-'} | ${pipeName(d.pipe)} / ${d.stageName}`; };
+  const outcomes = Object.values(DB.outcomes);
+  const prompt = `You file a salesperson's spoken or typed activity log into Pipedrive for RAMPED Security, which sells electric security fences to equipment yards, supply branches, data centers and multi-site companies. Use only what the words say. Never invent names, dates, prices or details. The words may come from speech-to-text, so allow for misheard names and numbers.
+
+Today is ${now.toLocaleDateString('en-US', {weekday:'long'})}, ${toISO(0)}. The time now is ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} in the speaker's time zone. The speaker is ${DB.me.name || 'a RAMPED salesperson'}.
+
+WHAT THEY SAID:
+"""
+${V.text.slice(0, 6000)}
+"""
+
+OPEN DEALS (id | deal title | company | main contact | pipeline / stage), likeliest first:
+${ranked.slice(0, 450).map(x => line(x.d)).join('\n')}
+
+${projs.length ? `OPEN PROJECTS (id | title | linked deal ids):\n${projs.slice(0, 150).map(p => `${p.id} | ${p.title} | ${p.deals.join(', ') || '-'}`).join('\n')}` : 'OPEN PROJECTS: none.'}
+${outcomes.length ? `\nCALL OUTCOMES: ${outcomes.map(o => JSON.stringify(o)).join(', ')}` : ''}
+
+Reply with only JSON in this shape:
+{"type":"call|meeting|task|email|deadline|lunch",
+ "done":true when it already happened, false when it is something still to do,
+ "subject":"short subject, at most 80 characters, e.g. Call with Darren: Mount Houston pricing",
+ "date":"YYYY-MM-DD when it happened or is due",
+ "time":"HH:MM 24-hour in the speaker's time, or empty when no time was said",
+ "deal_id":<an id from OPEN DEALS, or null>,
+ "deal_confidence":"high|medium|low",
+ "deal_why":"the words that point to this deal, short",
+ "other_deal_ids":[up to 3 other ids that could also fit],
+ "project_id":<an id from OPEN PROJECTS, or null>,
+ "project_why":"short, or empty",
+ "contact_name":"the customer-side person named, or empty",
+ "outcome":"${outcomes.length ? 'one of CALL OUTCOMES exactly, or empty' : 'empty'}",
+ "note":"the activity note: what was discussed, learned and agreed, in plain sentences, keeping numbers and names as said, at most 700 characters",
+ "follow_up":{"type":"call|meeting|task|email","subject":"short","date":"YYYY-MM-DD","time":"HH:MM or empty"} or null,
+ "check":["anything unclear the salesperson should check before saving, short"]}
+Rules: choose a deal only when the company, branch, site, city, store number or contact clearly matches one. When several branches or deals of the same company could fit and the words don't say which, use medium or low confidence and list the others in other_deal_ids. When nothing matches, deal_id is null and confidence low. Something that already happened ("just talked to", "met with", "called", "sent") is done:true, dated today unless another day is said. A plan with no past event is done:false. When they did something and also named a next step, log what happened and put the next step in follow_up. Turn "Tuesday", "next week" and similar into a real date after today. Pick a project only when the words or the chosen deal clearly point to it.`;
+  let r;
+  try { r = await sample.json(prompt, {modelTier:'default', cache:false}); }
+  catch (e){
+    const c = e && e.code;
+    return fail(c === 'rate_limited' ? 'Too many AI requests right now. Try again in a minute, or fill in the form.' : ['not_granted','sampling_disabled'].includes(c) ? 'AI is turned off for this page. Use "Fill in the form instead".' : "The AI couldn't sort that. Try again, or fill in the form.");
+  }
+  if (S.vl !== V) return;
+  V.prop = vlProp(r, ranked); V.people = []; V.step = 'review'; renderSheet();
+  vlLoadPeople();
+}
+function vlProp(r, ranked){
+  r = r && typeof r === 'object' ? r : {};
+  const okDeal = id => { const d = DB.deal[+id]; return d && d.status === 'open' ? d.id : null; };
+  const aiDeal = okDeal(r.deal_id);
+  const conf = ['high','medium','low'].includes(r.deal_confidence) ? r.deal_confidence : aiDeal ? 'medium' : 'low';
+  const alts = [...new Set([...(Array.isArray(r.other_deal_ids) ? r.other_deal_ids : []).map(okDeal), ...ranked.filter(x => x.s > 1).slice(0, 3).map(x => x.d.id)])].filter(id => id && id !== aiDeal).slice(0, 4);
+  const type = VL_TYPES.includes(r.type) ? r.type : 'call';
+  const date = validDate(String(r.date || '').slice(0, 10)) ? String(r.date).slice(0, 10) : toISO(0);
+  const hhmm = v => /^\d{2}:\d{2}$/.test(String(v || '')) ? String(v) : '';
+  const pj = projList().find(p => p.id === +r.project_id);
+  const oc = Object.entries(DB.outcomes).find(([, l]) => sameVal(l, r.outcome));
+  const f = r.follow_up && typeof r.follow_up === 'object' ? r.follow_up : null;
+  const fdate = f && validDate(String(f.date || '').slice(0, 10)) ? String(f.date).slice(0, 10) : '';
+  const P = {type, done:r.done !== false, subject:clip(String(r.subject || '').trim(), 100), date, time:hhmm(r.time),
+    aiDeal, conf, why:clip(String(r.deal_why || '').trim(), 220), alts, dealId: aiDeal && conf !== 'low' ? String(aiDeal) : '',
+    projectId: pj ? String(pj.id) : '', projWhy: pj ? clip(String(r.project_why || '').trim(), 160) : '', aiProject: pj ? pj.id : null,
+    contactName:clip(String(r.contact_name || '').trim(), 80), personId:'', personTouched:false, personMiss:false,
+    outcome: oc ? oc[0] : '', note:clip(String(r.note || '').trim(), 1500), keepWords:true,
+    fu:{on:!!(f && String(f.subject || '').trim() && fdate), type: f && ['call','meeting','task','email'].includes(f.type) ? f.type : 'call', subject: f ? clip(String(f.subject || '').trim(), 100) : '', date: fdate || toISO(nextBizDay(2)), time: f ? hhmm(f.time) : ''},
+    check:(Array.isArray(r.check) ? r.check : []).map(x => clip(String(x || '').trim(), 160)).filter(Boolean).slice(0, 4)};
+  if (!P.subject) P.subject = `${TYPEL[type]}${P.contactName ? ' with ' + P.contactName : ''}`;
+  vlAutoProject(P);
+  return P;
+}
+function vlAutoProject(P){
+  if (P.aiProject && String(P.projectId) === String(P.aiProject)) return;
+  const linked = P.dealId && P.dealId !== 'none' ? projList().filter(p => p.deals.includes(+P.dealId)) : [];
+  if (linked.length === 1){ P.projectId = String(linked[0].id); P.projWhy = 'Linked to this deal in Pipedrive.'; }
+  else if (!P.aiProject){ P.projectId = ''; P.projWhy = ''; }
+}
+function vlSetDeal(v){
+  const V = S.vl; if (!V || !V.prop) return; const P = V.prop;
+  P.dealId = String(v || ''); P.personTouched = false; P.aiProject = P.aiProject && String(P.projectId) === String(P.aiProject) ? P.aiProject : null;
+  vlAutoProject(P); renderSheet(); vlLoadPeople();
+}
+function vlPickPerson(){
+  const V = S.vl, P = V && V.prop; if (!P || P.personTouched) return;
+  const d = DB.deal[+P.dealId];
+  if (P.contactName){
+    const want = normName(P.contactName);
+    const hit = want.length && V.people.find(p => { const n = normName(p.name); return n.length && n[0] === want[0] && (want.length < 2 || n.length < 2 || n[n.length - 1] === want[want.length - 1]); });
+    P.personId = hit ? String(hit.id) : ''; P.personMiss = !hit && !V.peopleLoading;
+  } else { P.personId = d && d.person ? String(d.person) : ''; P.personMiss = false; }
+}
+async function vlLoadPeople(){
+  const V = S.vl; if (!V || !V.prop) return; const P = V.prop, d = DB.deal[+P.dealId];
+  const key = d ? d.id : null; V.peopleFor = key;
+  if (!d){ V.people = []; V.peopleLoading = false; if (!P.personTouched) P.personId = ''; P.personMiss = false; return renderSheet(); }
+  const map = new Map(), add = p => { if (p && p.id && p.name && !p.is_deleted && !map.has(p.id)) map.set(p.id, {id:p.id, name:p.name}); };
+  const collect = () => { add(d.person && DB.persons[d.person]); (Array.isArray(DB.dealPersons[d.id]) ? DB.dealPersons[d.id] : []).forEach(add); ((DB.orgPeople || {})[d.org] || []).forEach(add); V.people = [...map.values()]; };
+  collect(); V.peopleLoading = true; vlPickPerson(); vlRead(); renderSheet();
+  try {
+    DB.orgPeople = DB.orgPeople || {};
+    const jobs = [];
+    if (d.org && !DB.orgPeople[d.org]) jobs.push(call('getPersons', {org_id:d.org, limit:100}).then(p => { DB.orgPeople[d.org] = p.data || []; }));
+    if (!Array.isArray(DB.dealPersons[d.id])) jobs.push(call('getPersons', {deal_id:d.id, limit:50}).then(p => { DB.dealPersons[d.id] = p.data || []; (p.data || []).forEach(x => { if (!DB.persons[x.id]) DB.persons[x.id] = x; }); }));
+    await Promise.all(jobs);
+  } catch {}
+  if (S.vl !== V || V.peopleFor !== key) return;
+  collect(); V.peopleLoading = false; vlRead(); vlPickPerson(); renderSheet();
+}
+function vlBody(){
+  const V = S.vl;
+  if (V.step !== 'review'){
+    const can = DICT && !DICT_OFF, on = can && S.dictState && S.dictState !== 'idle', busy = V.step === 'sorting';
+    return `<div class="sh-b">
+      <p class="muted" style="margin:0">Say what happened: who you talked to, the company or site, what you discussed and any next step. AI picks the deal${projList().length ? ' or project' : ''}, the contact and the details. You check everything before it's saved.</p>
+      ${can ? `<div class="vl-cap"><button type="button" class="vl-mic${on ? ' on' : ''}" id="dictBtn" data-act="dictate" aria-label="${on ? 'Stop talking' : 'Start talking'}" ${busy ? 'disabled' : ''}>${I.mic}</button><span id="dictLbl" class="vl-lbl">${dictLabel()}</span><span id="dictPartial" class="faint sm1"></span></div>`
+        : `<p class="faint sm1" style="margin:0">On a phone, tap the microphone on your keyboard and talk. Voice capture inside the page works in Chrome on a computer and in the Claude desktop app.</p>`}
+      <div class="form"><label class="full">What happened<textarea id="vl-text" rows="7" ${busy ? 'readonly' : ''} placeholder="e.g. Just got off the phone with Darren at ABC Mount Houston. They had another break-in last week. He wants pricing for the back lot by Friday. Call him Tuesday to set up a site walk.">${esc(V.text)}</textarea></label>
+      ${V.err ? `<div class="err">${esc(V.err)}</div>` : ''}</div></div>
+      <div class="sh-f"><button class="btn primary wide" data-act="vlSort" ${busy ? 'disabled' : ''}>${busy ? 'Sorting it out…' : I.spark + 'Sort with AI'}</button>
+        <button class="linkbtn" style="align-self:center;padding:6px" data-act="vlForm">Fill in the form instead</button></div>`;
+  }
+  const P = V.prop, ai = P.aiDeal && DB.deal[P.aiDeal];
+  const openDeals = DB.deals.filter(x => x.status === 'open').sort((a, b) => a.title.localeCompare(b.title));
+  const chips = [P.aiDeal, ...P.alts].filter((id, i, a) => id && a.indexOf(id) === i && String(id) !== String(P.dealId) && DB.deal[id]);
+  const confTxt = {high:['good', 'AI is sure'], medium:['warn', 'AI is fairly sure'], low:['bad', 'AI is unsure']}[P.conf];
+  const aiSel = ai && String(P.dealId) === String(ai.id);
+  const why = !ai ? `<span class="pill bad">No match</span> AI couldn't tell which deal this is. Pick one, or choose "No deal".`
+    : aiSel ? `<span class="pill ${confTxt[0]}">${confTxt[1]}</span>${P.why ? ' ' + esc(P.why) : ''}`
+    : P.conf === 'low' && !P.dealId ? `<span class="pill bad">AI is unsure</span> Best guess: <b>${esc(ai.title)}</b>${P.why ? ' (' + esc(P.why) + ')' : ''}. It isn't selected because the match is weak.`
+    : `You changed the deal. AI's pick was <b>${esc(ai.title)}</b>.`;
+  const opt = (v, l, cur) => `<option value="${esc(String(v))}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(l)}</option>`;
+  const d = DB.deal[+P.dealId];
+  const projs = projList();
+  const gate = vlGate();
+  return `<div class="sh-b">
+    <div class="vl-heard"><span class="eyebrow">What you said</span><p>${esc(clip(V.text, 900))}</p><button class="linkbtn" data-act="vlBack">${I.pencil}Edit and sort again</button></div>
+    <div class="form sect vl-form"><h3 class="full">${I.spark}Where it goes <span class="sub">check this</span></h3>
+      <label class="full">Deal *<select id="vl-deal">${opt('', 'Choose a deal…', P.dealId)}${opt('none', 'No deal', P.dealId)}${openDeals.map(o => opt(o.id, o.title + (o.id === P.aiDeal ? '  ·  AI pick' : ''), P.dealId)).join('')}</select></label>
+      <div class="full vl-why">${why}</div>
+      ${chips.length ? `<div class="full"><div class="vl-sub" style="margin:0 0 6px">${!P.dealId ? 'Pick one' : aiSel || !ai ? 'Could also be' : 'Switch to'}</div><div class="chipsrow">${chips.map(id => `<button type="button" class="chip" data-vldeal="${id}">${esc(DB.deal[id].title)}</button>`).join('')}</div></div>` : ''}
+      ${projs.length ? `<label class="full">Project<select id="vl-proj">${opt('', 'None', P.projectId)}${projs.map(p => opt(p.id, p.title, P.projectId)).join('')}</select>${P.projectId && P.projWhy ? `<span class="vl-why">${esc(P.projWhy)}</span>` : ''}</label>` : ''}
+      <label class="full">Contact<select id="vl-person" ${!d ? 'disabled' : ''}>${opt('', d ? 'None' : 'Pick a deal first', P.personId)}${V.people.map(p => opt(p.id, p.name, P.personId)).join('')}</select>
+        ${V.peopleLoading ? '<span class="vl-why">Loading contacts at this company…</span>' : P.personMiss && P.contactName ? `<span class="vl-why">"${esc(P.contactName)}" isn't a contact at this company in Pipedrive yet. Pick someone, leave it at None, or add them with + Contact afterwards.</span>` : ''}</label>
+    </div>
+    <div class="form sect vl-form"><h3 class="full">Activity</h3>
+      <label>Type<select id="vl-type">${VL_TYPES.map(t => opt(t, TYPEL[t], P.type)).join('')}</select></label>
+      <label>Date<input id="vl-date" type="date" value="${esc(P.date)}"></label>
+      <label class="full">Subject *<input id="vl-subj" value="${esc(P.subject)}" maxlength="150"></label>
+      <label>Time (optional)<input id="vl-time" type="time" value="${esc(P.time)}"></label>
+      <label class="chk2" style="align-self:end;padding-bottom:8px"><input type="checkbox" id="vl-done" ${P.done ? 'checked' : ''}> Already happened</label>
+      ${P.type === 'call' && P.done && Object.keys(DB.outcomes).length ? `<label class="full">Call outcome<select id="vl-outcome">${opt('', 'Not set', P.outcome)}${Object.entries(DB.outcomes).map(([id, l]) => opt(id, l, P.outcome)).join('')}</select></label>` : ''}
+      <label class="full">Note<textarea id="vl-note" rows="5">${esc(P.note)}</textarea></label>
+      <label class="full chk2"><input type="checkbox" id="vl-keep" ${P.keepWords ? 'checked' : ''}> Add my original words under the note</label>
+    </div>
+    <div class="form sect vl-form">
+      <label class="full chk2"><input type="checkbox" id="vl-fu" ${P.fu.on ? 'checked' : ''}> Also schedule a follow-up${!P.fu.on && P.fu.subject ? ': ' + esc(P.fu.subject) : ''}</label>
+      ${P.fu.on ? `<label>Type<select id="vl-ftype">${['call','meeting','task','email'].map(t => opt(t, TYPEL[t], P.fu.type)).join('')}</select></label>
+        <label>Date<input id="vl-fdate" type="date" value="${esc(P.fu.date)}"></label>
+        <label class="full">Subject<input id="vl-fsubj" value="${esc(P.fu.subject)}" maxlength="150" placeholder="e.g. Call Darren to book the site walk"></label>
+        <label>Time (optional)<input id="vl-ftime" type="time" value="${esc(P.fu.time)}"></label>` : ''}
+    </div>
+    ${P.check.length ? `<div class="dupwarn">${I.warn}<div><b>Check before saving</b>${P.check.map(c => `<span>${esc(c)}</span>`).join('')}</div></div>` : ''}
+    ${V.err ? `<div class="secterr">${esc(V.err)}</div>` : ''}
+  </div>
+  <div class="sh-f"><span id="vlGate" class="faint sm1" style="text-align:center">${esc(gate)}</span>
+    <button class="btn primary wide" id="vlSaveBtn" data-act="vlSave" ${gate || V.saving ? 'disabled' : ''}>${V.saving ? 'Saving…' : V.mainId ? 'Add the follow-up' : 'Looks right · Log in Pipedrive'}</button></div>`;
+}
+function vlRecord(inp, res, d, pid, oid){
+  if (!(res && res.data && res.data.id)) return;
+  const a = mapAct({...inp, done:!!inp.done, marked_as_done_time: inp.done ? new Date().toISOString() : null, ...res.data, deal_id:res.data.deal_id ?? (d ? d.id : null), org_id:res.data.org_id ?? oid, person_id:res.data.person_id ?? pid, participants:res.data.participants || (pid ? [{person_id:pid, primary:true}] : [])});
+  DB.acts = DB.acts.filter(x => x.id !== a.id).concat(a); if (d) derive(d);
+}
+async function vlSave(){
+  const V = S.vl; if (!V || V.saving || !V.prop) return;
+  vlRead(); const P = V.prop; P.subject = String(P.subject || '').trim(); P.note = String(P.note || '').trim();
+  const g = vlGate(); if (g){ V.err = g; return renderSheet(); }
+  V.saving = true; V.err = null; renderSheet();
+  const d = P.dealId && P.dealId !== 'none' ? DB.deal[+P.dealId] : null;
+  const pid = d && P.personId ? +P.personId : null, oid = d && d.org ? d.org : null, proj = P.projectId ? +P.projectId : null;
+  const link = {...(d ? {deal_id:d.id} : {}), ...(proj ? {project_id:proj} : {}), ...(pid ? {participants:[{person_id:pid, primary:true}]} : {}), ...(oid ? {org_id:oid} : {})};
+  const words = P.keepWords ? `${P.note ? '<br><br>' : ''}<i>Logged with AI from: "${esc(clip(V.text, 1500)).replace(/\n/g, ' ')}"</i>` : '';
+  const note = esc(P.note).replace(/\n/g, '<br>') + words;
+  try {
+    if (!V.mainId){
+      const inp = {type:P.type, subject:P.subject, due_date:P.date, owner_id:DB.me.id, ...(P.time ? toUTC(P.date, P.time) : {}), ...(note ? {note} : {}), ...(P.done ? {done:true} : {}), ...(P.done && P.type === 'call' && P.outcome ? {outcome:+P.outcome} : {}), ...link};
+      const res = await call('addActivity', inp, {write:true});
+      V.mainId = (res && res.data && res.data.id) || -1; vlRecord(inp, res, d, pid, oid);
+    }
+    if (P.fu.on && !V.fuId){
+      const f = P.fu, fin = {type:f.type, subject:String(f.subject).trim(), due_date:f.date, owner_id:DB.me.id, ...(f.time ? toUTC(f.date, f.time) : {}), ...link};
+      const r2 = await call('addActivity', fin, {write:true});
+      V.fuId = (r2 && r2.data && r2.data.id) || -1; vlRecord(fin, r2, d, pid, oid);
+    }
+    toast(`${P.done ? 'Logged' : 'Added'} in Pipedrive${d ? ' on ' + clip(d.title, 40) : ''}${V.fuId ? ', with a follow-up' : ''}`);
+    closeSheet(true);
+    if (d && S.view !== 'spark' && S.view !== 'today') refreshDeal(d.id); else renderView();
+  } catch (e) {
+    V.saving = false;
+    const amb = ['server_unavailable','upstream_error','cancelled'].includes(e && e.code);
+    V.err = (V.mainId ? 'The activity was logged, but the follow-up was not. ' : '') + (amb ? "Pipedrive didn't confirm. Check To-dos before trying again." : errMsg(e));
+    renderSheet();
+  }
+}
 function initDictation(){
   if (!window.claude || !window.claude.use) return;
   window.claude.use('dictation').then(d => {
     DICT = d; if (!d) return;
-    d.onFinal(({text}) => { const ta = $('#c-note'); if (!ta || !S.contact) return; ta.value = ta.value ? ta.value + text : text.trimStart(); S.contact.note = ta.value; updateGate(); const pp = $('#dictPartial'); if (pp) pp.textContent = ''; });
+    d.onFinal(({text}) => { const ta = $('#c-note') || $('#vl-text'); if (!ta) return; ta.value = ta.value ? ta.value + text : text.trimStart();
+      if (ta.id === 'c-note' && S.contact){ S.contact.note = ta.value; updateGate(); } else if (ta.id === 'vl-text' && S.vl) S.vl.text = ta.value;
+      const pp = $('#dictPartial'); if (pp) pp.textContent = ''; });
     d.onPartial(({text}) => { const pp = $('#dictPartial'); if (pp) pp.textContent = text; });
-    d.onState(({state, reason}) => { S.dictState = state; const b = $('#dictBtn'); if (b) b.innerHTML = I.mic + (state === 'idle' ? 'Dictate note' : state === 'starting' ? 'Starting…' : 'Stop dictation');
-      if (state === 'idle' && (reason === 'unavailable' || reason === 'not_granted')){ DICT_OFF = true; if (S.sheet === 'contact'){ S.contact.note = ($('#c-note') || {}).value || S.contact.note; renderSheet(); } }
+    d.onState(({state, reason}) => { S.dictState = state; paintDict();
+      if (state === 'idle' && (reason === 'unavailable' || reason === 'not_granted')){ DICT_OFF = true; if (S.sheet === 'contact'){ S.contact.note = ($('#c-note') || {}).value || S.contact.note; renderSheet(); } else if (S.sheet === 'vlog'){ vlRead(); renderSheet(); } }
       else if (state === 'idle' && (reason === 'rate_limited' || reason === 'upstream_error')) toast('Dictation stopped. Try again, or use the keyboard microphone.'); });
   }).catch(() => {});
 }
@@ -2865,7 +3151,13 @@ document.addEventListener('click', e => {
   if (ds.act === 'newActivity'){ openSheet('activity'); return; }
   if (ds.act === 'saveContact'){ saveContact(); return; }
   if (ds.act === 'saveActivity'){ saveActivity(); return; }
-  if (ds.act === 'dictate'){ if (!DICT) return; if (DICT.active()) DICT.stop().catch(() => {}); else DICT.start().catch(err => { if (err && (err.code === 'not_granted' || err.code === 'unavailable')){ DICT_OFF = true; if (S.contact) S.contact.note = ($('#c-note') || {}).value || S.contact.note; renderSheet(); } else if (err && err.code !== 'stopped' && err.code !== 'dismissed') toast('Dictation could not start. Use the keyboard microphone instead.'); }); return; }
+  if (ds.act === 'voiceLog'){ openSheet('vlog'); return; }
+  if (ds.act === 'vlSort'){ vlSort(); return; }
+  if (ds.act === 'vlBack'){ if (S.vl){ vlRead(); S.vl.step = 'capture'; S.vl.err = null; renderSheet(); } return; }
+  if (ds.act === 'vlForm'){ const t = S.vl ? (vlRead(), S.vl.text.trim()) : ''; if (DICT && DICT.active()) DICT.stop().catch(() => {}); S.vl = null; openSheet('activity', {done:true, note:t}); return; }
+  if (ds.act === 'vlSave'){ vlSave(); return; }
+  if (ds.vldeal && S.vl && S.vl.prop){ vlRead(); vlSetDeal(ds.vldeal); return; }
+  if (ds.act === 'dictate'){ if (!DICT) return; if (DICT.active()) DICT.stop().catch(() => {}); else DICT.start().catch(err => { if (err && (err.code === 'not_granted' || err.code === 'unavailable')){ DICT_OFF = true; if (S.contact) S.contact.note = ($('#c-note') || {}).value || S.contact.note; if (S.vl) vlRead(); renderSheet(); } else if (err && err.code !== 'stopped' && err.code !== 'dismissed') toast('Dictation could not start. Use the keyboard microphone instead.'); }); return; }
   if (ds.notechip){ const ta = $('#c-note'); if (ta){ ta.value = (ta.value && !ta.value.endsWith('\n') ? ta.value + '\n' : ta.value) + ds.notechip; S.contact.note = ta.value; ta.focus(); updateGate(); } return; }
   if (ds.gotodo){ S.todoTab = ds.gotodo; if (location.hash === '#todos') renderView(); return; }
   if (ds.sparkedit){ openSparkEdit(ds.sparkedit, ds.key); return; }
@@ -2904,6 +3196,9 @@ document.addEventListener('change', e => {
   else if (t.id === 'sparkPipe'){ S.sparkPipe = t.value; renderSpark(); }
   else if (t.id === 'sparkSort'){ S.sparkSort = t.value; renderSpark(); }
   else if ((t.id === 'q-type' || t.id === 'q-done') && S.qa){ readQA(); renderSheet(); }
+  else if (t.id === 'vl-deal' && S.vl && S.vl.prop){ vlRead(); vlSetDeal(t.value); }
+  else if (t.id === 'vl-person' && S.vl && S.vl.prop){ vlRead(); S.vl.prop.personTouched = true; S.vl.prop.personMiss = false; renderSheet(); }
+  else if (['vl-type','vl-done','vl-fu'].includes(t.id) && S.vl && S.vl.prop){ vlRead(); renderSheet(); }
   else if (t.id === 'cardCam' || t.id === 'cardPick'){ if (t.files && t.files[0]) scanCard(t.files[0]); }
   else if (t.id === 'c-deal' && S.contact){ S.contact.dealId = t.value; }
   else if (t.id === 'c-org' && S.contact){ S.contact.orgTouched = true; S.contact.org = t.value === 'new' ? {mode:'new'} : t.value === 'none' ? {mode:'none'} : {mode:'existing', id:+t.value}; }
@@ -2918,6 +3213,7 @@ document.addEventListener('input', e => {
   if (t.dataset && t.dataset.cf && S.contact){ S.contact.f[t.dataset.cf] = t.value; if (['email','phone','company'].includes(t.dataset.cf)) scheduleChecks(); updateGate(); return; }
   if (t.id === 'se-filter'){ const q = t.value.trim().toLowerCase(); document.querySelectorAll('#champList [data-ftext]').forEach(l => { l.hidden = !!q && !l.dataset.ftext.includes(q) && !l.querySelector('input').checked; }); return; }
   if (t.id === 'c-note' && S.contact){ S.contact.note = t.value; updateGate(); return; }
+  if (t.id && t.id.startsWith('vl-') && S.vl){ vlRead(); vlGateUpdate(); return; }
   if (e.target.id === 'q'){ S.q = e.target.value; if (S.page === 'ready' && (S.view === 'pipeline' || S.view === 'activity' || S.view === 'spark' || S.view === 'calendar')) renderView(); } });
 document.addEventListener('keydown', e => {
   if (e.target.id === 'q' && e.key === 'Enter' && S.view !== 'pipeline'){ location.hash = 'pipeline'; }

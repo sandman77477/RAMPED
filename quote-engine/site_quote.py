@@ -208,7 +208,15 @@ def situs_matches(attrs, p):
     num = str(clean(attrs.get("SITUS_NUM")) or "").upper()
     st = (clean(attrs.get("SITUS_ST_1")) or clean(attrs.get("SITUS_STRE")) or "").upper()
     core = street_core(p["street"])
-    return num == p["number"] and bool(core) and (core in st or st in core)
+    if num == p["number"] and bool(core) and (core in st or st in core):
+        return True
+    # Many appraisal districts leave SITUS_NUM / SITUS_ST_1 blank and only fill the one-line SITUS_ADDR
+    # ("205 RABBIT HILL RD, GEORGETOWN, TX 78626"), so also accept it when it starts with the same street
+    # number and contains the same street name (spaces and hyphens ignored: "BEARCAT" = "Bear Cat").
+    addr = str(clean(attrs.get("SITUS_ADDR")) or "").upper()
+    toks = re.findall(r"[A-Z0-9]+", addr)
+    squash = lambda s: re.sub(r"[^A-Z0-9]", "", s.upper())
+    return bool(core) and bool(toks) and toks[0] == p["number"].upper() and squash(core) in squash(" ".join(toks[1:]))
 
 
 def quote(address, rate=RATE_PER_FT):

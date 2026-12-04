@@ -49,6 +49,9 @@ Quote formula: **exterior property-line length of the site's parcel (feet) × $9
      a note *other than a `[RAMPED auto-quote]` note* matches the whole-word rule above.
    - `searchDeals` for `RAMPED auto-quote` (`fields: ["notes"]`): every deal with a note containing
      `[RAMPED auto-quote]` goes in `auto_ids` (skipped itself; does not hold back its company).
+     Search results show only some of a deal's notes (on Dec 4, 22 of 176 marked deals had no marker in the
+     snippet), so also add every deal id from earlier runs' write logs, and before any write in steps 8-9 call
+     `getNotes` for that deal and skip it if any note contains `[RAMPED auto-quote]` or a quote word.
    - For deals that would otherwise be quoted and have `email_messages_count > 0`: `getDealMailMessages`
      (no body); add the deal if any subject matches the words above.
 5. `python3 quote-engine/plan_quotes.py deals.json orgs.json linked.json plan.json --persons persons.json --pipelines pipelines.json --stages stages.json`

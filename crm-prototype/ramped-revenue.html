@@ -577,6 +577,66 @@ input.round:checked{background:var(--lime);border-color:var(--fg)}
 .sc.champ{min-width:180px}
 .spark .name > .linkbtn,.scard .name > .linkbtn{display:block;margin-top:3px}
 .brlist{display:flex;flex-direction:column}
+/* ---------- accounts ---------- */
+.acct-kpis{margin-bottom:2px}
+.acards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.acard{display:flex;flex-direction:column;gap:7px;padding:14px 16px;text-align:left;cursor:pointer;min-width:0}
+.acard:hover{border-color:var(--accent)}
+.acard .ah{display:flex;flex-direction:column;gap:2px;min-width:0}
+.acard .ah b{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acard .ah span,.acard .as{font-size:12.5px;color:var(--muted)}
+.acard .as b{color:var(--fg)}
+.acard .av{font-family:var(--f-display);font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;display:flex;align-items:baseline;gap:6px}
+.acard .av small{font-family:inherit;font-size:12px;font-weight:600;color:var(--muted)}
+.warnt{color:var(--warn)}
+.abar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--neutral-soft);min-width:60px}
+.abar i{display:block;height:100%}
+.abar i.w,.atrack i.w{background:var(--good)} .abar i.o,.atrack i.o{background:var(--accent)} .abar i.l,.atrack i.l{background:var(--bad);opacity:.55} .atrack i.n{background:var(--faint);opacity:.6}
+.ahead{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;padding:14px 16px;flex-wrap:wrap}
+.ahead .name{display:flex;flex-direction:column;gap:2px}
+.ahead .ahname{font-family:var(--f-display);font-size:22px;font-weight:800;line-height:1.15}
+.ahacts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ahacts .sel{max-width:260px;min-width:0}
+.astages{display:flex;flex-direction:column;gap:2px}
+.astage{display:grid;grid-template-columns:minmax(120px,190px) 1fr 34px 64px;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;text-align:left;width:100%}
+.astage:hover{background:var(--surface-2)} .astage.on{background:var(--accent-soft)}
+.astage .al{font-size:13px;font-weight:600;display:flex;flex-direction:column;min-width:0}
+.astage .al small{font-size:11px;color:var(--muted);font-weight:500}
+.atrack{height:10px;background:var(--neutral-soft);border-radius:99px;overflow:hidden}
+.atrack i{display:block;height:100%;border-radius:99px;min-width:4px}
+.astage .an{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.astage .aval{font-size:12px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.adists{display:flex;flex-direction:column;gap:10px}
+.adist{overflow:hidden}
+.adist summary{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(80px,160px) 16px;align-items:center;gap:14px;padding:12px 16px;cursor:pointer;list-style:none}
+.adist summary::-webkit-details-marker{display:none}
+.adist summary .name{display:flex;flex-direction:column;gap:2px}
+.adist summary .name b{font-size:15px}
+.adist .dv{display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums}
+.adist .dv b{font-size:17px} .adist .dv small{font-size:11.5px;color:var(--muted)}
+.adist .chev{width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-top:-4px;transition:transform .15s}
+.adist[open] .chev{transform:rotate(225deg);margin-top:4px}
+.arows{border-top:1px solid var(--line)}
+.arow{display:grid;grid-template-columns:minmax(170px,2fr) minmax(110px,1.1fr) 76px minmax(140px,1.5fr) minmax(100px,1fr) 86px 150px;gap:12px;align-items:center;padding:9px 16px;border-top:1px solid var(--line-2);font-size:13px}
+.arow:first-child{border-top:0}
+.arow[data-open]{cursor:pointer} .arow[data-open]:hover{background:var(--surface-2)}
+.arow.ahd{font-size:12px;font-weight:600;color:var(--muted);background:var(--surface-2);padding-top:7px;padding-bottom:7px}
+.arow .name b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arow .name span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arow .num{font-weight:600;font-variant-numeric:tabular-nums}
+.arow .amove{width:100%;font-size:12.5px;padding:5px 8px}
+.adist-f{padding:8px 16px 12px;border-top:1px solid var(--line-2)}
+.adist-f .linkbtn{display:inline-flex;align-items:center;gap:5px;font-size:13px}
+.adist-f .linkbtn svg{width:14px;height:14px}
+@media (max-width:900px){
+  .arow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n v" "s q" "x x" "c m";row-gap:6px}
+  .arow.ahd{display:none}
+  .arow .an1{grid-area:n} .arow .an2{grid-area:s} .arow .an3{grid-area:v;text-align:right} .arow .an4{grid-area:x} .arow .an5{grid-area:c;align-self:center} .arow .an6{grid-area:q;text-align:right} .arow .an7{grid-area:m;width:150px}
+  .adist summary{grid-template-columns:minmax(0,1fr) auto 16px} .adist summary .abar{grid-column:1/-1;grid-row:2}
+  .astage{grid-template-columns:minmax(96px,130px) 1fr 28px 56px;gap:8px}
+  .ahead{align-items:stretch} .ahacts{width:100%} .ahacts .sel{max-width:none;flex:1 1 100%;width:100%}
+}
+@media (max-width:760px){.acct-kpis{grid-template-columns:1fr 1fr;gap:8px}.acct-kpis .kpi{padding:10px 12px;gap:4px}.acct-kpis .kpi .v{font-size:22px}.acards{grid-template-columns:1fr}}
 .brow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line-2)}
 #se-filter{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;color:var(--fg)}
 #champList{max-height:46vh;overflow:auto}
@@ -757,6 +817,7 @@ const I = {
   person:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
   mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" width="16" height="16"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
   more:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>',
+  org:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V5.5L12 3v18M12 21V9l7 2.5V21"/><path d="M8.5 8v.01M8.5 11.5v.01M8.5 15v.01M15.5 14v.01M15.5 17.5v.01"/></svg>',
   bolt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
   check2:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
   dash2:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 12h10"/></svg>',
@@ -848,7 +909,7 @@ async function loadAll(fresh){
     inChunks(orgIds, 100, ids => call('getOrganizations', {ids, limit:100}, {fresh}).then(p => p.data || [])),
     inChunks(perIds, 100, ids => call('getPersons', {ids, limit:100}, {fresh}).then(p => p.data || [])),
   ]);
-  DB.orgs = {}; orgs.forEach(o => DB.orgs[o.id] = o.name);
+  DB.orgs = {}; DB.orgAddr = {}; orgs.forEach(o => { DB.orgs[o.id] = o.name; if (o.address) DB.orgAddr[o.id] = o.address; });
   DB.persons = {}; pers.forEach(p => DB.persons[p.id] = p);
   progress(.65, 'Loading activities…');
   const [openActs, recentActs] = await Promise.all([
@@ -1023,9 +1084,9 @@ const pipeName = id => (DB.pipes.find(p => p.id === id) || {}).name || 'Pipeline
 const dealLink = id => DB.domain ? `https://${DB.domain}.pipedrive.com/deal/${encodeURIComponent(id)}` : null;
 
 /* ---------- shell ---------- */
-const NAV = [['today','Today','home'],['calendar','Calendar','calendar'],['pipeline','Deals','pipeline'],['spark','Spark','bolt'],['inbox','Inbox','email'],['todos','To-dos','todos'],['forecast','Forecast','forecast'],['dashboards','Dashboards','dash'],['activity','Activity','calls'],['team','Team','team']];
+const NAV = [['today','Today','home'],['calendar','Calendar','calendar'],['pipeline','Deals','pipeline'],['spark','Spark','bolt'],['accounts','Accounts','org'],['inbox','Inbox','email'],['todos','To-dos','todos'],['forecast','Forecast','forecast'],['dashboards','Dashboards','dash'],['activity','Activity','calls'],['team','Team','team']];
 const MOBILE_NAV = ['today','calendar','pipeline','spark','inbox'];
-const TITLES = {today:['Focus','Today'], calendar:['Focus','Calendar'], spark:['Engage','Spark'], pipeline:['Deals','Pipeline'], forecast:['Deals','Forecast'], dashboards:['Deals','Dashboards'], inbox:['Engage','Inbox'], activity:['Engage','Activity'], todos:['Engage','To-dos'], team:['Engage','Team']};
+const TITLES = {today:['Focus','Today'], calendar:['Focus','Calendar'], spark:['Engage','Spark'], accounts:['Deals','Accounts'], pipeline:['Deals','Pipeline'], forecast:['Deals','Forecast'], dashboards:['Deals','Dashboards'], inbox:['Engage','Inbox'], activity:['Engage','Activity'], todos:['Engage','To-dos'], team:['Engage','Team']};
 function renderRail(){ const m = isMobile(); $('#rail').innerHTML = `<div class="logo">${I.logo}</div>` + NAV.filter(n => !m || MOBILE_NAV.includes(n[0])).map(([id, l, ic]) => `<a href="#${id}" ${S.view === id ? 'aria-current="page"' : ''}>${I[ic]}<span>${l}</span></a>`).join('') + (m ? `<a href="#more" data-act="more" ${MOBILE_NAV.includes(S.view) ? '' : 'aria-current="page"'}>${I.more}<span>More</span></a>` : ''); }
 function renderTop(){
   const [eb, t] = TITLES[S.view];
@@ -1841,7 +1902,7 @@ function closeSheet(force){
   if (!force && S.sheet === 'contact' && C && C.result && C.result.personId && !C.result.noteOk){ C.confirmClose = true; renderSheet(); return; }
   if (DICT && DICT.active && DICT.active()) DICT.stop().catch(() => {});
   if (C && C.img) { try { URL.revokeObjectURL(C.img); } catch {} }
-  S.sheet = null; S.contact = null; S.qa = null; S.vl = null; S.se = null; S.br = null; S.ce = null; S.cv = null; renderSheet(); renderFab();
+  S.sheet = null; S.contact = null; S.qa = null; S.vl = null; S.se = null; S.br = null; S.ce = null; S.cv = null; S.ad = null; renderSheet(); renderFab();
 }
 function renderFab(){
   let f = $('#fab');
@@ -1866,6 +1927,7 @@ function renderSheet(){
   else if (S.sheet === 'contact') w.innerHTML = sheetShell(S.contact.step === 'scan' ? 'Contact scanner' : 'New contact', contactBody(), 'full');
   else if (S.sheet === 'sparkEdit') w.innerHTML = sheetShell(`${CH[S.se.kind].label} · ${S.se.name}`, sparkEditBody(), 'menu-sheet');
   else if (S.sheet === 'sparkBranches') w.innerHTML = sheetShell(companyGroups().display(S.br.key), branchesBody(), 'menu-sheet');
+  else if (S.sheet === 'acctDist') w.innerHTML = sheetShell(S.ad.mode === 'new' ? 'New district' : 'Rename district', acctDistBody(), 'menu-sheet');
   else if (S.sheet === 'liUpload') w.innerHTML = sheetShell('LinkedIn connections', liUploadBody(), 'menu-sheet');
   else if (S.sheet === 'activity') w.innerHTML = sheetShell(S.qa.done ? 'Log activity' : 'New activity', activityBody(), 'full');
   else if (S.sheet === 'vlog') w.innerHTML = sheetShell('Log activity with AI', vlBody(), 'full');
@@ -2554,7 +2616,7 @@ async function loadScans(fresh){
 }
 async function initSparkStore(){
   if (SPARK_INIT) return; SPARK_INIT = true;
-  S.ovr = lsGet('rr.spark.ovr', {}); S.ovrShared = false; S.gmap = lsGet('rr.spark.gmap', {}); S.gmapVer = 1;
+  S.ovr = lsGet('rr.spark.ovr', {}); S.ovrShared = false; S.gmap = lsGet('rr.spark.gmap', {}); S.gmapVer = 1; S.acfg = lsGet('rr.acct', {});
   const li = lsGet('rr.li', null); if (li) DB.li = li;
   if (!window.claude || !window.claude.use) return;
   SDB = await window.claude.use('db').catch(() => null);
@@ -2562,10 +2624,10 @@ async function initSparkStore(){
   try { SUID = SUSER ? await SUSER.id() : null; } catch { SUID = null; }
   if (SDB){
     let timer = setTimeout(() => { if (!S.ovrShared){ S.ovrNote = 'Shared edits are taking a while to load. Showing edits saved on this device.'; renderSpark(); } }, 10000);
-    SDB.collection('sparkcfg').onSnapshot(snap => { const g = snap.docs.find(d => d.id === 'groups' && d.exists); S.gmap = g ? ((g.data() || {}).map || {}) : {}; S.gmapVer = (S.gmapVer || 0) + 1; CGmemo = null; if (S.view === 'spark') renderView(); if (S.sheet === 'sparkBranches') renderSheet(); }, () => {});
+    SDB.collection('sparkcfg').onSnapshot(snap => { const g = snap.docs.find(d => d.id === 'groups' && d.exists); S.gmap = g ? ((g.data() || {}).map || {}) : {}; S.gmapVer = (S.gmapVer || 0) + 1; CGmemo = null; const ac = snap.docs.find(d => d.id === 'accounts' && d.exists); if (ac) S.acfg = (ac.data() || {}).ent || {}; else if (S.ovrShared) S.acfg = {}; if (S.view === 'spark' || S.view === 'accounts') renderView(); if (S.sheet === 'sparkBranches') renderSheet(); }, () => {});
     SDB.collection('spark').onSnapshot(snap => {
       clearTimeout(timer); const o = {}; snap.docs.forEach(d => { if (d.exists) o[d.id] = d.data(); }); S.ovr = o; S.ovrShared = true; S.ovrNote = '';
-      resolveNames(); if (S.view === 'spark') renderView();
+      resolveNames(); if (S.view === 'spark' || S.view === 'accounts') renderView();
     }, err => { clearTimeout(timer); S.ovrNote = 'Shared edits could not load, so edits are saved on this device only.'; SDB = null; if (S.view === 'spark') renderView(); });
     if (SUID){
       try {
@@ -2649,6 +2711,8 @@ const cleanOrgName = n => { let x = String(n || '').replace(/\[.*?\]/g, ''); let
 const branchLabel = n => { const x = String(n || '').replace(/\[.*?\]/g, ''); const m = x.match(/\((.*)\)/); return m ? m[1].trim() : (x.split(/\s+[-–—]\s+/)[1] || '').trim(); };
 const slug = x => String(x).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'x';
 const pEmail = p => String(((p && p.emails) || []).map(e => e && (e.value ?? e)).find(Boolean) || '').toLowerCase();
+// placeholder addresses (noemail@placeholder.invalid) must never tie unrelated companies together
+const JUNK_DOM = /(^|\.)(invalid|example|test|localhost|local)$|placeholder|noemail|no-?reply|^example\.(com|net|org)$|^(none|na|unknown)\./;
 let CGmemo = null;
 function companyGroups(){
   const sig = Object.keys(DB.orgs).length + ':' + Object.keys(DB.persons).length + ':' + (S.gmapVer || 0);
@@ -2672,7 +2736,7 @@ function companyGroups(){
   const PARENTS = [[/^(beacon|qxo)\b/, 'qxo']];
   by(i => { const r = orgRoot(DB.orgs[i]); const hit = PARENTS.find(([rx]) => rx.test(r)); return hit ? 'parent:' + hit[1] : null; });
   const domOrgs = new Map();
-  Object.values(DB.persons).forEach(p => { if (!p || !p.org_id || !(p.org_id in parent)) return; ((p.emails) || []).forEach(e => { const dm = domOf(e && (e.value ?? e)); if (!dm || FREE_MAIL.has(dm) || isInternal('x@' + dm)) return; if (!domOrgs.has(dm)) domOrgs.set(dm, new Set()); domOrgs.get(dm).add(p.org_id); }); });
+  Object.values(DB.persons).forEach(p => { if (!p || !p.org_id || !(p.org_id in parent)) return; ((p.emails) || []).forEach(e => { const dm = domOf(e && (e.value ?? e)); if (!dm || FREE_MAIL.has(dm) || JUNK_DOM.test(dm) || isInternal('x@' + dm)) return; if (!domOrgs.has(dm)) domOrgs.set(dm, new Set()); domOrgs.get(dm).add(p.org_id); }); });
   domOrgs.forEach(set => { const a = [...set]; for (let k = 1; k < a.length; k++) union(a[0], a[k]); });
   // a name that contains a multi-location company's name joins it ("Stafford ABC Supply Co" -> ABC Supply)
   { const sizes = new Map(); ids.forEach(i => { const r = find(i); sizes.set(r, (sizes.get(r) || 0) + 1); });
@@ -2696,11 +2760,11 @@ async function loadDirectory(fresh){
   DB.dir = 'loading';
   try {
     const [orgs, pers] = await Promise.all([pageAll('getOrganizations', {limit:500}, 4, {fresh}), pageAll('getPersons', {limit:500}, 8, {fresh})]);
-    orgs.forEach(o => { if (o && !o.is_deleted) DB.orgs[o.id] = o.name; });
+    orgs.forEach(o => { if (o && !o.is_deleted){ DB.orgs[o.id] = o.name; if (o.address) (DB.orgAddr = DB.orgAddr || {})[o.id] = o.address; } });
     pers.forEach(p => { if (p && !p.is_deleted) DB.persons[p.id] = p; });
     DB.dir = 'ok';
   } catch (e) { DB.dir = {err:errMsg(e)}; }
-  if (S.view === 'spark') renderView();
+  if (S.view === 'spark' || S.view === 'accounts') renderView();
 }
 async function saveGroups(changes){
   const gm = {...(S.gmap || {})};
@@ -2736,6 +2800,234 @@ async function branchAction(kind, val){
     S.br.err = null; toast(kind === 'split' ? 'Location separated' : kind === 'merge' ? 'Companies combined' : kind === 'join' ? 'Location put back' : 'Back to automatic grouping');
   } catch (e) { S.br.err = "Couldn't save the grouping. Try again."; }
   if (!companyGroups().members(k).length) { S.sheet = null; S.br = null; renderSheet(); renderFab(); } else renderSheet();
+  renderView();
+}
+
+/* ---------- accounts: parent company -> districts -> branches ---------- */
+// Texas metros used to sort branches into districts automatically; every assignment can be changed on the page.
+const REGIONS = [
+  ['Houston', 'houston,stafford,rosenberg,katy,webster,baytown,alvin,conroe,pasadena,sugar land,pearland,spring,humble,tomball,cypress,league city,missouri city,richmond,the woodlands,woodlands,kingwood,la porte,galveston,texas city,friendswood,channelview,deer park,magnolia,brookshire,fulshear,hockley,waller,porter,new caney,cleveland,dayton,angleton,freeport,lake jackson,clute,manvel,rosharon,sealy,seabrook,kemah,dickinson,santa fe,hempstead,montgomery,willis,huntsville,bellaire,jersey village,south houston,galena park,crosby,highlands,needville,bay city,wharton,el campo,la marque,hitchcock,splendora,cleveland'],
+  ['Dallas–Fort Worth', 'dallas,fort worth,arlington,mesquite,mansfield,white settlement,burleson,garland,carrollton,waxahachie,royse city,melissa,denton,haslet,granbury,mckinney,aubrey,north richland hills,richland hills,rockwall,aledo,plano,frisco,irving,grand prairie,lewisville,allen,wylie,rowlett,grapevine,keller,southlake,euless,bedford,hurst,cedar hill,desoto,duncanville,lancaster,forney,terrell,midlothian,cleburne,weatherford,little elm,prosper,celina,anna,sherman,denison,gainesville,corsicana,ennis,coppell,addison,richardson,farmers branch,saginaw,azle,crowley,kennedale,haltom city,lake worth,roanoke,justin,northlake,sachse,princeton,caddo mills,greenville,balch springs,seagoville,hutchins,wilmer,red oak,glenn heights,flower mound,the colony,mineral wells,stephenville,decatur,fate,heath,sunnyvale,watauga,benbrook,everman,joshua,keene,venus,alvarado,palmer,ferris,kaufman,crandall,howe,van alstyne'],
+  ['Austin', 'austin,round rock,georgetown,hutto,pflugerville,cedar park,leander,kyle,buda,san marcos,bastrop,taylor,lakeway,dripping springs,manor,elgin,liberty hill,marble falls,lockhart,jarrell,del valle,bee cave,wimberley'],
+  ['Central Texas', 'waco,hewitt,belton,temple,killeen,nolanville,harker heights,copperas cove,bryan,college station,lampasas,mcgregor,woodway,robinson,lorena,salado'],
+  ['San Antonio', 'san antonio,new braunfels,boerne,schertz,seguin,converse,selma,universal city,live oak,helotes,cibolo,castroville,floresville,pleasanton,kerrville,fredericksburg,von ormy,leon valley,kirby,windcrest'],
+  ['East Texas', 'tyler,longview,lufkin,nacogdoches,texarkana,marshall,kilgore,jacksonville,palestine,athens,henderson,mount pleasant,sulphur springs,paris,whitehouse,lindale'],
+  ['Beaumont & Golden Triangle', 'beaumont,nederland,port arthur,orange,lumberton,vidor,port neches,groves,silsbee'],
+  ['Coastal Bend', 'victoria,corpus christi,port lavaca,portland,robstown,kingsville,rockport,aransas pass,alice,beeville'],
+  ['Rio Grande Valley & Laredo', 'pharr,mcallen,edinburg,mission,harlingen,brownsville,weslaco,laredo,eagle pass,del rio,san juan,alamo,donna,mercedes,san benito,rio grande city'],
+  ['West Texas', 'lubbock,midland,odessa,el paso,amarillo,abilene,san angelo,big spring,wichita falls,canyon,levelland,pecos,monahans,andrews,snyder,sweetwater'],
+];
+const CITY_LIST = (() => { const m = new Map(); REGIONS.forEach(([r, s]) => s.split(',').forEach(c => { c = c.trim(); if (c && !m.has(c)) m.set(c, r); })); return [...m.entries()].sort((a, b) => b[0].length - a[0].length); })();
+const normTxt = t => ' ' + String(t || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+function regionOf(text){ const t = normTxt(text); if (t.trim() === '') return null; const hit = CITY_LIST.find(([c]) => t.includes(' ' + c + ' ')); return hit ? hit[1] : null; }
+const branchText = n => { const x = String(n || '').replace(/\[.*?\]/g, ' '); const m = x.match(/[(#]|\s[-–—]\s/); return m ? x.slice(m.index) : ''; };
+function siteLabel(n){
+  let t = branchText(n).replace(/^\s*[-–—]\s*/, '').trim();
+  if (t[0] === '(' && t.endsWith(')')){ let dep = 0, ok = true; for (let i = 0; i < t.length - 1; i++){ if (t[i] === '(') dep++; else if (t[i] === ')') dep--; if (dep === 0){ ok = false; break; } } if (ok) t = t.slice(1, -1).trim(); }
+  return t;
+}
+const ACCT_RX = /\[[A-Z]{2,6}-ACCT\]/;
+const PROGRAM_RX = /\[[A-Z]{2,6}-ACCT\]|\b(program|corporate|enterprise|national account|master service|msa)\b/i;
+const ACCT_CORP = 'Corporate & program deals', ACCT_OTHER = 'Other locations';
+function orgRegion(o){
+  const a = DB.orgAddr && DB.orgAddr[o];
+  const st = a && a.admin_area_level_1;
+  if (st && !/^(texas|tx)$/i.test(st)) return st;
+  return (a && regionOf(a.locality)) || regionOf(branchText(DB.orgs[o])) || (a && a.locality) || null;
+}
+const acctCfgOf = k => (S.acfg || {})[k] || {};
+const acctPipeSkip = () => new Set(DB.pipes.filter(p => /commission/i.test(p.name)).map(p => p.id));
+// every deal in scope, filed under its company (same grouping Spark uses)
+function acctDeals(){
+  const pipe = S.acctPipe || 'all', CG = companyGroups(), by = new Map(), skip = acctPipeSkip();
+  DB.deals.forEach(d => {
+    if (pipe === 'all' ? skip.has(d.pipe) : d.pipe !== +pipe) return;
+    if (S.owner !== 'all' && String(d.owner) !== String(S.owner)) return;
+    const pr = d.person && DB.persons[d.person];
+    const org = d.org && DB.orgs[d.org] ? d.org : pr && pr.org_id && DB.orgs[pr.org_id] ? pr.org_id : null;
+    const key = org ? CG.keyOf(org) : (pr ? CG.domKey(domOf(pEmail(pr))) : null) || CG.phraseKey(d.title);
+    if (!key) return;
+    if (!by.has(key)) by.set(key, []); by.get(key).push({d, org});
+  });
+  return by;
+}
+function acctKeys(by){
+  const CG = companyGroups(), keys = new Set();
+  Object.keys(DB.orgs).forEach(o => { const k = CG.keyOf(+o); if (CG.members(k).length >= 2) keys.add(k); });
+  by.forEach((list, k) => { if (list.some(x => ACCT_RX.test(x.d.title))) keys.add(k); });
+  return [...keys];
+}
+// a company is an enterprise once it has a branch under a parent record, or a corporate [XXX-ACCT] deal
+const isEnterprise = A => A.sites.length >= 1 || A.units.some(u => u.deals.some(d => ACCT_RX.test(d.title)));
+const sumV = (ds, f = d => d.value) => ds.reduce((s, d) => s + f(d), 0);
+function acctBuild(k, list){
+  list = list || [];
+  const CG = companyGroups(), ms = CG.members(k), corp = CG.corp(k), cfg = acctCfgOf(k);
+  const acctDeal = list.find(x => ACCT_RX.test(x.d.title));
+  let parent = cfg.parent && ms.includes(+cfg.parent) ? +cfg.parent : null;
+  if (!parent && acctDeal && acctDeal.org && corp.includes(acctDeal.org)) parent = acctDeal.org;
+  if (!parent && corp.length) parent = corp.slice().sort((a, b) => String(DB.orgs[a]).length - String(DB.orgs[b]).length)[0];
+  const isCorpOrg = o => o === parent || corp.includes(o);
+  const units = new Map(), unit = (uk, o) => { if (!units.has(uk)) units.set(uk, {uk, org:o, deals:[]}); return units.get(uk); };
+  ms.forEach(o => { if (!isCorpOrg(o)) unit('o' + o, o); });
+  // deals at a branch belong to that branch; deals filed on the corporate record (or with no record) stand on their own
+  list.forEach(({d, org}) => { if (org && !isCorpOrg(org)) unit('o' + org, org).deals.push(d); else unit('d' + d.id, org).deals.push(d); });
+  const ren = cfg.ren || {}, dist = cfg.dist || {};
+  const us = [...units.values()];
+  us.forEach(u => {
+    const d0 = u.deals[0];
+    if (u.uk[0] === 'o') u.auto = orgRegion(u.org) || ACCT_OTHER;
+    else u.auto = PROGRAM_RX.test(d0.title) ? ACCT_CORP : regionOf(branchText(d0.title)) || regionOf(d0.title.replace(new RegExp(CG.display(k).split(/\s+/)[0], 'i'), '')) || ACCT_CORP;
+    u.district = dist[u.uk] || (u.auto === ACCT_CORP ? ACCT_CORP : ren[u.auto] || u.auto);
+    u.open = u.deals.filter(d => d.status === 'open'); u.wonDs = u.deals.filter(d => d.status === 'won');
+    u.openV = sumV(u.open); u.wV = sumV(u.open, d => d.value * d.prob / 100); u.wonV = sumV(u.wonDs);
+    u.main = u.open.slice().sort((a, b) => b.prob - a.prob || b.value - a.value)[0] || u.wonDs[0] || u.deals[0] || null;
+    u.state = u.wonDs.length ? 'won' : u.open.length ? 'open' : u.deals.length ? 'lost' : 'none';
+    u.quoted = u.deals.some(d => d.status !== 'lost' && d.value > 0);
+    u.next = u.open.map(d => d.next).filter(Boolean).sort((a, b) => a.due - b.due)[0] || null;
+    u.overdue = u.open.reduce((s, d) => s + d.overdue.length, 0);
+    const full = u.uk[0] === 'o' ? DB.orgs[u.org] : d0.title;
+    const addr = u.uk[0] === 'o' && DB.orgAddr && DB.orgAddr[u.org];
+    u.full = full; u.label = siteLabel(full) || (addr && addr.locality) || cleanOrgName(full) || full;
+    u.addr = addr ? (addr.formatted_address || addr.value || '') : '';
+    const pid = (u.main && u.main.person) || null, pp = pid && DB.persons[pid] ? DB.persons[pid] : u.org ? Object.values(DB.persons).find(p => p && p.org_id === u.org) : null;
+    u.contact = pp ? pp.name : '';
+  });
+  const sites = us.filter(u => u.district !== ACCT_CORP);
+  const dmap = new Map(); us.forEach(u => { if (!dmap.has(u.district)) dmap.set(u.district, []); dmap.get(u.district).push(u); });
+  const districts = [...dmap.entries()].map(([name, xs]) => ({name, units:xs.sort((a, b) => (b.state === 'won') - (a.state === 'won') || b.openV - a.openV || (b.state === 'open') - (a.state === 'open') || a.label.localeCompare(b.label, 'en', {numeric:true})),
+    openV:sumV(xs, u => u.openV), wV:sumV(xs, u => u.wV), wonV:sumV(xs, u => u.wonV), won:xs.filter(u => u.state === 'won').length, open:xs.filter(u => u.state === 'open').length, lost:xs.filter(u => u.state === 'lost').length,
+    quoted:xs.filter(u => u.quoted).length, next:xs.map(u => u.next).filter(Boolean).sort((a, b) => a.due - b.due)[0] || null, n:xs.length}))
+    .sort((a, b) => (b.name === ACCT_CORP) - (a.name === ACCT_CORP) || (a.name === ACCT_OTHER) - (b.name === ACCT_OTHER) || b.openV + b.wonV - a.openV - a.wonV || b.n - a.n || a.name.localeCompare(b.name));
+  const all = us.flatMap(u => u.deals);
+  return {k, parent, name:parent ? DB.orgs[parent] : CG.display(k), members:ms, corpOthers:corp.filter(o => o !== parent), units:us, sites, districts,
+    openV:sumV(us, u => u.openV), wV:sumV(us, u => u.wV), wonV:sumV(us, u => u.wonV), nOpen:all.filter(d => d.status === 'open').length,
+    sitesWon:sites.filter(u => u.state === 'won').length, sitesOpen:sites.filter(u => u.state === 'open').length, sitesLost:sites.filter(u => u.state === 'lost').length,
+    sitesQuoted:sites.filter(u => u.quoted).length, corpV:sumV(us.filter(u => u.district === ACCT_CORP), u => u.openV),
+    next:us.map(u => u.next).filter(Boolean).sort((a, b) => a.due - b.due)[0] || null, overdue:us.reduce((s, u) => s + u.overdue, 0)};
+}
+const acctBar = (won, open, lost, n) => n ? `<div class="abar" aria-hidden="true">${won ? `<i class="w" style="width:${won / n * 100}%"></i>` : ''}${open ? `<i class="o" style="width:${open / n * 100}%"></i>` : ''}${lost ? `<i class="l" style="width:${lost / n * 100}%"></i>` : ''}</div>` : '';
+const acctNext = a => a ? `${esc(clip(a.subject, 48))} · ${a.due === 0 ? 'today' : fmtS(a.due)}` : '';
+function acctToolbar(){
+  const skip = acctPipeSkip(), sel = S.acctPipe || 'all';
+  return `<select class="sel" id="acctPipe" aria-label="Pipeline"><option value="all">All pipelines${skip.size ? ' (not commissions)' : ''}</option>${DB.pipes.map(p => `<option value="${p.id}" ${String(sel) === String(p.id) ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>${ownerSelect('ownerSel', S.owner)}`;
+}
+function renderAccounts(){
+  initSparkStore();
+  if (!DB.dir) loadDirectory(false);
+  const by = acctDeals();
+  const loading = DB.dir === 'loading' ? `<div>${loadingLine('every branch and company in Pipedrive')}</div>` : '';
+  const err = DB.dir && DB.dir.err ? `<div class="secterr">${esc(DB.dir.err)} <button class="btn" data-act="sparkRetry">Retry</button></div>` : '';
+  if (S.acct){
+    if (companyGroups().members(S.acct).length || by.has(S.acct)) return renderAccount(acctBuild(S.acct, by.get(S.acct)), loading + err);
+    S.acct = null;
+  }
+  const q = S.q.toLowerCase();
+  let accts = acctKeys(by).map(k => acctBuild(k, by.get(k))).filter(isEnterprise);
+  if (q) accts = accts.filter(a => [a.name, ...a.units.map(u => u.full)].join(' ').toLowerCase().includes(q));
+  const so = S.acctSort || 'value';
+  accts.sort((a, b) => so === 'name' ? a.name.localeCompare(b.name, 'en', {sensitivity:'base'}) : so === 'sites' ? b.sites.length - a.sites.length : (b.openV + b.wonV) - (a.openV + a.wonV) || b.sites.length - a.sites.length);
+  const tot = k => accts.reduce((s, a) => s + a[k], 0);
+  const card = a => { const n = a.sites.length, nd = a.districts.filter(d => d.name !== ACCT_CORP).length;
+    return `<button class="card acard" data-acct="${esc(a.k)}">
+      <span class="ah"><b>${esc(a.name)}</b><span>${n} location${n === 1 ? '' : 's'}${nd ? ` · ${nd} district${nd === 1 ? '' : 's'}` : ''}</span></span>
+      <span class="av">${money(a.openV)}<small>open pipeline</small></span>
+      <span class="as">Weighted ${money(a.wV)} · Won ${money(a.wonV)}${a.corpV ? ` · ${money(a.corpV)} corporate` : ''}</span>
+      ${acctBar(a.sitesWon, a.sitesOpen, a.sitesLost, n)}
+      <span class="as"><b>${a.sitesWon + a.sitesOpen}</b> of ${n} sites in pipeline or won · <b>${a.sitesQuoted}</b> quoted</span>
+      ${a.next ? `<span class="as faint">Next: ${acctNext(a.next)}</span>` : `<span class="as warnt">No next step booked</span>`}</button>`; };
+  $('#view').innerHTML = `<div class="toolbar">${acctToolbar()}<select class="sel" id="acctSort" aria-label="Sort"><option value="value" ${so === 'value' ? 'selected' : ''}>Biggest value</option><option value="sites" ${so === 'sites' ? 'selected' : ''}>Most locations</option><option value="name" ${so === 'name' ? 'selected' : ''}>A–Z</option></select><div style="flex:1"></div>${isMobile() ? '' : statusLine()}</div>
+    ${loading}${err}
+    <div class="kpis acct-kpis"><div class="card kpi"><span class="l">Enterprise accounts</span><span class="v">${accts.length}</span><span class="s">${accts.reduce((s, a) => s + a.sites.length, 0)} locations under them</span></div>
+      <div class="card kpi"><span class="l">Open pipeline</span><span class="v">${money(tot('openV'))}</span><span class="s">Weighted ${money(tot('wV'))}</span></div>
+      <div class="card kpi"><span class="l">Won</span><span class="v">${money(tot('wonV'))}</span><span class="s">${accts.reduce((s, a) => s + a.sitesWon, 0)} sites won</span></div></div>
+    <div class="acards">${accts.map(card).join('') || '<div class="empty">No companies with more than one location yet.</div>'}</div>
+    <p class="note">An enterprise is any company with more than one location in Pipedrive (or a [XXX-ACCT] corporate deal). Its branches are grouped the same way as Spark; use Manage locations inside an account to add or separate a branch. ${S.ovrShared ? 'Parents and districts you set are shared with everyone who uses this page.' : 'Parents and districts you set are saved on this device.'}</p>${isMobile() ? statusLine() : ''}`;
+}
+function renderAccount(A, extra){
+  const fs = S.acctStage || null;
+  // where each site stands: furthest open stage, won, lost, or no deal yet
+  const bucketOf = u => u.state === 'open' ? 's' + u.main.stageId : u.state;
+  const buckets = new Map();
+  A.sites.forEach(u => { const b = bucketOf(u); if (!buckets.has(b)) buckets.set(b, {b, n:0, v:0}); const x = buckets.get(b); x.n++; x.v += u.state === 'won' ? u.wonV : u.openV; });
+  const multiPipe = new Set(A.sites.filter(u => u.state === 'open').map(u => u.main.pipe)).size > 1;
+  const pIdx = id => DB.pipes.findIndex(p => p.id === id);
+  const bl = [...buckets.values()].map(x => { if (x.b[0] === 's'){ const st = DB.stage[+x.b.slice(1)] || {}; return {...x, label:st.name || 'Unknown stage', sub:multiPipe ? pipeName(st.pipe) : '', ord:pIdx(st.pipe) * 100 + (st.idx || 0), cls:'o'}; }
+    return {...x, label:{won:'Won', lost:'Lost', none:'No deal yet'}[x.b], sub:'', ord:{won:9000, lost:9001, none:9002}[x.b], cls:{won:'w', lost:'l', none:'n'}[x.b]}; }).sort((a, b) => a.ord - b.ord);
+  const maxN = Math.max(1, ...bl.map(x => x.n));
+  const stages = `<div class="card chartcard"><div class="row" style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3 style="margin:0;font-size:15px">Where every location stands</h3>${fs ? `<button class="linkbtn" data-acctstage="">Show all</button>` : `<span class="mini">Tap a stage to filter</span>`}</div>
+    <div class="astages">${bl.map(x => `<button class="astage${fs === x.b ? ' on' : ''}" data-acctstage="${fs === x.b ? '' : x.b}" aria-pressed="${fs === x.b}"><span class="al">${esc(x.label)}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span><span class="atrack"><i class="${x.cls}" style="width:${x.n / maxN * 100}%"></i></span><span class="an">${x.n}</span><span class="aval">${x.v ? money(x.v) : ''}</span></button>`).join('') || '<div class="empty">No locations yet.</div>'}</div></div>`;
+  const dnames = A.districts.map(d => d.name).filter(n => n !== ACCT_CORP);
+  const moveSel = u => `<select class="sel amove" data-acctmove="${esc(u.uk)}" aria-label="District for ${esc(u.label)}">${[...new Set([...dnames, ...(u.district === ACCT_CORP ? [ACCT_CORP] : [])])].map(n => `<option value="${esc(n)}" ${n === u.district ? 'selected' : ''}>${esc(n)}</option>`).join('')}${u.uk[0] === 'd' && u.district !== ACCT_CORP ? `<option value="${esc(ACCT_CORP)}">${esc(ACCT_CORP)}</option>` : ''}<option value="__new">New district…</option></select>`;
+  const stPill = u => u.state === 'open' ? `<span class="pill stage">${esc(u.main.stageName)}</span>` : u.state === 'won' ? `<span class="pill good">Won</span>` : u.state === 'lost' ? `<span class="pill bad">Lost</span>` : `<span class="pill neutral">No deal yet</span>`;
+  const row = u => `<div class="arow"${u.main ? ` data-open="${u.main.id}" role="button" tabindex="0"` : ''}>
+      <div class="name an1" style="min-width:0"><b>${esc(u.label)}</b><span>${esc(u.uk[0] === 'o' ? (u.addr || u.full) : u.label === u.full ? (u.org ? `Deal on ${DB.orgs[u.org]}` : 'Deal') : u.full)}${u.deals.length > 1 ? ` · ${u.deals.length} deals` : ''}</span></div>
+      <div class="an2">${stPill(u)}</div>
+      <div class="an3 num">${u.state === 'won' ? money(u.wonV) : u.openV ? money(u.openV) : '<span class="faint">$0</span>'}</div>
+      <div class="an4 sm1">${u.next ? acctNext(u.next) : u.state === 'open' ? '<span class="warnt">No next step</span>' : ''}${u.overdue ? ` <span class="pill warn">${u.overdue} overdue</span>` : ''}</div>
+      <div class="an5 sm1">${u.contact ? esc(u.contact) : '<span class="faint">No contact</span>'}</div>
+      <div class="an6 sm1">${u.quoted ? '<span class="pill good">Quoted</span>' : u.deals.length ? '<span class="faint">Not quoted</span>' : ''}</div>
+      <div class="an7">${moveSel(u)}</div></div>`;
+  const open = S.acctOpen || (S.acctOpen = {});
+  const dist = d => { const xs = fs ? d.units.filter(u => bucketOf(u) === fs) : d.units; if (fs && !xs.length) return '';
+    const isOpen = fs || (open[A.k + '|' + d.name] ?? (A.districts.length <= 3 || d.name === ACCT_CORP));
+    return `<details class="card adist" data-dist="${esc(d.name)}" ${isOpen ? 'open' : ''}><summary>
+      <span class="name" style="min-width:0"><b>${esc(d.name)}</b><span>${d.n} ${d.name === ACCT_CORP ? `deal${d.n === 1 ? '' : 's'}` : `location${d.n === 1 ? '' : 's'}`} · ${d.won + d.open} in pipeline or won · ${d.quoted} quoted${d.next ? ' · next ' + (d.next.due === 0 ? 'today' : fmtS(d.next.due)) : ''}</span></span>
+      <span class="dv"><b>${money(d.openV)}</b><small>open${d.wonV ? ` · ${money(d.wonV)} won` : ''}</small></span>
+      ${d.name === ACCT_CORP ? '<span></span>' : acctBar(d.won, d.open, d.lost, d.n)}<span class="chev" aria-hidden="true"></span></summary>
+      <div class="arows"><div class="arow ahd"><span>Location</span><span>Stage</span><span>Value</span><span>Next step</span><span>Contact</span><span>Quote</span><span>District</span></div>${xs.map(row).join('')}</div>
+      ${d.name !== ACCT_CORP ? `<div class="adist-f"><button class="linkbtn" data-acctren="${esc(d.name)}">${I.pencil}Rename district</button></div>` : ''}</details>`; };
+  const cfg = acctCfgOf(A.k), custom = !!(cfg.dist && Object.keys(cfg.dist).length) || !!(cfg.ren && Object.keys(cfg.ren).length);
+  const n = A.sites.length, pct = x => n ? Math.round(x / n * 100) : 0;
+  const parentOpts = A.members.slice().sort((a, b) => isBranchName(DB.orgs[a]) - isBranchName(DB.orgs[b]) || String(DB.orgs[a]).localeCompare(String(DB.orgs[b])));
+  $('#view').innerHTML = `<div class="toolbar"><button class="btn" data-acctback="1">${I.back}All accounts</button>${acctToolbar()}<div style="flex:1"></div>${isMobile() ? '' : statusLine()}</div>
+    ${extra || ''}
+    <div class="card ahead"><div class="name" style="min-width:0"><span class="eyebrow">Parent account</span><b class="ahname">${esc(A.name)}</b><span>${n} location${n === 1 ? '' : 's'} in ${A.districts.filter(d => d.name !== ACCT_CORP).length} district${A.districts.filter(d => d.name !== ACCT_CORP).length === 1 ? '' : 's'}${A.corpOthers.length ? ` · also filed as ${A.corpOthers.slice(0, 3).map(o => esc(DB.orgs[o])).join(', ')}${A.corpOthers.length > 3 ? '…' : ''}` : ''}</span></div>
+      <div class="ahacts"><label class="mini" for="acctParent">Parent record</label><select class="sel" id="acctParent">${parentOpts.map(o => `<option value="${o}" ${o === A.parent ? 'selected' : ''}>${esc(DB.orgs[o])}</option>`).join('')}</select>
+      <button class="btn" data-branches="${esc(A.k)}">Manage locations</button>${custom ? `<button class="btn" data-act="acctReset">Automatic districts</button>` : ''}</div></div>
+    <div class="kpis acct-kpis">
+      <div class="card kpi"><span class="l">Open pipeline</span><span class="v">${money(A.openV)}</span><span class="s">${A.nOpen} open deal${A.nOpen === 1 ? '' : 's'}${A.corpV ? ` · ${money(A.corpV)} on corporate deals` : ''}</span></div>
+      <div class="card kpi"><span class="l">Weighted</span><span class="v">${money(A.wV)}</span><span class="s">Value × stage probability</span></div>
+      <div class="card kpi"><span class="l">Won</span><span class="v">${money(A.wonV)}</span><span class="s">${A.sitesWon} location${A.sitesWon === 1 ? '' : 's'} won</span></div>
+      <div class="card kpi"><span class="l">Locations covered</span><span class="v">${pct(A.sitesWon + A.sitesOpen)}%</span><div class="meter"><i style="width:${pct(A.sitesWon + A.sitesOpen)}%"></i></div><span class="s">${A.sitesWon + A.sitesOpen} of ${n} in pipeline or won · ${A.sitesQuoted} quoted</span></div></div>
+    ${stages}
+    <div class="adists">${A.districts.map(dist).join('')}</div>
+    <p class="note">Districts start from each branch's city (Houston, Dallas–Fort Worth, Austin, San Antonio…). Move a branch with its District menu or rename a district; ${S.ovrShared ? 'changes are shared with everyone who uses this page' : 'changes are saved on this device'}. Pipedrive's own parent/child company link can only be set in Pipedrive (organization → Related organizations); this page does not change it.</p>${isMobile() ? statusLine() : ''}`;
+}
+async function saveAcct(k, fn){
+  const all = JSON.parse(JSON.stringify(S.acfg || {}));
+  const c = all[k] || (all[k] = {}); fn(c);
+  ['dist', 'ren'].forEach(x => { if (c[x] && !Object.keys(c[x]).length) delete c[x]; }); if (!Object.keys(c).length) delete all[k];
+  if (SDB && S.ovrShared) await SDB.doc('sparkcfg/accounts').set({ent:all, at:Date.now(), ...(SUID ? {by:SUID} : {})});
+  else lsSet('rr.acct', all);
+  S.acfg = all;
+}
+async function acctMove(uk, to){
+  const k = S.acct, A = acctBuild(k, acctDeals().get(k)), u = A.units.find(x => x.uk === uk); if (!u) return;
+  if (to === '__new'){ S.ad = {k, mode:'new', uk, val:'', label:u.label}; openAcctSheet(); renderView(); return; }
+  try { await saveAcct(k, c => { const autoName = u.auto === ACCT_CORP ? ACCT_CORP : (c.ren && c.ren[u.auto]) || u.auto; c.dist = c.dist || {}; if (to === autoName) delete c.dist[uk]; else c.dist[uk] = to; });
+    toast(`${u.label} moved to ${to}`); } catch { toast("Couldn't save. Try again."); }
+  renderView();
+}
+function openAcctSheet(){ S.sheet = 'acctDist'; renderSheet(); renderFab(); setTimeout(() => { const i = $('#ad-name'); if (i) i.focus(); }, 30); }
+function acctDistBody(){
+  const a = S.ad;
+  return `<div class="sh-b"><div class="form sect"><label class="full">${a.mode === 'new' ? `New district for ${esc(a.label)}` : 'District name'}<input id="ad-name" value="${esc(a.val)}" placeholder="e.g. Houston North" autocomplete="off" maxlength="60"></label></div>${a.err ? `<div class="secterr">${esc(a.err)}</div>` : ''}</div>
+    <div class="sh-f"><button class="btn wide" data-act="closeSheet">Cancel</button><button class="btn primary wide" data-act="acctDistSave">${a.mode === 'new' ? 'Create and move' : 'Rename'}</button></div>`;
+}
+async function acctDistSave(){
+  const a = S.ad, nw = (($('#ad-name') || {}).value || '').trim().replace(/\s+/g, ' ');
+  if (!nw){ a.err = 'Type a name.'; return renderSheet(); }
+  if (nw === ACCT_CORP && a.mode === 'rename'){ a.err = 'Choose another name.'; return renderSheet(); }
+  const A = acctBuild(a.k, acctDeals().get(a.k));
+  try {
+    if (a.mode === 'new') await saveAcct(a.k, c => { c.dist = c.dist || {}; c.dist[a.uk] = nw; });
+    else await saveAcct(a.k, c => { c.dist = c.dist || {}; c.ren = c.ren || {};
+      A.units.filter(u => u.district === a.from).forEach(u => { if (c.dist[u.uk]) c.dist[u.uk] = nw; else if (u.auto === nw) delete c.ren[u.auto]; else c.ren[u.auto] = nw; });
+      const o = S.acctOpen || {}; if (o[a.k + '|' + a.from] != null) o[a.k + '|' + nw] = o[a.k + '|' + a.from]; });
+    toast(a.mode === 'new' ? `Moved to ${nw}` : `Renamed to ${nw}`);
+    S.sheet = null; S.ad = null; renderSheet(); renderFab();
+  } catch { a.err = "Couldn't save. Try again."; renderSheet(); }
   renderView();
 }
 
@@ -3244,7 +3536,7 @@ function renderView(){
   if (S.page === 'nomcp'){ $('#view').innerHTML = `<div class="notice"><h2>Open this page in Claude to load your Pipedrive</h2><p>Ramped Revenue reads your deals, contacts, emails and activities live from Pipedrive through your Pipedrive connector. That only works when the page is open inside Claude.</p><p>If you are in Claude, connect Pipedrive in claude.ai Settings → Connectors, then reload.</p></div>`; return; }
   if (S.page === 'error'){ $('#view').innerHTML = `<div class="notice err"><h2>Couldn't load Pipedrive</h2><p>${esc(S.pageMsg)}</p><div class="acts"><button class="btn primary" data-act="retry">${I.refresh}Retry</button></div></div>`; return; }
   if (S.page !== 'ready') return;
-  ({today:renderToday, calendar:renderCalendar, spark:renderSpark, pipeline:renderPipeline, forecast:renderForecast, dashboards:renderDashboards, inbox:renderInbox, activity:renderActivity, todos:renderTodos, team:renderTeam})[S.view]();
+  ({today:renderToday, calendar:renderCalendar, spark:renderSpark, accounts:renderAccounts, pipeline:renderPipeline, forecast:renderForecast, dashboards:renderDashboards, inbox:renderInbox, activity:renderActivity, todos:renderTodos, team:renderTeam})[S.view]();
 }
 function render(){ renderRail(); renderTop(); renderView(); renderDrawer(); renderFab(); }
 function route(){
@@ -3282,7 +3574,14 @@ document.addEventListener('click', e => {
   const el = e.target.closest('button,[data-open],a,tr[data-open]');
   if (S.showSugg && !e.target.closest('.ask')){ S.showSugg = false; renderSugg(); }
   if (!el) return;
+  if (el.classList.contains('arow') && e.target.closest('select')) return;
   const ds = el.dataset;
+  if (ds.acct){ S.acct = ds.acct; S.acctStage = null; renderView(); scrollTo(0, 0); return; }
+  if (ds.acctback){ S.acct = null; S.acctStage = null; renderView(); return; }
+  if (ds.acctstage != null){ S.acctStage = ds.acctstage || null; renderView(); return; }
+  if (ds.acctren){ S.ad = {k:S.acct, mode:'rename', from:ds.acctren, val:ds.acctren}; openAcctSheet(); return; }
+  if (ds.act === 'acctDistSave'){ acctDistSave(); return; }
+  if (ds.act === 'acctReset'){ saveAcct(S.acct, c => { delete c.dist; delete c.ren; }).then(() => { toast('Back to automatic districts'); renderView(); }, () => toast("Couldn't save. Try again.")); return; }
   if (ds.act === 'retry' || ds.act === 'refresh'){ boot(true); return; }
   if (ds.cat){ S.cat = ds.cat; renderPipeline(); return; }
   if (ds.sort){ S.sort = S.sort.k === ds.sort ? {k:ds.sort, dir:-S.sort.dir} : {k:ds.sort, dir: ['close','next','name','stage'].includes(ds.sort) ? 1 : -1}; renderPipeline(); return; }
@@ -3349,6 +3648,10 @@ document.addEventListener('change', e => {
   else if (t.name === 'seC' && S.se){ readChampInputs(); S.se.sel = t.value; S.se.primary = false; renderSheet(); }
   else if (t.id === 'liFile'){ if (t.files && t.files[0]) importLinkedIn(t.files[0]); }
   else if (t.id === 'sparkPipe'){ S.sparkPipe = t.value; renderSpark(); }
+  else if (t.id === 'acctPipe'){ S.acctPipe = t.value; renderView(); }
+  else if (t.id === 'acctSort'){ S.acctSort = t.value; renderView(); }
+  else if (t.id === 'acctParent'){ const k = S.acct, v = +t.value; saveAcct(k, c => { c.parent = v; }).then(() => { toast('Parent account set'); renderView(); }, () => toast("Couldn't save. Try again.")); }
+  else if (t.dataset && t.dataset.acctmove){ acctMove(t.dataset.acctmove, t.value); }
   else if (t.id === 'sparkSort'){ S.sparkSort = t.value; renderSpark(); }
   else if ((t.id === 'q-type' || t.id === 'q-done') && S.qa){ readQA(); renderSheet(); }
   else if (t.id === 'vl-deal' && S.vl && S.vl.prop){ vlRead(); vlSetDeal(t.value); }
@@ -3373,9 +3676,10 @@ document.addEventListener('input', e => {
   if (t.id === 'se-filter'){ const q = t.value.trim().toLowerCase(); document.querySelectorAll('#champList [data-ftext]').forEach(l => { l.hidden = !!q && !l.dataset.ftext.includes(q) && !l.querySelector('input').checked; }); return; }
   if (t.id === 'c-note' && S.contact){ S.contact.note = t.value; updateGate(); return; }
   if (t.id && t.id.startsWith('vl-') && S.vl){ vlRead(); vlGateUpdate(); return; }
-  if (e.target.id === 'q'){ S.q = e.target.value; if (S.page === 'ready' && (S.view === 'pipeline' || S.view === 'activity' || S.view === 'spark' || S.view === 'calendar')) renderView(); } });
+  if (e.target.id === 'q'){ S.q = e.target.value; if (S.page === 'ready' && (S.view === 'pipeline' || S.view === 'activity' || S.view === 'spark' || S.view === 'accounts' || S.view === 'calendar')) renderView(); } });
+document.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.adist') || !S.acct || S.acctStage) return; (S.acctOpen = S.acctOpen || {})[S.acct + '|' + d.dataset.dist] = d.open; }, true);
 document.addEventListener('keydown', e => {
-  if (e.target.id === 'q' && e.key === 'Enter' && S.view !== 'pipeline'){ location.hash = 'pipeline'; }
+  if (e.target.id === 'q' && e.key === 'Enter' && S.view !== 'pipeline' && S.view !== 'accounts'){ location.hash = 'pipeline'; }
   if (e.target.id === 'targetIn'){ if (e.key === 'Enter') saveTarget(e.target); if (e.key === 'Escape'){ S.editTarget = null; renderForecast(); } }
   if (e.key === 'Escape' && S.sheet){ closeSheet(); return; }
   if (e.target.classList && (e.target.classList.contains('dcard') || e.target.classList.contains('amain')) && e.key === 'Enter' && e.target.dataset.open){ openDeal(e.target.dataset.open); return; }

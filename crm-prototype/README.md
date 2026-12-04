@@ -108,7 +108,8 @@ ABC Supply 50 locations, SRS 25, Heritage Landscape Supply 19, Texas First Renta
    Generic first words (Texas, Houston, United, First…) don't trigger this.
 4. Same leading acronym (SRS Distribution + SRS Building Products).
 5. Known parent companies: Beacon → QXO.
-6. People at different records sharing a company email domain.
+6. People at different records sharing a company email domain. Placeholder addresses (`noemail@placeholder.invalid`,
+   `.example`, `.test`, no-reply) are ignored, so prospects without a real email never merge.
 7. A name that contains a multi-location company's name ("Stafford ABC Supply Co" → ABC Supply).
 8. Deals whose organization was deleted or never set use the organization of the deal's contact, then the contact's
    company email domain (any @abcsupply.com contact lands on ABC Supply), then the deal title ("ABC Supply Co
@@ -146,6 +147,34 @@ not used; each column comes only from the sources below.
   note can be added. The choice is shared like other Spark edits and also feeds LinkedIn matching. When the chosen
   person is a Pipedrive contact and the company has a single location, an optional checkbox also makes them the primary
   contact on the lead deal in Pipedrive.
+
+## Accounts (enterprise hierarchy)
+
+Parent company → districts → branches, with value rolled up at every level. Built for multi-site accounts like
+ABC Supply, QXO, Heritage Landscape Supply, United Rentals and Builders FirstSource.
+
+- **Which companies show:** any company with a parent record plus at least one branch (grouped exactly as Spark
+  groups them, see above), or with a corporate `[XXX-ACCT]` deal. Cards are sorted by value and show open pipeline,
+  weighted, won, how many locations are in the pipeline or won, how many are quoted, and the next booked step.
+- **Parent:** the company's record without a location in its name ("ABC Supply Co. Inc."), preferring the one that
+  holds the `[XXX-ACCT]` program deal. The Parent record menu changes it.
+- **Districts** start from each branch's city (the Pipedrive address, else the city in the branch name) mapped to a
+  Texas metro: Houston, Dallas–Fort Worth, Austin, Central Texas, San Antonio, East Texas, Beaumont & Golden Triangle,
+  Coastal Bend, Rio Grande Valley & Laredo, West Texas; out of state uses the state name. Each branch row has a District
+  menu (including "New district…") and each district can be renamed. "Automatic districts" undoes all of it.
+- **Corporate & program deals** are deals on the parent record (program/umbrella deals, or a site deal someone filed
+  on the corporate record). They count in the enterprise total but not in location coverage. A deal on the corporate
+  record whose title names a city ("ABC Supply Co (Stafford)") is placed in that city's district.
+- **Inside an account:** totals (open, weighted, won, % of locations covered, quoted), a "Where every location stands"
+  chart (each location counted once at its furthest open stage, or Won / Lost / No deal yet; tap a bar to filter), then
+  each district with its own totals, a won / in pipeline / lost bar, and one row per branch: stage, value, next step,
+  contact, quoted or not. Tap a branch to open its deal. "Manage locations" opens the same location editor as Spark.
+- Filters: pipeline (default all pipelines except Commission Payouts, so paid commissions don't double count) and owner.
+- Parent and district choices are stored in the page's shared database (`sparkcfg/accounts`), so the whole team sees
+  the same hierarchy; without the database they are saved on that device.
+- Pipedrive's own parent/child link between organizations (Related organizations) isn't available through the
+  Pipedrive connector, so this page keeps its own hierarchy and never changes Pipedrive. Set it in Pipedrive by hand if
+  you want Pipedrive's "Related open deals" counts to match.
 
 ## Calendar
 

@@ -105,3 +105,17 @@ Quote formula: **exterior property-line length of the site's parcel (feet) × $9
 
 Network hosts used: `feature.geographic.texas.gov` (TxGIO), `geocoding.geo.census.gov` (Census geocoder); step 1b
 uses web search on the companies' own branch locators.
+
+## Highway addresses
+
+`site_quote.py` reads a highway address as a route type plus a number ("I-35W", "IH 35", "Interstate Highway 35 E",
+"Hwy 242", "SH 242", "Texas 337 Loop", "LP 337", "FM359", "US 59", "Bus 83"). It also knows the Houston/DFW freeway
+names that stand for a route number (North Fwy = I-45, Tomball Pkwy = SH 249, Airport Fwy = SH 183...).
+Each county spells these differently in TxGIO and on its parcels ("I 35" + W, "IH 35" + N, "INTERSTATE HIGHWAY 10",
+"SH 242", "I H 20"), so the address point and the parcel are each matched on the route, not the exact spelling.
+Guards:
+- I-35 and I-69 branches (E/W/C) must agree when both sides name one.
+- Two different freeway names never match each other, even on one route. North Fwy and Gulf Fwy are both I-45 but
+  miles apart.
+- A numbered highway never matches a different type with the same number. State Hwy 83 is not Business 83.
+When the Census geocoder misses, it is retried with standard spellings ("I-35W", "State Highway 242", "Loop 337").

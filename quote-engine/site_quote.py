@@ -74,15 +74,117 @@ def parse_address(addr):
 
 
 def street_core(street):
-    """'N Murphy Rd' -> 'MURPHY'; 'FM 1092 Rd' -> '1092'; 'Cash Rd' -> 'CASH'."""
+    """'N Murphy Rd' -> 'MURPHY'; 'FM 1092 Rd' -> '1092'; 'Cash Rd' -> 'CASH'; 'North Fwy' -> 'NORTH'."""
     w = [x for x in re.split(r"[\s.]+", street.lower()) if x]
-    while w and w[0] in DIRS:
+    # a leading direction is the name itself when only suffixes follow it (Houston's "North Fwy", "East Fwy")
+    while len(w) > 1 and w[0] in DIRS and not all(x in SUFFIXES or x in DIRS for x in w[1:]):
         w = w[1:]
     while len(w) > 1 and (w[-1] in SUFFIXES or w[-1] in DIRS):
         w = w[:-1]
     if len(w) > 1 and w[0] in {"fm", "rm", "sh", "us", "hwy", "highway", "state", "farm", "county", "cr", "ih", "i"}:
         w = [x for x in w if x not in {"fm", "rm", "sh", "us", "hwy", "highway", "state", "farm", "to", "market", "county", "road", "cr", "ih", "i"}]
     return " ".join(w).upper()
+
+
+# Numbered highways. Every county's address points and appraisal roll spell them its own way: "I-35W", "IH 35" + "N",
+# "Interstate Highway" + "35", "I 35" + post-direction "W", "Interstate" + "35" + "East" (I-35E), "INTERSTATE HIGHWAY 10",
+# "SH 242", "Hwy 242", "STATE HIGHWAY" + "6", "HWY 161" + "NB", "EXPRESSWAY 83", "Texas 337 Loop", "LOOP 337", "FM359".
+# hw_key() boils any of them down to (kind, number, branch) so an address can be compared with whatever the county wrote.
+HW_TYPES = [(p.split(), k) for p, k in [  # longest phrases first within each kind
+    ("INTERSTATE HIGHWAY", "I"), ("INTERSTATE HWY", "I"), ("INTERSTATE", "I"), ("IH", "I"), ("I H", "I"), ("I", "I"),
+    ("UNITED STATES HIGHWAY", "US"), ("US HIGHWAY", "US"), ("US HWY", "US"), ("U S HIGHWAY", "US"), ("U S HWY", "US"),
+    ("U S", "US"), ("US", "US"),
+    ("STATE HIGHWAY", "SH"), ("STATE HWY", "SH"), ("SH", "SH"), ("TX", "SH"), ("TEXAS", "SH"),
+    ("BUSINESS HIGHWAY", "BUS"), ("BUSINESS HWY", "BUS"), ("BUSINESS", "BUS"), ("BUS", "BUS"),
+    ("FARM TO MARKET ROAD", "FM"), ("FARM TO MARKET RD", "FM"), ("FARM TO MARKET", "FM"), ("FM ROAD", "FM"), ("FM RD", "FM"),
+    ("FM", "FM"), ("RANCH TO MARKET ROAD", "RM"), ("RANCH TO MARKET", "RM"), ("RM", "RM"),
+    ("STATE LOOP", "LOOP"), ("LOOP", "LOOP"), ("LP", "LOOP"), ("SPUR", "SPUR"),
+    ("COUNTY ROAD", "CR"), ("C R", "CR"), ("CR", "CR"),
+    ("HIGHWAY", "HWY"), ("HWY", "HWY"), ("EXPRESSWAY", "HWY"),
+]]
+HW_TYPES.sort(key=lambda t: -len(t[0]))
+SPLIT_ROUTES = {"35": {"E", "W"}, "69": {"E", "C", "W"}}  # I-35E/I-35W, I-69E/C/W: the letter is part of the route
+HW_GENERIC = {"HWY", "SH", "US"}  # a bare "Hwy 242" can be the county's "SH 242" (or a US highway)
+
+
+def hw_key(text):
+    """'I-35W' -> ('I', '35', 'W'); 'Hwy 242' -> ('HWY', '242', ''); 'Texas 337 Loop' -> ('LOOP', '337', ''); else None."""
+    s = re.sub(r"[-./]", " ", str(text or "").upper())
+    s = re.sub(r"(?<=[A-Z])(?=\d)|(?<=\d)(?=[A-Z])", " ", s)  # FM359 -> FM 359, 35W -> 35 W
+    t = s.split()
+    for i in range(len(t)):
+        for words, kind in HW_TYPES:
+            j = i + len(words)
+            if t[i:j] == words and j < len(t) and t[j].isdigit():
+                num, nxt = t[j].lstrip("0") or "0", (t[j + 1] if j + 1 < len(t) else "")
+                if nxt in ("LOOP", "LP", "SPUR"):  # "Texas 337 Loop", "TX 337 Loop"
+                    return ("SPUR" if nxt == "SPUR" else "LOOP"), num, ""
+                br = nxt[:1] if nxt in ("E", "W", "C", "EAST", "WEST", "CENTRAL") and nxt[:1] in SPLIT_ROUTES.get(num, ()) else ""
+                return kind, num, br
+    return None
+
+
+def hw_same(a, b):
+    if not a or not b or a[1] != b[1] or (a[2] and b[2] and a[2] != b[2]):
+        return False
+    return a[0] == b[0] or (a[0] in HW_GENERIC and b[0] in HW_GENERIC and "HWY" in (a[0], b[0]))
+
+
+# Named freeways that are numbered highways; a county may file the address under either name
+# (Harris: "22435 TOMBALL PKWY" for 22435 SH 249; Bell: "CENTRAL TEXAS EXPY" for US 190).
+HW_ALIASES = {
+    "NORTH FWY": ("I", "45", ""), "GULF FWY": ("I", "45", ""), "KATY FWY": ("I", "10", ""), "EAST FWY": ("I", "10", ""),
+    "SOUTHWEST FWY": ("US", "59", ""), "EASTEX FWY": ("US", "59", ""), "NORTHWEST FWY": ("US", "290", ""),
+    "SOUTH FWY": ("SH", "288", ""), "LA PORTE FWY": ("SH", "225", ""), "TOMBALL PKWY": ("SH", "249", ""),
+    "GRAND PKWY": ("SH", "99", ""), "ROBERT C LANIER DR": ("SH", "146", ""), "CENTRAL TEXAS EXPY": ("US", "190", ""),
+    "PHILLIP NOLAN EXPY": ("US", "190", ""), "JIM WRIGHT FWY": ("LOOP", "820", ""), "AIRPORT FWY": ("SH", "183", ""),
+    "STEMMONS FWY": ("I", "35", "E"), "LBJ FWY": ("I", "635", ""), "LYNDON B JOHNSON FWY": ("I", "635", ""),
+    "CENTRAL EXPY": ("US", "75", ""),
+}
+NAMED_SUFFIX = {"FREEWAY": "FWY", "PARKWAY": "PKWY", "PKY": "PKWY", "EXPRESSWAY": "EXPY", "EXPWY": "EXPY", "DRIVE": "DR"}
+
+
+def route_keys(street):
+    """The highway a street stands for, as [(key, name)]: name is None for a numbered form ("SH 249"), or the freeway's
+    name ("TOMBALL PKWY") when it is only known by name. Empty for ordinary streets."""
+    k = hw_key(street)
+    if k:
+        return [(k, None)]
+    t = [NAMED_SUFFIX.get(x, x) for x in re.sub(r"[-.,]", " ", str(street or "").upper()).split()]
+    while t and t[0] in ("N", "S", "E", "W", "NB", "SB", "EB", "WB"):
+        t = t[1:]
+    while t and t[-1] in ("N", "S", "E", "W", "NB", "SB", "EB", "WB", "NORTH", "SOUTH", "EAST", "WEST"):
+        t = t[:-1]
+    name = " ".join(t)
+    return [(HW_ALIASES[name], name)] if name in HW_ALIASES else []
+
+
+def same_route(keys, street):
+    """True when street is the same highway. A name matches its number ("TOMBALL PKWY" = "SH 249"), but two different
+    names never match each other even on one route (North Fwy and Gulf Fwy are both I-45, miles apart)."""
+    return any(hw_same(a, b) and (an is None or bn is None or an == bn) for a, an in keys for b, bn in route_keys(street))
+
+
+_zip_county = {}
+
+
+def zip_counties(z):
+    """Counties a ZIP's address points fall in (some counties leave the town and ZIP blank on their own points)."""
+    if z and z not in _zip_county:
+        d = get_json(ADDR_POINTS, {"where": f"post_code={sql(z)}", "outFields": "county", "returnDistinctValues": "true",
+                                   "returnGeometry": "false", "f": "json"})
+        _zip_county[z] = {(f.get("attributes") or {}).get("county") for f in d.get("features", [])} - {None}
+    return _zip_county.get(z) or set()
+
+
+def hw_spellings(p, k):
+    """Other ways to write a highway address for the Census geocoder, which knows 'I-35W' or 'State Hwy 242' but not every form."""
+    kind, num, br = k
+    names = {"I": [f"I-{num}{br}", f"IH {num}{br}"], "US": [f"US Highway {num}", f"US-{num}"], "SH": [f"State Highway {num}", f"TX-{num}"],
+             "HWY": [f"State Highway {num}", f"US Highway {num}"], "FM": [f"FM {num}"], "RM": [f"RM {num}"], "LOOP": [f"Loop {num}"],
+             "SPUR": [f"Spur {num}"], "BUS": [f"Business {num}"], "CR": [f"County Road {num}"]}[kind]
+    tail = ", ".join(x for x in [p.get("city"), ("TX " + p["zip"]) if p.get("zip") else "TX"] if x)
+    return [f"{p['number']} {n}, {tail}" for n in names]
 
 
 def census(addr):
@@ -162,18 +264,32 @@ def area_acres(rings):
     return abs(total) / 4046.8564224
 
 
+def ap_street(a):
+    """An address point's street as one string (type, name, suffix, post-direction), e.g. 'Interstate 35 East'."""
+    return " ".join(str(a.get(k) or "") for k in ("st_pretyp", "st_name", "st_postyp", "st_posdir"))
+
+
 def find_address_point(p, cz):
     """TxGIO StratMap address point for the exact house number + street, nearest the Census point when several."""
     names = [n for n in {cz and cz.get("street_name"), street_core(p["street"])} if n]
     zips = [z for z in {p["zip"], cz and cz.get("zip")} if z]
-    tried = []
-    for name in names:
+    tries = [(f"UPPER(st_name)={sql(n)}", None) for n in names]
+    keys = route_keys(p["street"])
+    if keys:  # highways: every point with this number on a street carrying the route number (or, for a numbered address,
+        # one of the route's freeway names), kept only when it is the same highway
+        keep = lambda a: same_route(keys, ap_street(a))  # noqa: E731
+        conds = [f"st_name LIKE {sql('%' + k[1] + '%')}" for k, _ in keys]
+        if keys[0][1] is None:
+            conds += sorted({f"UPPER(st_name)={sql(n.rsplit(' ', 1)[0])}" for n, k in HW_ALIASES.items() if hw_same(k, keys[0][0])})
+        tries = [(c, keep) for c in conds] + tries
+    town = re.sub(r"[^a-z]", "", (p.get("city") or "").lower())
+    county = None
+    for cond, keep in tries:
         for z in zips + [None]:
-            where = f"add_number={sql(p['number'])} AND UPPER(st_name)={sql(name)}" + (f" AND post_code={sql(z)}" if z else "")
-            tried.append(where)
-            d = get_json(ADDR_POINTS, {"where": where, "outFields": "full_addr,post_comm,post_code,county", "returnGeometry": "true",
-                                       "outSR": "4326", "resultRecordCount": "25", "f": "json"})
-            feats = d.get("features", [])
+            where = f"add_number={sql(p['number'])} AND {cond}" + (f" AND post_code={sql(z)}" if z else "")
+            d = get_json(ADDR_POINTS, {"where": where, "outFields": "full_addr,post_comm,post_code,county,st_pretyp,st_name,st_postyp,st_posdir",
+                                       "returnGeometry": "true", "outSR": "4326", "resultRecordCount": "200" if keep else "25", "f": "json"})
+            feats = [f for f in d.get("features", []) if not keep or keep(f["attributes"])]
             if not feats:
                 continue
             if cz:
@@ -182,9 +298,14 @@ def find_address_point(p, cz):
                     continue  # same number + street in another town
             elif z is None:
                 # no geocode to check against: a ZIP-less match could be the same street in another town,
-                # so keep it only when exactly one point matches and it is in the address's own city
-                town = re.sub(r"[^a-z]", "", (p.get("city") or "").lower())
-                if len(feats) > 1 or not town or re.sub(r"[^a-z]", "", str(feats[0]["attributes"].get("post_comm") or "").lower()) != town:
+                # so keep it only when exactly one matching point is in the address's own city
+                in_town = [f for f in feats if town and re.sub(r"[^a-z]", "", str(f["attributes"].get("post_comm") or "").lower()) == town]
+                if not in_town and zips:  # the county left town and ZIP blank: accept its one blank point in the ZIP's counties
+                    county = county if county is not None else zip_counties(zips[0])
+                    in_town = [f for f in feats if not f["attributes"].get("post_comm") and not f["attributes"].get("post_code")
+                               and f["attributes"].get("county") in county]
+                feats = in_town
+                if len(feats) != 1:
                     continue
             f = feats[0]
             return {"lon": f["geometry"]["x"], "lat": f["geometry"]["y"], "full_addr": f["attributes"].get("full_addr"),
@@ -206,6 +327,16 @@ def clean(v):
 
 def situs_matches(attrs, p):
     num = str(clean(attrs.get("SITUS_NUM")) or "").upper()
+    keys = route_keys(p["street"])
+    if keys:  # highways: same street number and the same route however the appraisal district spelled it
+        st_all = " ".join(str(clean(attrs.get(k)) or "") for k in ("SITUS_STRE", "SITUS_ST_1", "SITUS_ST_2"))
+        if num == p["number"] and same_route(keys, st_all):
+            return True
+        toks = str(clean(attrs.get("SITUS_ADDR")) or "").upper().split(",")[0].split()
+        if toks and toks[0] == p["number"].upper() and same_route(keys, " ".join(toks[1:])):
+            return True
+        if route_keys(st_all) or route_keys(" ".join(toks[1:])):
+            return False  # the parcel is on a different highway (e.g. Business 83 vs State Hwy 83): no loose name match
     st = (clean(attrs.get("SITUS_ST_1")) or clean(attrs.get("SITUS_STRE")) or "").upper()
     core = street_core(p["street"])
     if num == p["number"] and bool(core) and (core in st or st in core):
@@ -227,6 +358,16 @@ def quote(address, rate=RATE_PER_FT):
         return out
     out["parsed"] = p
     cz, cz_err = census(address)
+    hk = hw_key(p["street"])
+    keys = route_keys(p["street"])
+    if not cz and keys:
+        for alt in hw_spellings(p, keys[0][0]):  # the geocoder knows "I-35W" / "State Highway 242", not every county's spelling
+            cz, cz_err = census(alt)
+            if cz:
+                cz["via"] = alt
+                break
+    if keys:
+        out["highway"] = [{"kind": k[0], "number": k[1], "branch": k[2] or None} for k, _ in keys]
     out["geocode"] = cz or {"error": cz_err}
     reasons = []
     ap = find_address_point(p, cz)

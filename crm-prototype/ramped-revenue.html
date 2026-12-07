@@ -2859,11 +2859,15 @@ function acctDeals(){
   return by;
 }
 // every company in Pipedrive, plus any company that only shows up through its deals
+// Records Drew removed from Accounts (tests, vendors, duplicates, not prospects). Pipedrive keeps them; this page only hides them.
+// Trailer Place 84, Trailer Fix 87, Test 42, Fake Deal 41, Classified 207, Freedom Solar Pros 228, McDonald's 11, Ramped Solutions 14, Texas Fence 496.
+const ACCT_HIDE = new Set([84, 87, 42, 41, 207, 228, 11, 14, 496]);
 function acctKeys(by){
   const CG = companyGroups(), keys = new Set();
   Object.keys(DB.orgs).forEach(o => keys.add(CG.keyOf(+o)));
   by.forEach((list, k) => keys.add(k));
-  return [...keys];
+  // hide a company only when every Pipedrive record in it is on the list
+  return [...keys].filter(k => { const ms = CG.members(k); return !(ms.length && ms.every(o => ACCT_HIDE.has(+o))); });
 }
 // Online location check for companies with one location in Pipedrive.
 // v: multi (other locations found online) | standalone (none found) | unclear | not_a_company; e: what was found; u: source; r: company name root; at: date checked.

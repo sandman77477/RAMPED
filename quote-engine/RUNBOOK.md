@@ -93,6 +93,16 @@ Quote formula: **exterior property-line length of the site's parcel (feet) × $9
      $90/ft, total, map link, and "Rough estimate from the parcel's full property line; the fenced yard may be
      smaller. Built automatically from TxGIO StratMap land parcels."
 9. For each other status: `addNote` once: `[RAMPED auto-quote] could not quote <address>: <review_reasons>`.
+9b. Maps tab snapshots (read-only; no Pipedrive writes). For each deal quoted in step 8, add an entry to
+    `quote-engine/site_maps_sites.json` keyed by deal id: `{deal, lat, lon, parcel, county, addr, ft, owner, acres, date}`
+    from that result (`location.lat/lon`, `parcel.prop_id`, `parcel.county`, the deal address, `linear_ft`,
+    `parcel.owner`, `parcel.acres`, today). Then, in a scratch folder: copy `crm-prototype/site-maps/index.json` to
+    `<scratch>/site-maps/index.json`, run `python3 quote-engine/site_maps.py quote-engine/site_maps_sites.json <scratch>/site-maps --only=<today's deal ids>`,
+    copy the updated `index.json` back to `crm-prototype/site-maps/`, and publish `crm-prototype/ramped-revenue.html` to
+    https://claude.ai/artifact/EsvafdbexCJMiDjZsLY2oi with `root: <scratch>` and `files` = `site-maps/index.json` plus
+    today's `site-maps/<id>-sat.jpg` and `site-maps/<id>-parcel.jpg` (files left out stay published; omit `capabilities`).
+    Commit `site_maps_sites.json` and `crm-prototype/site-maps/index.json`. If imagery or publishing fails, say so in
+    the summary and carry on; it never blocks quoting.
 10. End with a short summary: branch sites created (company, city, address, manager), people waiting for a branch pick
     (with the candidate addresses), quoted (deal, address, ft, $), skipped with reason counts, needs review.
 
@@ -102,8 +112,9 @@ Quote formula: **exterior property-line length of the site's parcel (feet) × $9
 - `batch_quote.py` — runs `site_quote` over a list, 4 at a time.
 - `plan_quotes.py` — applies the rules above to the Pipedrive data and lists what may be quoted.
 - `branch_candidates.py` + `enterprise_parents.json` — step 1b: Prospector branch managers with no site deal yet.
+- `site_maps.py` — step 9b: aerial + TxGIO parcel snapshots for the Maps tab in RAMPED Revenue.
 
-Network hosts used: `feature.geographic.texas.gov` (TxGIO), `geocoding.geo.census.gov` (Census geocoder); step 1b
+Network hosts used: `feature.geographic.texas.gov` (TxGIO), `geocoding.geo.census.gov` (Census geocoder), `basemap.nationalmap.gov` (USGS aerial imagery, step 9b); step 1b
 uses web search on the companies' own branch locators.
 
 ## Highway addresses

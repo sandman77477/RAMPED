@@ -745,6 +745,41 @@ input.round:checked{background:var(--lime);border-color:var(--fg)}
   .cal-month .md{min-height:58px;align-items:center}
   .cal-body{max-height:calc(100vh - 330px)}
 }
+/* deal drawer: Maps & Images */
+.mapbar{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.mapv{margin:0;position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--surface-2);aspect-ratio:800/560}
+.mapv img{display:block;width:100%;height:100%;object-fit:cover}
+.phprog{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.phprog .bar{flex:1 1 120px;height:6px;border-radius:3px;background:var(--line-2);overflow:hidden}
+.phprog .bar i{display:block;height:100%;background:var(--fg);border-radius:3px}
+.phslots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin-top:12px}
+.phslot{border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.phslot h4{margin:0;font-size:14px;display:flex;gap:8px;align-items:center}
+.phslot h4 .c{margin-left:auto;background:var(--neutral-soft);color:var(--muted);border-radius:999px;padding:0 8px;font-size:12px}
+.phslot .hint{font-size:12.5px;color:var(--muted)}
+.phdot{width:14px;height:14px;border-radius:50%;border:1.5px dashed var(--faint);flex:none}
+.phok{width:16px;height:16px;flex:none;color:var(--good)}
+.phgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-top:4px}
+.ph{aspect-ratio:1;border-radius:8px;overflow:hidden;border:1px solid var(--line);padding:0;position:relative;background:var(--surface-2);cursor:zoom-in}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .tag{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.7);color:#fff;font-size:11px;padding:1px 6px;border-radius:999px}
+.phadd{position:relative;aspect-ratio:1;border:1.5px dashed var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);font-size:12px;cursor:pointer;text-align:center;padding:4px}
+.phadd svg{width:18px;height:18px}
+.phadd:hover,.phadd:focus-within{border-color:var(--fg);color:var(--fg)}
+.phadd.busy{cursor:default}
+.phview{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.84);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.phv-in{background:var(--surface);color:var(--fg);border-radius:12px;width:min(920px,100%);max-height:100%;display:flex;flex-direction:column;overflow:auto}
+.phv-top{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-bottom:1px solid var(--line)}
+.phv-top .muted{font-size:13px}.phv-top .iconbtn{margin-left:auto}
+.phv-img{position:relative;background:#000;display:flex;align-items:center;justify-content:center;min-height:200px}
+.phv-img img{max-width:100%;max-height:62vh;display:block;object-fit:contain}
+.phnav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.88);color:#000;font-size:26px;line-height:1;display:grid;place-items:center}
+.phnav[data-phstep="-1"]{left:10px}.phnav[data-phstep="1"]{right:10px}
+.phv-f{padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.phv-f label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.phv-f select,.phv-f textarea{font:inherit;font-size:16px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.phv-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
 </style>
 
 <div class="app">
@@ -1193,7 +1228,7 @@ function renderDrawer(){
   renderFab();
   if (!d){ w.innerHTML = ''; return; }
   const link = dealLink(d.id);
-  const tabs = [['brief','Brief'],['score','Score'],['contacts','Contacts'],['warnings','Warnings'],['activity','Activity'],['email','Email'],['update','Update']];
+  const tabs = [['brief','Brief'],['score','Score'],['contacts','Contacts'],['warnings','Warnings'],['activity','Activity'],['email','Email'],['update','Update'],['maps','Maps'],['images','Images']];
   w.innerHTML = `<aside class="drawer" role="dialog" aria-label="${esc(d.title)}">
     <div class="dh"><div style="flex:1;min-width:0"><h2>${esc(d.title)}</h2>
       <div class="meta">${orgName(d) ? `<span>${esc(orgName(d))}</span><span>·</span>` : ''}<span>${esc(userName(d.owner))}</span>
@@ -1206,6 +1241,7 @@ function renderDrawer(){
       <button class="send" type="submit" aria-label="Ask">${I.send}</button></form><div id="sugg"></div></div>
     ${S.answer ? '' : `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${k === 'brief' ? I.spark : ''}${l}${k === 'warnings' && d.warn.length ? `<span class="n">${d.warn.length}</span>` : ''}${k === 'email' && newMailFor(d.id) ? `<span class="n" style="background:var(--accent-soft);color:var(--accent-ink)">${newMailFor(d.id)}</span>` : ''}</button>`).join('')}</div>`}
     <div class="dbody" id="dbody"></div></aside>`;
+  const selTab = w.querySelector('.tabs [aria-selected="true"]'); if (selTab) selTab.scrollIntoView({block:'nearest', inline:'nearest'});
   renderSugg(); renderDBody();
 }
 function renderSugg(){
@@ -1218,7 +1254,7 @@ function renderDBody(){
   const d = DB.deal[S.deal], b = $('#dbody'); if (!b || !d) return;
   if (S.answer) return renderAnswer();
   const t = S.tab;
-  b.innerHTML = t === 'brief' ? briefHTML(d) : t === 'score' ? scoreHTML(d) : t === 'contacts' ? contactsHTML(d) : t === 'warnings' ? warningsHTML(d) : t === 'activity' ? activityHTML(d) : t === 'email' ? emailTabHTML(d) : updateHTML(d);
+  b.innerHTML = t === 'brief' ? briefHTML(d) : t === 'score' ? scoreHTML(d) : t === 'contacts' ? contactsHTML(d) : t === 'warnings' ? warningsHTML(d) : t === 'activity' ? activityHTML(d) : t === 'email' ? emailTabHTML(d) : t === 'maps' ? mapsHTML(d) : t === 'images' ? imagesHTML(d) : updateHTML(d);
 }
 const loadingLine = what => `<span class="thinking"><i></i><i></i><i></i> Loading ${what}…</span>`;
 function briefHTML(d){
@@ -1318,6 +1354,174 @@ async function write(dealId, key, tool, input, okText){
     S.saving = false; renderDBody(); return false;
   }
 }
+
+/* ---------- deal drawer: Maps & Images ---------- */
+// Maps: snapshots rendered by quote-engine/site_maps.py and published beside the page (site-maps/<deal>-sat.jpg, -parcel.jpg, index.json).
+// The page can't load Google Maps or remote tiles, so Google opens in a new tab.
+const TXGIO_PARCELS = 'https://feature.geographic.texas.gov/arcgis/rest/services/Parcels/stratmap_land_parcels_48_most_recent/MapServer';
+const SITEMAP = {idx:null, state:null, view:'sat'};
+function loadSiteMaps(){
+  if (SITEMAP.state) return;
+  SITEMAP.state = 'loading';
+  fetch('site-maps/index.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : {}).then(j => { SITEMAP.idx = j || {}; SITEMAP.state = 'ok'; })
+    .catch(() => { SITEMAP.idx = {}; SITEMAP.state = 'ok'; })
+    .finally(() => { if (S.deal && S.tab === 'maps') renderDBody(); });
+}
+function dealAddr(d){
+  const a = d.org != null && DB.orgAddr ? DB.orgAddr[d.org] : null;
+  return a ? String(typeof a === 'object' ? (a.formatted_address || a.value || '') : a).trim() : '';
+}
+const siteKey = s => String(s || '').toLowerCase().replace(/,?\s*(usa|united states)$/, '').replace(/[^a-z0-9]/g, '');
+const num = v => Number(v).toLocaleString('en-US');
+function mapsHTML(d){
+  loadSiteMaps();
+  if (SITEMAP.state !== 'ok') return loadingLine('site maps');
+  const m = SITEMAP.idx[d.id], addr = (m && m.addr) || dealAddr(d);
+  const gq = m ? `https://www.google.com/maps/@?api=1&map_action=map&center=${m.lat},${m.lon}&zoom=19&basemap=satellite`
+    : addr ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}` : null;
+  const gBtn = gq ? `<a class="btn primary" href="${gq}" target="_blank" rel="noopener noreferrer">Google Maps satellite ${I.ext}</a>` : '';
+  if (!m) return `<div class="sect"><h3>Site</h3><p style="margin:0">${addr ? esc(addr) : '<span class="muted">No address on this deal\'s organization in Pipedrive.</span>'}</p>
+      <div class="mapbar">${gBtn}</div>
+      <p class="muted" style="margin:0;font-size:13px">This deal hasn't been auto-quoted, so there's no TxGIO parcel view or aerial snapshot yet. The daily quote run adds both when it quotes a site.</p></div>`;
+  const v = SITEMAP.view === 'parcel' ? 'parcel' : 'sat';
+  const tx = `https://www.arcgis.com/apps/mapviewer/index.html?url=${encodeURIComponent(TXGIO_PARCELS)}&center=${m.lon},${m.lat}&level=19`;
+  const fact = (l, val) => val != null && val !== '' ? `<div><dt>${l}</dt><dd>${esc(val)}</dd></div>` : '';
+  return `<div class="sect"><div class="mapbar"><div class="seg" role="group" aria-label="Map view">
+        <button data-mapview="sat" aria-pressed="${v === 'sat'}">Satellite</button><button data-mapview="parcel" aria-pressed="${v === 'parcel'}">TxGIO StratMap</button></div>
+        ${gBtn}</div>
+      <figure class="mapv"><img src="site-maps/${encodeURIComponent(d.id)}-${v}.jpg" alt="${v === 'sat' ? 'Aerial view' : 'TxGIO StratMap parcel lines'} of ${esc(addr || d.title)}" loading="lazy"></figure>
+      <p class="muted" style="margin:0;font-size:12.5px">${v === 'sat' ? 'Aerial: USGS National Map imagery. The pin is the address point used for the quote.' : `Yellow lines: TxGIO StratMap land parcels. Outlined: the parcel quoted${m.ft ? ` (${num(m.ft)} ft of property line)` : ''}.`}</p></div>
+    <div class="sect"><h3>Auto-quote parcel <span class="sub">TxGIO StratMap${m.date ? ', quoted ' + esc(m.date) : ''}</span></h3>
+      <dl class="facts" style="margin:0">${fact('Address', addr)}${fact('Parcel', m.parcel ? `${m.parcel}${m.county ? ` (${m.county} CAD)` : ''}` : '')}${fact('Owner of record', m.owner)}${fact('Acres', m.acres)}
+        ${fact('Exterior property line', m.ft ? num(m.ft) + ' ft' : '')}${fact('Estimate at $90/ft', m.ft ? moneyFull(m.ft * 90) : '')}</dl>
+      <div class="mapbar"><a class="linkbtn" href="${tx}" target="_blank" rel="noopener noreferrer">Open the TxGIO parcel layer ${I.ext}</a></div></div>`;
+}
+
+// Images: photos upload to the artifact's asset store; one shared db row per photo.
+const SLOTS = [['overview','Site overview','Wide shot of the yard from the entrance'],['corners','Corner posts','Each corner, base to top'],
+  ['vgates','Vehicle gates','Each gate closed, with the operator or motor'],['pgates','Pedestrian gates','Man gates, turnstiles, doors through the line'],
+  ['panel','Alarm panel','Panel, keypad and where it\'s mounted'],['power','Power source','Nearest outlet or service, with the meter'],
+  ['obstructions','Current obstructions','Trees, buildings, stored material along the line'],['fence','General fence condition','Fabric, posts, top rail, gaps at the ground'],
+  ['signage','Signage','Existing warning or security signs'],['other','Other','Anything else worth seeing']];
+const SLOT_L = Object.fromEntries(SLOTS.map(s => [s[0], s[1]]));
+const PH = {list:null, err:null, started:false, db:null, assets:undefined, busy:{}, upErr:{}, view:null, confirmDel:false};
+const phRender = () => { if (S.deal && S.tab === 'images') renderDBody(); };
+async function photoInit(){
+  if (PH.started) return; PH.started = true;
+  if (!window.claude || !window.claude.use){ PH.err = 'Photos are stored with the published page, so they only show on claude.ai.'; return; }
+  PH.db = await window.claude.use('db').catch(() => null);
+  window.claude.use('assets').then(a => { PH.assets = a; phRender(); }).catch(() => { PH.assets = null; phRender(); });
+  if (!PH.db){ PH.err = "Photos couldn't load. Sign in to claude.ai to see them."; phRender(); return; }
+  const timer = setTimeout(() => { if (!PH.list){ PH.err = 'Photos are taking a while to load.'; phRender(); } }, 10000);
+  PH.db.collection('sitephotos').onSnapshot(snap => {
+    clearTimeout(timer); PH.err = null;
+    PH.list = snap.docs.filter(x => x.exists).map(x => ({id:x.id, ...x.data()})).sort((a, b) => (a.at || 0) - (b.at || 0));
+    phRender(); if (PH.view) phPaint();
+  }, () => { clearTimeout(timer); PH.err = "Photos couldn't load right now."; phRender(); });
+}
+const phSrc = p => p.assetId && /^[0-9a-f]{32}$/.test(p.assetId) ? '/_blob/' + p.assetId : (typeof p.url === 'string' && (p.url.startsWith('/_blob/') || p.url.startsWith('https://')) ? p.url : '');
+function photosFor(d){
+  const key = siteKey(dealAddr(d));
+  return (PH.list || []).filter(p => +p.deal === d.id || (key && p.site === key));
+}
+function imagesHTML(d){
+  photoInit();
+  if (PH.err && !PH.list) return `<div class="secterr">${esc(PH.err)}</div>`;
+  if (!PH.list) return loadingLine('photos');
+  const all = photosFor(d), can = !!PH.assets;
+  const std = SLOTS.filter(s => s[0] !== 'other'), have = std.filter(s => all.some(p => p.slot === s[0])).length;
+  const tile = p => { const src = phSrc(p); const other = +p.deal !== d.id;
+    return `<button class="ph" data-phopen="${esc(p.id)}" aria-label="${esc(SLOT_L[p.slot] || 'Photo')}${p.note ? ': ' + esc(p.note) : ''}">${src ? `<img src="${src}" alt="" loading="lazy">` : ''}${other ? '<span class="tag">Same site</span>' : ''}</button>`; };
+  const slot = ([k, l, hint]) => { const ps = all.filter(p => p.slot === k), busy = PH.busy[k] || 0;
+    return `<section class="phslot ${ps.length ? 'done' : ''}"><h4>${ps.length ? '<svg class="phok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>' : '<i class="phdot"></i>'}${esc(l)}${ps.length ? `<span class="c">${ps.length}</span>` : ''}</h4><div class="hint">${esc(hint)}</div>
+      <div class="phgrid">${ps.map(tile).join('')}${busy ? `<div class="phadd busy"><span class="thinking"><i></i><i></i><i></i></span>Uploading ${busy}</div>` : ''}
+        ${can ? `<button class="phadd" data-phadd="${k}">${I.plus}<span>Add photo</span></button>` : ''}</div>
+      ${PH.upErr[k] ? `<div class="secterr">${esc(PH.upErr[k])}</div>` : ''}</section>`; };
+  return `<div class="sect"><div class="phprog"><b>${have} of ${std.length}</b><span class="muted">standard site photos</span><span class="bar"><i style="width:${Math.round(have / std.length * 100)}%"></i></span></div>
+      ${can ? '' : `<p class="muted" style="margin:0;font-size:13px">${PH.assets === undefined ? 'Checking upload access…' : 'Only editors of this page can add photos. You can still view them.'}</p>`}
+      ${all.some(p => +p.deal !== d.id) ? '<p class="muted" style="margin:0;font-size:13px">Photos marked "Same site" were added on another deal at this address.</p>' : ''}</div>
+    <div class="phslots">${SLOTS.map(slot).join('')}</div>
+    <p class="note">Photos are kept with this page, not in Pipedrive; files attached to the deal in Pipedrive aren't shown here.</p>`;
+}
+async function shrink(file){
+  try {
+    const bmp = await createImageBitmap(file, {imageOrientation:'from-image'});
+    const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    if (k === 1 && file.size < 2.5e6 && /jpe?g|png|webp/.test(file.type)) return file;
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(b => r(b || file), 'image/jpeg', .85));
+  } catch { return file; }
+}
+async function uploadPhotos(dealId, slotK, files){
+  const d = DB.deal[dealId]; if (!d || !PH.assets || !PH.db) return;
+  PH.upErr[slotK] = null; PH.busy[slotK] = (PH.busy[slotK] || 0) + files.length; phRender();
+  let failed = 0;
+  for (const f of files){
+    try {
+      const blob = await shrink(f);
+      const a = await PH.assets.upload(blob);
+      const id = `${dealId}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+      await PH.db.collection('sitephotos').doc(id).set({deal:dealId, org:d.org || null, site:siteKey(dealAddr(d)), slot:slotK, assetId:a.id, url:a.url,
+        name:String(f.name || '').slice(0, 120), note:'', at:Date.now(), ...(SUID ? {by:SUID} : {})});
+    } catch (e) { failed++; PH.upErr[slotK] = e && e.code === 'not_granted' ? 'Upload permission was declined.' : `${failed} photo${failed > 1 ? 's' : ''} didn't upload. Try again.`; }
+    PH.busy[slotK]--; phRender();
+  }
+  if (!failed) toast(files.length > 1 ? `${files.length} photos added` : 'Photo added');
+}
+// full-size viewer
+function phList(){ const d = DB.deal[S.deal]; return d ? photosFor(d).sort((a, b) => SLOTS.findIndex(s => s[0] === a.slot) - SLOTS.findIndex(s => s[0] === b.slot) || (a.at || 0) - (b.at || 0)) : []; }
+function phPaint(){
+  let box = document.getElementById('phView');
+  const list = phList(), i = list.findIndex(p => p.id === PH.view), p = list[i];
+  if (!p){ PH.view = null; if (box) box.remove(); return; }
+  if (!box){ box = document.createElement('div'); box.id = 'phView'; box.className = 'phview'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Photo'); document.body.appendChild(box); }
+  const draft = document.getElementById('ph-note'); const keep = draft && draft.dataset.for === p.id ? draft.value : null;
+  const other = +p.deal !== S.deal, can = !!PH.assets && !other, od = DB.deal[+p.deal];
+  box.innerHTML = `<div class="phv-in"><div class="phv-top"><b>${esc(SLOT_L[p.slot] || 'Photo')}</b><span class="muted">${i + 1} of ${list.length}${p.at ? ' · ' + new Date(p.at).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}) : ''}</span>
+      <button class="iconbtn" data-phclose aria-label="Close">${I.close}</button></div>
+    <div class="phv-img"><button class="phnav" data-phstep="-1" aria-label="Previous photo" ${list.length < 2 ? 'hidden' : ''}>‹</button><img src="${phSrc(p)}" alt="${esc(SLOT_L[p.slot] || 'Photo')}"><button class="phnav" data-phstep="1" aria-label="Next photo" ${list.length < 2 ? 'hidden' : ''}>›</button></div>
+    <div class="phv-f">${other ? `<p class="muted" style="margin:0">Added on ${od ? esc(od.title) : 'another deal'} at the same address.</p>${p.note ? `<p style="margin:0">${esc(p.note)}</p>` : ''}`
+      : can ? `<label>Category<select id="ph-slot">${SLOTS.map(([k, l]) => `<option value="${k}" ${p.slot === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+        <label class="full">Note<textarea id="ph-note" data-for="${esc(p.id)}" rows="2" placeholder="e.g. NE corner, post leaning; gate 2 slides left">${esc(keep ?? p.note ?? '')}</textarea></label>
+        <div class="full phv-act"><button class="btn primary" data-phsave>Save</button>${PH.confirmDel ? `<span>Delete this photo for good?</span><button class="btn danger" data-phdel="yes">Delete</button><button class="btn" data-phdel="no">Keep</button>` : `<button class="btn" data-phdel="ask">Delete</button>`}</div>`
+      : p.note ? `<p style="margin:0">${esc(p.note)}</p>` : ''}</div></div>`;
+}
+function phOpen(id){ PH.view = id; PH.confirmDel = false; phPaint(); }
+function phClose(){ PH.view = null; PH.confirmDel = false; const b = document.getElementById('phView'); if (b) b.remove(); }
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-mapview],[data-phadd],[data-phopen],[data-phclose],[data-phstep],[data-phsave],[data-phdel]');
+  if (!t){ if (e.target.id === 'phView') phClose(); return; }
+  const ds = t.dataset;
+  if (ds.mapview){ SITEMAP.view = ds.mapview; renderDBody(); return; }
+  if (ds.phadd){ phPick(ds.phadd); return; }
+  if (ds.phopen){ phOpen(ds.phopen); return; }
+  if ('phclose' in ds){ phClose(); return; }
+  if (ds.phstep){ const l = phList(), i = l.findIndex(p => p.id === PH.view); if (l.length) phOpen(l[(i + +ds.phstep + l.length) % l.length].id); return; }
+  const p = (PH.list || []).find(x => x.id === PH.view); if (!p || !PH.db) return;
+  if ('phsave' in ds){ const slot = ($('#ph-slot') || {}).value || p.slot, note = (($('#ph-note') || {}).value || '').slice(0, 1000);
+    t.disabled = true; PH.db.collection('sitephotos').doc(p.id).update({slot, note}).then(() => toast('Photo saved')).catch(() => toast("Couldn't save. Try again.")).finally(() => { t.disabled = false; }); return; }
+  if (ds.phdel === 'ask'){ PH.confirmDel = true; phPaint(); return; }
+  if (ds.phdel === 'no'){ PH.confirmDel = false; phPaint(); return; }
+  if (ds.phdel === 'yes'){ t.disabled = true; const aid = p.assetId;
+    PH.db.collection('sitephotos').doc(p.id).delete().then(() => { phClose(); toast('Photo deleted'); if (aid && PH.assets) PH.assets.delete(aid).catch(() => {}); }).catch(() => { t.disabled = false; toast("Couldn't delete. Try again."); }); }
+});
+// one file input that lives outside the drawer, so a re-render while the picker is open can't drop the pick
+function phPick(slotK){
+  let inp = document.getElementById('phFile');
+  if (!inp){ inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.id = 'phFile'; inp.hidden = true; document.body.appendChild(inp);
+    inp.addEventListener('change', () => {
+      const files = [...(inp.files || [])].filter(f => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
+      if (files.length && inp.dataset.deal) uploadPhotos(+inp.dataset.deal, inp.dataset.slot, files);
+      inp.value = '';
+    }); }
+  inp.dataset.slot = slotK; inp.dataset.deal = S.deal; inp.click();
+}
+document.addEventListener('keydown', e => {
+  if (!PH.view) return;
+  if (e.key === 'Escape'){ e.stopPropagation(); phClose(); }
+  else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !/TEXTAREA|SELECT|INPUT/.test(document.activeElement && document.activeElement.tagName)){ const b = document.querySelector(`[data-phstep="${e.key === 'ArrowRight' ? 1 : -1}"]`); if (b) b.click(); }
+}, true);
 
 /* ---------- Ask (Claude) ---------- */
 let samplePromise = null, sampleOff = false;
@@ -3600,7 +3804,7 @@ function route(){
   hideTip(); render();
 }
 function openDeal(id){ id = +id; if (!DB.deal[id]) return; S.deal = id; S.tab = 'brief'; S.answer = null; S.showSugg = false; renderDrawer(); if (S.view === 'pipeline') renderView(); loadDealExtras(id); }
-function closeDeal(){ S.answer?.ctl?.abort(); S.answer = null; S.deal = null; S.showSugg = false; renderDrawer(); if (S.view === 'pipeline') renderView(); }
+function closeDeal(){ phClose(); S.answer?.ctl?.abort(); S.answer = null; S.deal = null; S.showSugg = false; renderDrawer(); if (S.view === 'pipeline') renderView(); }
 
 /* ---------- tooltip & toast ---------- */
 const tip = $('#tip');

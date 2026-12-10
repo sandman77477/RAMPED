@@ -1606,5 +1606,101 @@
 "owner": "not listed",
 "acres": 0.983,
 "date": "2026-12-08"
+},
+"337": {
+"deal": 337,
+"lat": 30.394646,
+"lon": -95.399832,
+"parcel": "81509",
+"county": "MONTGOMERY",
+"addr": "11192 FM 1484, Conroe, TX 77303",
+"ft": 6452,
+"owner": "BIESPIEL, RITA RENEE",
+"acres": 31.02,
+"date": "2026-12-10"
+},
+"343": {
+"deal": 343,
+"lat": 29.844238,
+"lon": -95.54655,
+"parcel": "0812580000019",
+"county": "HARRIS",
+"addr": "5039 Steffani Ln, Houston, TX 77041",
+"ft": 420,
+"owner": "KINGDOM ASSET MANAGEMENT LLC",
+"acres": 0.21,
+"date": "2026-12-10"
+},
+"352": {
+"deal": 352,
+"lat": 29.872494,
+"lon": -95.534604,
+"parcel": "0132180100007",
+"county": "HARRIS",
+"addr": "7015 San Antonio St, Houston, TX 77040",
+"ft": 818,
+"owner": "DEEP ROOTED INVESTMENTS LLC",
+"acres": 0.95,
+"date": "2026-12-10"
+},
+"353": {
+"deal": 353,
+"lat": 29.619193,
+"lon": -95.264987,
+"parcel": "0481010000145",
+"county": "HARRIS",
+"addr": "10118 Moers Rd, Houston, TX 77075",
+"ft": 1048,
+"owner": "PARISIAN VICTOR L",
+"acres": 1.31,
+"date": "2026-12-10"
+},
+"354": {
+"deal": 354,
+"lat": 29.622974,
+"lon": -95.253654,
+"parcel": "0342070160084",
+"county": "HARRIS",
+"addr": "9026 Lambright Rd, Houston, TX 77075",
+"ft": 914,
+"owner": "BULGIER HOLDINGS LLC",
+"acres": 1.0,
+"date": "2026-12-10"
+},
+"355": {
+"deal": 355,
+"lat": 30.008423,
+"lon": -95.652891,
+"parcel": "0480510000004",
+"county": "HARRIS",
+"addr": "16106 Telge Rd, Cypress, TX 77429",
+"ft": 1813,
+"owner": "HOLT JAMES ESTATE OF",
+"acres": 2.55,
+"date": "2026-12-10"
+},
+"356": {
+"deal": 356,
+"lat": 29.776343,
+"lon": -96.115577,
+"parcel": "46229",
+"county": "AUSTIN",
+"addr": "4460 NE I-10 Frontage Rd, Sealy, TX 77474",
+"ft": 1286,
+"owner": "SEALY CONCRETE INC",
+"acres": 2.01,
+"date": "2026-12-10"
+},
+"358": {
+"deal": 358,
+"lat": 30.04466,
+"lon": -95.409167,
+"parcel": "0410820000139",
+"county": "HARRIS",
+"addr": "23231 W Hardy Rd, Spring, TX 77373",
+"ft": 1438,
+"owner": "TL II HOLDINGS HARDY SPV LLC",
+"acres": 1.57,
+"date": "2026-12-10"
 }
 }
